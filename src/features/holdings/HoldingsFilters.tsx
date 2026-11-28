@@ -172,6 +172,8 @@ export function HoldingTypeMenu({ onSelect, selected, types }: {
         accessibilityLabel={`Holding type: ${getTypeLabel(selected)}`}
         accessibilityRole="button"
         accessibilityState={{ expanded: menuAt !== undefined }}
+        // The 36dp chip keeps a 48dp touch target (DESIGN.md §5).
+        hitSlop={{ bottom: 6, top: 6 }}
         onLayout={({ nativeEvent }) => setChipHeight(nativeEvent.layout.height)}
         onPress={open}
         style={({ pressed }) => [styles.typeChip, selected !== "all" && styles.typeChipActive, getPressedStateStyle({ pressed })]}
