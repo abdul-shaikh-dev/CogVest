@@ -58,7 +58,7 @@ export function ExposurePanel({ segments }: { segments: ExposureSegment[] }) {
             style={[
               styles.exposureSegment,
               {
-                backgroundColor: ({ amber: colors.cryptoAmber, blue: colors.blue, green: colors.primary })[segment.color],
+                backgroundColor: ({ violet: colors.crypto, blue: colors.blue, green: colors.primary })[segment.color],
                 flex: Math.max(segment.percentage, 1),
               },
             ]}
@@ -72,7 +72,7 @@ export function ExposurePanel({ segments }: { segments: ExposureSegment[] }) {
             <View
               style={[
                 styles.legendDot,
-                { backgroundColor: ({ amber: colors.cryptoAmber, blue: colors.blue, green: colors.primary })[segment.color] },
+                { backgroundColor: ({ violet: colors.crypto, blue: colors.blue, green: colors.primary })[segment.color] },
               ]}
             />
             <View style={styles.legendCopy}>

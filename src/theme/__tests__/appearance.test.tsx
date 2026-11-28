@@ -86,10 +86,27 @@ function contrast(a: string, b: string) {
 }
 it.each([darkColors, lightColors])("keeps normal text, financial colors and filled-action labels readable", (colors) => {
   for (const background of [colors.background, colors.surface.card, colors.surface.elevated, colors.selected]) {
-    for (const foreground of [colors.text.primary, colors.text.secondary, colors.profit, colors.loss, colors.warning, colors.blue, colors.cashBlue, colors.cryptoAmber]) {
+    for (const foreground of [colors.text.primary, colors.text.secondary, colors.profit, colors.loss, colors.warning, colors.blue, colors.cashBlue, colors.crypto]) {
       expect(contrast(foreground, background)).toBeGreaterThanOrEqual(4.5);
     }
   }
   for (const fill of [colors.primary, colors.loss]) expect(contrast(colors.text.inverse, fill)).toBeGreaterThanOrEqual(4.5);
   for (const background of [colors.background, colors.surface.card, colors.surface.elevated]) expect(contrast(colors.border.strong, background)).toBeGreaterThanOrEqual(3);
+});
+function hue(hex: string) {
+  const [r, g, b] = [1, 3, 5].map((index) => Number.parseInt(hex.slice(index, index + 2), 16) / 255);
+  const max = Math.max(r, g, b);
+  const delta = max - Math.min(r, g, b);
+  if (delta === 0) return 0;
+  const raw = max === r ? ((g - b) / delta) % 6 : max === g ? (b - r) / delta + 2 : (r - g) / delta + 4;
+  return (raw * 60 + 360) % 360;
+}
+function hueDistance(a: string, b: string) {
+  const distance = Math.abs(hue(a) - hue(b));
+  return Math.min(distance, 360 - distance);
+}
+it.each([darkColors, lightColors])("keeps asset-class colours apart from warning and loss", (colors) => {
+  for (const category of [colors.deepGreen, colors.blue, colors.cashBlue, colors.crypto]) {
+    for (const status of [colors.warning, colors.loss]) expect(hueDistance(category, status)).toBeGreaterThanOrEqual(60);
+  }
 });
