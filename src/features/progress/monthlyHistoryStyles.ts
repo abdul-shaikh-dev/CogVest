@@ -10,7 +10,6 @@ export const useStyles = createThemedStyles((colors) => StyleSheet.create({
   comparisonRow: { gap: spacing.sm, paddingVertical: spacing.sm, borderBottomColor: colors.border.subtle, borderBottomWidth: StyleSheet.hairlineWidth },
   assetLabel: { alignItems: "center", flexDirection: "row", flex: 1, gap: spacing.sm, minWidth: 0 },
   detail: { gap: spacing.sm },
-  detailPortfolio: { fontSize: 30, lineHeight: 36 },
   detailRow: {
     alignItems: "center",
     borderBottomColor: colors.border.subtle,

@@ -104,10 +104,10 @@ export function DashboardPortfolioHero({
         masked={dashboard.maskWealthValues && (showInvestedHero || dashboard.totalValue !== null)}
         minimumFontScale={0.74}
         numberOfLines={1}
-        style={styles.heroValue}
         testID="dashboard-hero-value"
         value={showInvestedHero ? formatCompactINR(totalInvested)
           : dashboard.totalValue === null ? "Valuation pending" : formatCompactINR(dashboard.totalValue)}
+        variant="hero"
         weight="bold"
       />
       {showInvestedHero ? (

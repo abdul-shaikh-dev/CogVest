@@ -172,8 +172,8 @@ export function ProgressScreen({
               <MaskedValue
                 exactValue={formatINR(selectedSummary.snapshot.portfolioValue)}
                 masked={progress.preferences.maskWealthValues}
-                style={styles.heroValue}
                 value={formatCompactINR(selectedSummary.snapshot.portfolioValue)}
+                variant="hero"
                 weight="bold"
               />
               {getMonthlySnapshotPriceConfidence(selectedSummary.snapshot) === "provisional" ? (

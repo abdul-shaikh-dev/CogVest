@@ -7,7 +7,6 @@ export const useStyles = createThemedStyles((colors) => StyleSheet.create({
   balanceCard: { gap: spacing.sm },
   balanceHeading: { alignItems: "center", flexDirection: "row", gap: spacing.sm },
   // A matching line height keeps comma descenders visible at this size.
-  balanceValue: { fontSize: 34, lineHeight: 42 },
   content: { gap: spacing.cardGap, paddingTop: spacing.sm },
   detailRow: { alignItems: "center", flexDirection: "row", gap: spacing.md, justifyContent: "space-between", minHeight: interaction.minimumTouchTarget },
   detailValue: { flex: 1, textAlign: "right" },

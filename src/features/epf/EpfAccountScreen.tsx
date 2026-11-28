@@ -163,10 +163,10 @@ function EpfAccountDetail({ account, now, onBack, onEdit, onUpdateBalance, onOpe
             <AppText color="secondary">Recorded balance</AppText>
           </View>
           {value ? (
-            <MaskedValue exactValue={formatINR(value.balance.total)} masked={masked} style={styles.balanceValue}
+            <MaskedValue adjustsFontSizeToFit minimumFontScale={0.74} numberOfLines={1} variant="hero" exactValue={formatINR(value.balance.total)} masked={masked}
               testID="epf-account-total" value={formatINR(value.balance.total)} weight="bold" />
           ) : (
-            <AppText style={styles.balanceValue} testID="epf-account-total" weight="bold">Unavailable</AppText>
+            <AppText testID="epf-account-total" variant="hero" weight="bold">Unavailable</AppText>
           )}
           <AppText color="secondary" variant="caption" testID="epf-account-evidence">
             {settlement ? movedTo ? `Moved in full to ${movedTo} on ${formatDate(settlement.effectiveDate)}`

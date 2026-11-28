@@ -225,7 +225,7 @@ describe("ReviewCashEntryScreen", () => {
       />,
     );
 
-    expect(getByText("Uncategorized")).toBeTruthy();
+    expect(getByText("Uncategorised")).toBeTruthy();
     expect(getByText(/monthly performance unavailable/)).toBeTruthy();
   });
 

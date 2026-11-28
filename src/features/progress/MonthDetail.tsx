@@ -64,9 +64,12 @@ export function MonthDetail({
       <AppText color="secondary" variant="caption">Month-end portfolio value</AppText>
       <MaskedValue
         exactValue={formatINR(snapshot.portfolioValue)}
+        adjustsFontSizeToFit
         masked={maskWealthValues}
-        style={styles.detailPortfolio}
+        minimumFontScale={0.74}
+        numberOfLines={1}
         value={formatINR(snapshot.portfolioValue)}
+        variant="hero"
         weight="bold"
       />
       <AppText
