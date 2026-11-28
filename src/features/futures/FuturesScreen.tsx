@@ -399,7 +399,7 @@ export function FuturesScreen({ onBack, store = getPortfolioStore() }: { onBack:
             <AppText color="secondary">Wallet from recorded activity</AppText>
             <Money prominent value={`${replay?.walletUsdt ?? "Unavailable"} USDT`} masked={masked} />
             <View style={styles.metric}>
-              <AppText color="secondary">Realized P&L since starting wallet</AppText><Money value={`${replay?.realizedPnlUsdt ?? "Unavailable"} USDT`} masked={masked} />
+              <AppText color="secondary">Realised P&L since starting wallet</AppText><Money value={`${replay?.realizedPnlUsdt ?? "Unavailable"} USDT`} masked={masked} />
             </View>
             <View style={styles.metric}>
               <AppText color="secondary">Account equity {account.valuation ? `· ${displayTime(account.valuation.asOf)}` : ""}</AppText><Money value={replay?.equityInr ? `₹${replay.equityInr}` : "Not verified in INR"} masked={masked} />
@@ -419,7 +419,7 @@ export function FuturesScreen({ onBack, store = getPortfolioStore() }: { onBack:
             </View> : <AppText color="secondary">Portfolio inclusion pending: {contribution?.reason ?? "Check account records."}</AppText>}
             {replay && replay.historicalRealizedPnlUsdt !== "0" ? <View>
               <AmountLine color="secondary" masked={masked} parts={[
-                { label: "Older realized P&L:", value: `${replay.historicalRealizedPnlUsdt} USDT` },
+                { label: "Older realised P&L:", value: `${replay.historicalRealizedPnlUsdt} USDT` },
                 ...(replay.historicalRealizedPnlInr === null ? [] : [{ value: `₹${replay.historicalRealizedPnlInr}` }]),
               ]} testID="futures-older-realized" />
               <AppText color="secondary">{replay.historicalRealizedPnlInr === null ? "INR rate pending. " : ""}Already reflected in starting wallet, not added again.</AppText>
@@ -439,8 +439,8 @@ export function FuturesScreen({ onBack, store = getPortfolioStore() }: { onBack:
               <View style={styles.metric}><AppText color="secondary">Notional exposure</AppText><Money masked={masked} value={position.notionalUsdt === null ? "Mark price needed" : `${position.notionalUsdt} USDT`} /></View>
               <View style={styles.metric}><AppText color="secondary">Indicative margin at mark</AppText><Money masked={masked} value={indicativeMarginUsdt(position) === null ? "Leverage and mark needed" : `${indicativeMarginUsdt(position)} USDT`} /></View>
               {position.reportedMarginUsdt !== null ? <AmountLine masked={masked} parts={[{ label: "Binance-reported position margin:", value: `${position.reportedMarginUsdt} USDT` }]} /> : null}
-              {position.unrealizedPnlUsdt === null ? <AppText>Unrealized: mark needed</AppText>
-                : <AmountLine masked={masked} parts={[{ label: "Unrealized:", value: `${position.unrealizedPnlUsdt} USDT` }]} />}
+              {position.unrealizedPnlUsdt === null ? <AppText>Unrealised: mark needed</AppText>
+                : <AmountLine masked={masked} parts={[{ label: "Unrealised:", value: `${position.unrealizedPnlUsdt} USDT` }]} />}
             </View>)}
             <Explainer summary="Indicative only: not Binance maintenance margin or liquidation risk." details="It is already part of wallet funds and never added to equity." testID="futures-margin-details" />
           </PremiumCard>
@@ -464,7 +464,7 @@ export function FuturesScreen({ onBack, store = getPortfolioStore() }: { onBack:
                 <AppText weight="bold">{cycle.contract} · {cycle.side}</AppText>
                 <AppText color="secondary">{displayTime(cycle.openedAt)} → {displayTime(cycle.closedAt)}</AppText>
                 <AmountLine masked={masked} parts={[
-                  { label: "Gross realized:", value: `${cycle.realizedPnlUsdt} USDT` },
+                  { label: "Gross realised:", value: `${cycle.realizedPnlUsdt} USDT` },
                   { label: "Fees:", value: `${cycle.feesUsdt} USDT` },
                 ]} />
                 {cycle.beforeWalletCutover ? <AppText color="secondary">Before starting wallet; not added again.</AppText> : null}

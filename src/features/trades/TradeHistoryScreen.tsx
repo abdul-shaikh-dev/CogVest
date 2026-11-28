@@ -81,8 +81,8 @@ const TradeHistoryRow = memo(function TradeHistoryRow({
           }`;
     if (trade.type === "sell" && !masked) {
             description += gain == null || !currency
-        ? "\nRealized gain unavailable: incomplete or unsupported history"
-        : `\nRealized gain ${gain >= 0 ? "+" : ""}${formatCurrency(gain, currency)} · after fees`;
+        ? "\nRealised gain unavailable: incomplete or unsupported history"
+        : `\nRealised gain ${gain >= 0 ? "+" : ""}${formatCurrency(gain, currency)} · after fees`;
     }
     // Masking hides amounts; quantities stay visible, as Settings says.
     const selectionDetails = masked
@@ -314,7 +314,7 @@ export function TradeHistoryScreen({
       footer={(
         <AppText color="secondary" style={styles.footer} variant="caption">
           Purchases and sales keep cash records in sync. Imported transfers cannot be edited; use reviewed deletion to remove them.
-          {" "}Realized gains use recorded weighted-average cost, not tax lots.
+          {" "}Realised gains use recorded weighted-average cost, not tax lots.
         </AppText>
       )}
       header={header}

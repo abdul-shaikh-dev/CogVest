@@ -186,10 +186,6 @@ export const useStyles = createThemedStyles((colors) => StyleSheet.create({
   heroMetricsWrapped: {
     flexWrap: "wrap",
   },
-  heroValue: {
-    fontSize: 36,
-    lineHeight: 40,
-  },
   infoCardCopy: {
     flex: 1,
     gap: spacing.xs,

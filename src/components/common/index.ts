@@ -38,3 +38,4 @@ export { ExpressiveLoader, FadeInView, Skeleton, SkeletonRows, useFadeIn, usePre
 export { BottomSheet, shouldCloseSheet } from "./BottomSheet";
 export { GapLabel, TargetBar } from "./TargetBar";
 export { LinkLabel } from "./LinkLabel";
+export { RangeSelector, type RangeOption } from "./RangeSelector";

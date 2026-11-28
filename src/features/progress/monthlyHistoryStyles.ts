@@ -11,7 +11,6 @@ export const useStyles = createThemedStyles((colors) => StyleSheet.create({
   assetLabel: { alignItems: "center", flexDirection: "row", flex: 1, gap: spacing.sm, minWidth: 0 },
   chevron: { fontSize: 22, lineHeight: 22 },
   detail: { gap: spacing.sm },
-  detailPortfolio: { fontSize: 30, lineHeight: 36 },
   detailRow: {
     alignItems: "center",
     borderBottomColor: colors.border.subtle,
