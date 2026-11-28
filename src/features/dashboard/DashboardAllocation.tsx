@@ -8,6 +8,7 @@ import {
   DisclosureButton,
   EmptyState,
   FadeInView,
+  LinkLabel,
   MaskedValue,
   PremiumCard,
   SkeletonRows,
@@ -193,9 +194,7 @@ export function DashboardAllocation({
           style={styles.inlineAction}
           testID="dashboard-open-holdings"
         >
-          <AppText style={styles.brandText} variant="caption" weight="bold">
-            Open Holdings
-          </AppText>
+          <LinkLabel>Open Holdings</LinkLabel>
         </Pressable>
       </View>
       <AppText color="secondary" testID="dashboard-allocation-scope" variant="caption">

@@ -15,6 +15,7 @@ import {
   AppButton,
   AppText,
   MaskedValue,
+  RowChevron,
   androidRipple,
   getPressedStateStyle,
 } from "@/src/components/common";
@@ -405,7 +406,7 @@ export function MonthlyHistoryPanel({
                               {change === null ? "—" : formatPercentage(change)}
                             </AppText>
                           )}
-                          <AppText color="secondary" style={[styles.chevron, styles.historyChevronColumn]} weight="bold">›</AppText>
+                          <View style={styles.historyChevronColumn}><RowChevron size={16} /></View>
                         </View>
                         {showValueBars ? (
                           <View accessible={false} importantForAccessibility="no-hide-descendants" style={styles.historyTrack}>

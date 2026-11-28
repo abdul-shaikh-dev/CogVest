@@ -9,7 +9,6 @@ export const useStyles = createThemedStyles((colors) => StyleSheet.create({
   comparisonIdentity: { flexDirection: "row", alignItems: "center", gap: spacing.sm },
   comparisonRow: { gap: spacing.sm, paddingVertical: spacing.sm, borderBottomColor: colors.border.subtle, borderBottomWidth: StyleSheet.hairlineWidth },
   assetLabel: { alignItems: "center", flexDirection: "row", flex: 1, gap: spacing.sm, minWidth: 0 },
-  chevron: { fontSize: 22, lineHeight: 22 },
   detail: { gap: spacing.sm },
   detailRow: {
     alignItems: "center",

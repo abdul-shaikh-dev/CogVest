@@ -6,6 +6,7 @@ import {
   AppText,
   CategoryIcon,
   GroupedListRow,
+  LinkLabel,
   MaskedValue,
   PremiumCard,
   type AdaptiveLayoutMode,
@@ -258,9 +259,7 @@ export function DashboardProgressLink({
           style={styles.inlineAction}
           testID="dashboard-open-progress"
         >
-          <AppText style={styles.brandText} variant="caption" weight="bold">
-            Open Progress
-          </AppText>
+          <LinkLabel>Open Progress</LinkLabel>
         </Pressable>
       </View>
     </PremiumCard>

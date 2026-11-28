@@ -2,8 +2,8 @@ import { useCallback, useMemo, useRef, useState } from "react";
 import { Pressable, View, useWindowDimensions } from "react-native";
 
 import {
-  AppButton,
   AppText,
+  IconButton,
   MaskedValue,
   getPressedStateStyle,
 } from "@/src/components/common";
@@ -397,12 +397,13 @@ export function TrendChart({
   return (
     <View style={styles.chartBlock}>
       <View style={styles.monthNavigation} testID={`${testIDPrefix}-month-navigation`}>
-        <AppButton
+        <IconButton
           accessibilityLabel={`${chartName}: previous stored month`}
           disabled={safeSelectedIndex === 0}
+          icon="chevron-back"
           onPress={() => setSelectedIndex(safeSelectedIndex - 1)}
+          plain
           testID={`${testIDPrefix}-previous-month`}
-          title="‹" variant="ghost"
         />
         <View style={styles.monthNavigationLabel}>
           <AppText align="center" variant="caption" weight="bold">
@@ -412,12 +413,13 @@ export function TrendChart({
             <AppText align="center" color="secondary" variant="caption">Estimated</AppText>
           ) : null}
         </View>
-        <AppButton
+        <IconButton
           accessibilityLabel={`${chartName}: next stored month`}
           disabled={safeSelectedIndex >= pointCount - 1}
+          icon="chevron-forward"
           onPress={() => setSelectedIndex(safeSelectedIndex + 1)}
+          plain
           testID={`${testIDPrefix}-next-month`}
-          title="›" variant="ghost"
         />
       </View>
       {!isPortfolioChart && focusedSeries ? (
