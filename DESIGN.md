@@ -12,6 +12,36 @@ than a standard finance dashboard.
 Every UI task must follow this document unless the issue explicitly says
 otherwise.
 
+## Principles
+
+These eight principles (#862) decide cases the detailed rules below don't
+cover. When a screen breaks one, fix the screen rather than adding an exception.
+
+1. **One number per glance.** A row, card or tile leads with one primary figure
+   and at most two supporting ones. Anything more belongs in detail or behind a
+   disclosure.
+2. **Explain once, then step aside.** Explanatory copy appears on demand or in a
+   one-line row with a chevron, not as a permanent card on a routine screen.
+   Warnings about incomplete or stale data are not explanations; they stay
+   visible while the problem exists.
+3. **One number grammar.** Lists, summaries, sheets and charts use compact INR
+   (₹13.9L, ₹57.11K). Detail heroes, ledgers, entry and review use full
+   precision (₹41,956.25). A sheet follows the screen it opens from.
+4. **One control per job.** One range selector, one choice control per kind of
+   choice, one icon and chevron set, and one header pattern. A new screen reuses
+   them before it invents another.
+5. **Colour has a job.** Green means action, selected state or gain. Links and
+   navigation use neutral text with a chevron. Asset-class colours are
+   categorical and never read as warning or loss.
+6. **Explain numbers that disagree.** When two figures can point different
+   ways, such as holdings P&L and whole-portfolio XIRR, the UI says what each
+   measures before it shows signed colour.
+7. **Theme and mode parity.** A design change is reviewed in dark, light,
+   Standard, Minimal and large font before it ships.
+8. **Features live where they act.** Settings holds preferences, privacy and
+   data safety. Tools such as targets, SIPs, futures and imports are reached
+   from the screen they affect; Settings may keep a secondary link.
+
 ## Screen Contracts
 
 Use `docs/design/v1-screen-baseline.md` and the active issue for screen-specific
@@ -118,7 +148,13 @@ Rules:
 - Use green to signal brand, progress, selected state, and clear positive outcomes.
 - In code, use the semantic `primary` token for actions, active tabs, and
   selected states; use the semantic `profit` token for financial gains. These
-  currently share `#34C759`, but they must not be treated as interchangeable.
+  currently share a value in each theme (see the table), but they must not be
+  treated as interchangeable.
+- Asset-class colours (`deepGreen` equity, `blue` debt, `cryptoAmber` crypto,
+  `cashBlue` cash) are categorical. Each must stay distinguishable from
+  `warning` and `loss` in both themes; crypto's amber is currently too close to
+  warning (#862).
+- Text links are neutral with a chevron, not green (principle 5).
 - Do not flood dashboards with green.
 - Avoid saturated gradient cards unless an issue explicitly asks for them.
 - Use `Positive` and `Negative` only for financial state, not generic ornament.
@@ -168,13 +204,27 @@ they should organize content rather than compete with hero values. Both expose
 heading accessibility semantics. Keep 19sp titles for focused panel/dialog titles,
 not every label or metric. Do not shrink body text to make a dense card fit.
 
+Display values use the `hero` role (38sp). A screen does not set its own
+display size; if a hero needs to be smaller to fit, it shrinks through the
+shared role, not a local style.
+
 Numeric formatting:
 
 - Use INR formatting by default.
+- Follow the number grammar (principle 3): compact in lists, summaries, sheets
+  and charts; full precision with paise on detail heroes, ledgers, entry and
+  review.
 - Use explicit signs for P&L where useful.
-- Percentages should be precise enough to be useful but not overfit.
+- Percentages should be precise enough to be useful but not overfit: two
+  decimals on detail, up to two in lists, whole numbers in chart legends.
 - Do not show excessive decimal precision.
 - Masked values should keep layout stable.
+
+Copy:
+
+- User-facing copy uses Indian English spelling: realised, unrealised,
+  annualised.
+- Screen titles match their tab labels.
 
 ## 4. Component Styling
 
@@ -182,7 +232,11 @@ Components should feel tactile, quiet, and clearly Android-native.
 
 Cards:
 
-- Use spacious borderless cards with 16-20px radius.
+- Routine groups (overview, chart, ledger, settings) use the open `section`
+  appearance (§1). Contained cards are for decisions, warnings, confirmations
+  and distinct tasks. Routine status such as "showing stored history" is a
+  line or badge, not a card.
+- Contained cards are borderless with a 16-20px radius.
 - Prefer `Surface` for a coherent content group and `Elevated Surface` for inputs
   or selected controls. Do not wrap each subsection in another card; use spacing
   or a hairline separator. A selected radio row inside a settings group is a
@@ -222,6 +276,55 @@ Navigation:
 - The Add action can be visually prominent, but not playful.
 - Avoid hidden critical navigation.
 
+Screen headers:
+
+- Tab screens use `ScreenHeader` with the same title size and position on every
+  tab. Header icons (masking, refresh) are plain; only the main action may sit in
+  a round neutral container, and Back is a rounded square.
+- Pushed screens use the back header and the same plain icons.
+
+Lists and rows:
+
+- A row leads with identity and one primary value (principle 1). Supporting
+  figures sit on one line; label them once (a header line or the first row) when
+  every row repeats the same labels.
+- Minimal mode's rows are the reference for how far a row can be reduced.
+- A scaled bar keeps its real scale and its numeric label.
+
+Sheets and menus:
+
+- Bottom sheets (#784) hold one task or one set of choices. Keep them short:
+  header with Close (and Clear when there is something to reset), then content.
+  If a sheet needs to scroll on a normal phone, split it.
+- A choice that changes what a list shows, used often, can be a small dropdown
+  menu anchored to its chip, as the Holdings type menu is (#860).
+
+Choice controls:
+
+- Two or three mutually exclusive options that fit on one line: segmented
+  control. More options, or long labels: a radio list. A preference with many
+  options that is rarely changed: one row that opens a sheet.
+- Filters that combine are chips; a second tap clears a chip.
+
+Charts:
+
+- One range selector component for every chart: a segmented row of short
+  ranges. A screen with several charts shares one range unless an issue says
+  otherwise.
+- Axis labels use the caption role and scale with font size.
+- Legends use the same line or dot as the series they name.
+
+Badges:
+
+- Status and provenance (stale, manual, saved price) use a filled neutral pill
+  with caption text. Do not outline badges; warning colour is for the text or
+  icon only, and only when action is needed.
+
+Icons and chevrons:
+
+- Use the icon set for chevrons, arrows and disclosure marks, at a readable size
+  with a 48dp target. Do not draw them with text glyphs such as `›` or `˅`.
+
 Insight Cards:
 
 - Behaviour insights should be non-judgmental and reflective.
@@ -248,7 +351,8 @@ Rules:
 - Keep every interactive control at least 48 x 48 dp, including text-only and
   compact icon actions; enlarge the target rather than the icon when needed.
 - Keep screens vertically scannable.
-- Group related metrics in cards.
+- Group related metrics with spacing and open sections; use a contained card
+  only when the group is a decision or distinct task (§4).
 - Prefer fewer, clearer sections over many small widgets.
 - Use whitespace as a privacy and calmness tool.
 - Avoid noisy dashboards.
@@ -276,6 +380,18 @@ Holdings:
 - Keep quantity and average cost readable.
 - Use metadata such as sector and instrument type as supporting context.
 
+Information architecture:
+
+- Each tab answers one question: Dashboard (where do I stand), Holdings (what
+  do I own), Progress (how has it changed), Cash (what can I deploy), Settings
+  (how does the app behave).
+- Tools reach users from the screen they affect (principle 8): target
+  allocation from Dashboard allocation, SIPs and imports from Holdings, futures
+  from Holdings. Settings keeps preferences, privacy, backup and app
+  information, plus at most a secondary link to a tool.
+- An action appears in one primary place. A second entry point is a plain link,
+  not a duplicate control.
+
 Forms:
 
 - Use stepwise grouping: asset, trade details, conviction, review.
@@ -288,7 +404,9 @@ Depth should be quiet and structural.
 
 Rules:
 
-- Use OLED black background with dark surface shifts before shadows.
+- Use the graphite (dark) or soft light background with surface shifts before
+  shadows. Light is a first-class theme: every surface, chart and badge must read
+  correctly in both.
 - Avoid solid card borders. Use `Separator` hairlines only for internal dividers or rare edge clarity.
 - Shadows should be rare and subtle.
 - Do not use coloured shadows.
@@ -401,11 +519,14 @@ Rules:
 - Bottom tabs should be reachable and stable.
 - Preserve safe areas and system UI readability.
 - Avoid iOS-only visual assumptions.
-- Test important screens on the Android Emulator.
+- Test important screens on a physical Android phone and on the emulator. Record
+  the device, Android version, theme, display mode and font scale with the
+  evidence.
+- Review design changes in dark, light, Standard, Minimal and large font
+  (principle 7), using synthetic data only.
 - Ensure keyboard behavior does not hide primary form actions.
 - Use `testID`s for stable Maestro E2E flows.
-- Keep local APK install testing part of V1 verification.
-- Do not assume a physical phone is required.
+- Keep installing a freshly built local APK part of release verification.
 
 Material 3 usage:
 
