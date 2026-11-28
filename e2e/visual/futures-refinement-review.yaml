@@ -109,7 +109,7 @@ appId: ${APP_ID}
     direction: DOWN
 - assertVisible: "No open positions in recorded activity."
 - scrollUntilVisible:
-    element: "Gross realized: 10 USDT.*Fees: 2 USDT"
+    element: "Gross realised: 10 USDT.*Fees: 2 USDT"
     direction: DOWN
 - takeScreenshot: .expo/futures-screens/normal/closed
 - runFlow: futures-refinement-funding.yaml
