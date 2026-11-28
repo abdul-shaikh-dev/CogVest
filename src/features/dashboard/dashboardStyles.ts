@@ -218,19 +218,6 @@ export const useStyles = createThemedStyles((colors) => StyleSheet.create({
   positiveText: {
     color: colors.profit,
   },
-  supportCard: {
-    gap: spacing.sm,
-    paddingVertical: spacing.sm,
-  },
-  supportRow: {
-    alignItems: "center",
-    flexDirection: "row",
-    gap: spacing.sm,
-  },
-  supportRowStacked: {
-    alignItems: "flex-start",
-    flexDirection: "column",
-  },
   warningText: {
     color: colors.warning,
   },

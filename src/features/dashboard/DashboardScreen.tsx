@@ -226,11 +226,7 @@ export function DashboardScreen({
           showCryptoBreakdown={showCryptoBreakdown}
         />
 
-        <DashboardProgressLink
-          adaptiveLayoutMode={adaptiveLayoutMode}
-          isMinimalMode={isMinimalMode}
-          onOpenProgress={onOpenProgress}
-        />
+        <DashboardProgressLink onOpenProgress={onOpenProgress} />
 
         <InsightCards store={store} now={now} onOpen={onOpenInsight} />
       </View>

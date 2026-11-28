@@ -1,15 +1,13 @@
 import { router } from "expo-router";
-import { Pressable, View } from "react-native";
+import { View } from "react-native";
 
 import {
   AppButton,
   AppText,
   CategoryIcon,
   GroupedListRow,
-  LinkLabel,
   MaskedValue,
   PremiumCard,
-  type AdaptiveLayoutMode,
 } from "@/src/components/common";
 import {
   formatCompactINR,
@@ -212,56 +210,19 @@ export function DashboardCashLiability({
 }
 
 export function DashboardProgressLink({
-  adaptiveLayoutMode,
-  isMinimalMode,
   onOpenProgress,
 }: {
-  adaptiveLayoutMode: AdaptiveLayoutMode;
-  isMinimalMode: boolean;
   onOpenProgress?: () => void;
 }) {
-  const styles = useStyles();
-
-  if (isMinimalMode) {
-    return (
-      <GroupedListRow
-        title="Month-end snapshot"
-        meta="Stored values, not current prices"
-        accessibilityLabel="Open Progress. Stored month-end values, not current prices."
-        onPress={onOpenProgress}
-        showChevron
-        testID="dashboard-open-progress"
-      />
-    );
-  }
-
+  // One line in both modes: the explanation lives on Progress (#876).
   return (
-    <PremiumCard style={styles.supportCard} testID="dashboard-support-card">
-      <View
-        style={[
-          styles.supportRow,
-          adaptiveLayoutMode !== "standard" && styles.supportRowStacked,
-        ]}
-        testID="dashboard-next-review-card"
-      >
-        <CategoryIcon assetClass="neutral" size={18} />
-        <View style={styles.infoCardCopy}>
-          <AppText variant="caption" weight="bold">
-            Month-end snapshot
-          </AppText>
-          <AppText color="secondary" variant="caption">
-            Progress shows stored month-end values. They can differ from current holdings and prices here.
-          </AppText>
-        </View>
-        <Pressable
-          accessibilityRole="button"
-          onPress={onOpenProgress}
-          style={styles.inlineAction}
-          testID="dashboard-open-progress"
-        >
-          <LinkLabel>Open Progress</LinkLabel>
-        </Pressable>
-      </View>
-    </PremiumCard>
+    <GroupedListRow
+      title="Month-end snapshot"
+      meta="Stored values, not current prices"
+      accessibilityLabel="Open Progress. Stored month-end values, not current prices."
+      onPress={onOpenProgress}
+      showChevron
+      testID="dashboard-open-progress"
+    />
   );
 }
