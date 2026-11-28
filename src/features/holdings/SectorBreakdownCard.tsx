@@ -1,7 +1,7 @@
 import { StyleSheet, View } from "react-native";
 
 import { AppButton, AppText, MASKED_VALUE_ACCESSIBILITY_LABEL, MaskedValue, PremiumCard } from "@/src/components/common";
-import { formatCurrency } from "@/src/domain/formatters";
+import { formatCompactINR, formatCurrency } from "@/src/domain/formatters";
 import { radii, spacing, useTheme } from "@/src/theme";
 
 import type { SectorRow } from "./holdingsSectors";
@@ -38,8 +38,10 @@ export function SectorBreakdownCard({
             Share of market holding value, excluding cash and PPF accounts.
           </AppText>
           {rows.map((row) => {
-            const value = row.value === undefined ? undefined : formatCurrency(row.value, "INR");
-            const spokenValue = value === undefined ? "" : `, ${masked ? MASKED_VALUE_ACCESSIBILITY_LABEL : value}`;
+            // Compact on screen, like the rest of the sheet; exact when spoken (#868).
+            const value = row.value === undefined ? undefined : formatCompactINR(row.value);
+            const exactValue = row.value === undefined ? undefined : formatCurrency(row.value, "INR");
+            const spokenValue = exactValue === undefined ? "" : `, ${masked ? MASKED_VALUE_ACCESSIBILITY_LABEL : exactValue}`;
             return (
               <View
                 accessible
@@ -57,6 +59,7 @@ export function SectorBreakdownCard({
                       <MaskedValue
                         color="secondary"
                         masked={masked}
+                        exactValue={exactValue}
                         testID={`holdings-sector-${row.key}-value`}
                         value={value}
                         variant="caption"
