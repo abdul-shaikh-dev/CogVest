@@ -1,8 +1,7 @@
 # CogVest
 
 CogVest is an Android-first, local-first React Native portfolio tracker for
-Indian retail investors. It replaced the owner's Excel investment tracker and is
-now their only investment record.
+Indian retail investors.
 
 What it tracks:
 
