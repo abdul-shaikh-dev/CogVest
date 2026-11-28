@@ -81,7 +81,7 @@ export function getSeriesColor(colors: ThemeColors, label: string) {
     case "Debt":
       return colors.blue;
     case "Crypto":
-      return colors.cryptoAmber;
+      return colors.crypto;
     default:
       return colors.text.secondary;
   }

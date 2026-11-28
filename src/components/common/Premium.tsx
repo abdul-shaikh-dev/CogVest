@@ -99,7 +99,7 @@ const getAssetClassConfig = (colors: ThemeColors): Record<
   { color: string; icon: keyof typeof Ionicons.glyphMap; label: string }
 > => ({
   cash: { color: colors.cashBlue, icon: "wallet-outline", label: "Cash" },
-  crypto: { color: colors.cryptoAmber, icon: "logo-bitcoin", label: "Crypto" },
+  crypto: { color: colors.crypto, icon: "logo-bitcoin", label: "Crypto" },
   debt: { color: colors.blue, icon: "shield-outline", label: "Debt" },
   etf: { color: colors.primary, icon: "trending-up-outline", label: "Equity" },
   neutral: { color: colors.text.secondary, icon: "analytics-outline", label: "Info" },

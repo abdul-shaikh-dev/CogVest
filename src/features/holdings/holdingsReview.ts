@@ -62,7 +62,7 @@ export function matchesHoldingType(asset: Asset, type: HoldingTypeFilter) {
 }
 
 export type ExposureSegment = {
-  color: "blue" | "green" | "amber";
+  color: "blue" | "green" | "violet";
   count: number;
   key: "equity" | "debt" | "crypto";
   label: string;
@@ -149,7 +149,7 @@ export function getExposureSegments(
       value: 0,
     },
     {
-      color: "amber",
+      color: "violet",
       count: 0,
       key: "crypto",
       label: "Crypto",

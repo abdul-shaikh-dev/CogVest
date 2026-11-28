@@ -133,6 +133,7 @@ never a fixed palette in screen/component code.
 | Separator | `#3E4447` | `#D2DCD5` | Quiet dividers |
 | Strong border | `#828C91` | `#718078` | Control outlines |
 | Warning | `#F5BD62` | `#805300` | Incomplete data and stale quotes |
+| Crypto | `#C3A6FF` | `#6A3FB5` | Crypto asset class in charts |
 | Loss | `#FF8278` | `#B42318` | Signed losses and errors |
 
 Appearance is independent from Standard/Minimal and masking. New installs follow
@@ -150,10 +151,9 @@ Rules:
   selected states; use the semantic `profit` token for financial gains. These
   currently share a value in each theme (see the table), but they must not be
   treated as interchangeable.
-- Asset-class colours (`deepGreen` equity, `blue` debt, `cryptoAmber` crypto,
+- Asset-class colours (`deepGreen` equity, `blue` debt, `crypto` violet,
   `cashBlue` cash) are categorical. Each must stay distinguishable from
-  `warning` and `loss` in both themes; crypto's amber is currently too close to
-  warning (#862).
+  `warning` and `loss` in both themes, so crypto is violet, not amber.
 - Text links are neutral with a chevron, not green (principle 5).
 - Do not flood dashboards with green.
 - Avoid saturated gradient cards unless an issue explicitly asks for them.

@@ -40,7 +40,7 @@ export function getAllocationColor(colors: ThemeColors, assetClass: ReportingAll
   }
 
   if (assetClass === "crypto") {
-    return colors.cryptoAmber;
+    return colors.crypto;
   }
 
   if (assetClass === "debt") {
