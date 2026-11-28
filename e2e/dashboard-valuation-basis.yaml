@@ -60,5 +60,6 @@ appId: ${APP_ID}
 - tapOn:
     id: dashboard-open-progress
 - extendedWaitUntil:
-    visible: "Monthly Progress"
+    visible:
+      id: progress-screen
     timeout: 30000

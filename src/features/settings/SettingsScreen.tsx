@@ -107,9 +107,7 @@ export function SettingsScreen({
   return (
     <ScreenContainer scroll testID="settings-screen">
       <View style={styles.content}>
-        <ScreenHeader
-          title="Settings"
-        />
+        <ScreenHeader compact title="Settings" />
 
         <Pressable
           accessibilityLabel="Toggle value masking"

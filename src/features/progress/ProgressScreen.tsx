@@ -129,7 +129,7 @@ export function ProgressScreen({
       <View style={styles.content}>
         <ScreenHeader
           compact
-          title="Monthly Progress"
+          title="Progress"
           action={<IconButton
             plain
             accessibilityLabel={progress.preferences.maskWealthValues ? "Show values" : "Hide values"}

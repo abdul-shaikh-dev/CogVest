@@ -49,6 +49,7 @@ export function InsightDetailScreen({
           }
           action={
             <IconButton
+              plain
               accessibilityLabel={masked ? "Show values" : "Hide values"}
               icon={masked ? "eye-off-outline" : "eye-outline"}
               onPress={() =>
