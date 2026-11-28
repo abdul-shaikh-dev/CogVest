@@ -37,4 +37,5 @@ export {
 export { ExpressiveLoader, FadeInView, Skeleton, SkeletonRows, useFadeIn, usePressFeedback } from "./Motion";
 export { BottomSheet, shouldCloseSheet } from "./BottomSheet";
 export { GapLabel, TargetBar } from "./TargetBar";
+export { RowChevron } from "./RowChevron";
 export { RangeSelector, type RangeOption } from "./RangeSelector";

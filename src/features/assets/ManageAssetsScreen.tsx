@@ -8,6 +8,7 @@ import {
   CategoryIcon,
   EmptyState,
   IconButton,
+  RowChevron,
   ScreenContainer,
   ScreenHeader,
   assetClassLabel,
@@ -87,7 +88,7 @@ const ManageAssetRow = memo(function ManageAssetRow({
           </View>
         </View>
       </View>
-      <AppText color="secondary">›</AppText>
+      <RowChevron />
     </Pressable>
   );
 });

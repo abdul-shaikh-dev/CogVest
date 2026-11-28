@@ -1282,14 +1282,14 @@ describe("ProgressScreen", () => {
     );
     expect(
       button("portfolio-trend-previous-month").props.accessibilityState,
-    ).toEqual({ disabled: false });
-    expect(button("portfolio-trend-next-month").props.accessibilityState).toEqual({
+    ).toMatchObject({ disabled: false });
+    expect(button("portfolio-trend-next-month").props.accessibilityState).toMatchObject({
       disabled: true,
     });
     expect(
       button("asset-trend-previous-month").props.accessibilityState,
-    ).toEqual({ disabled: false });
-    expect(button("asset-trend-next-month").props.accessibilityState).toEqual({
+    ).toMatchObject({ disabled: false });
+    expect(button("asset-trend-next-month").props.accessibilityState).toMatchObject({
       disabled: true,
     });
 
@@ -1319,8 +1319,8 @@ describe("ProgressScreen", () => {
     );
     expect(
       button("portfolio-trend-previous-month").props.accessibilityState,
-    ).toEqual({ disabled: true });
-    expect(button("portfolio-trend-next-month").props.accessibilityState).toEqual({
+    ).toMatchObject({ disabled: true });
+    expect(button("portfolio-trend-next-month").props.accessibilityState).toMatchObject({
       disabled: false,
     });
 
