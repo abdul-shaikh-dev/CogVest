@@ -1,6 +1,6 @@
 import { Pressable, View } from "react-native";
 
-import { AppText } from "@/src/components/common";
+import { AppText, LinkLabel } from "@/src/components/common";
 import type { XirrBlocker } from "@/src/domain/xirrSummary";
 
 import { useStyles } from "./dashboardStyles";
@@ -68,7 +68,7 @@ export function DashboardXirrBlockers({ blockers, names, onReviewPayouts, onSetB
                 style={styles.xirrBlockerAction}
                 testID={`dashboard-xirr-payouts-${id}`}
               >
-                <AppText style={styles.brandText} variant="caption" weight="bold">Review payouts · {names[id]}</AppText>
+                <LinkLabel>{`Review payouts · ${names[id]}`}</LinkLabel>
               </Pressable>
             ))}
             {unlisted > 0 ? (
@@ -83,7 +83,7 @@ export function DashboardXirrBlockers({ blockers, names, onReviewPayouts, onSetB
                 style={styles.xirrBlockerAction}
                 testID={`dashboard-xirr-fix-${blocker.reason}`}
               >
-                <AppText style={styles.brandText} variant="caption" weight="bold">Open return start</AppText>
+                <LinkLabel>Open return start</LinkLabel>
               </Pressable>
             ) : null}
           </View>

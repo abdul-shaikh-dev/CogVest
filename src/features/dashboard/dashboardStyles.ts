@@ -150,9 +150,6 @@ export const useStyles = createThemedStyles((colors) => StyleSheet.create({
     textAlign: "right",
     fontVariant: ["tabular-nums"],
   },
-  brandText: {
-    color: colors.primary,
-  },
   content: {
     gap: spacing.cardGap,
     paddingBottom: spacing.lg,
