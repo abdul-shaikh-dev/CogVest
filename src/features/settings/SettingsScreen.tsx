@@ -466,7 +466,8 @@ const useStyles = createThemedStyles((colors) => StyleSheet.create({
   content: {
     gap: spacing.cardGap,
     paddingBottom: spacing.lg,
-    paddingTop: spacing.md,
+    // Same top as the other tabs, so the title sits in one place (#866).
+    paddingTop: spacing.sm,
   },
   disclosureCopy: {
     flex: 1,
