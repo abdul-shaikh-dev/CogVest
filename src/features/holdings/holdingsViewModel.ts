@@ -6,6 +6,7 @@ import type { Asset } from "@/src/types";
 
 import {
   matchesFilter,
+  matchesHoldingType,
   type HoldingFilter,
   type HoldingReviewItem,
   type HoldingSort,
@@ -14,39 +15,62 @@ import {
 
 // Pure view logic for the Holdings screen and its sections.
 
-const typeFilters: HoldingTypeFilter[] = ["stocks", "mutual-funds", "etfs", "debt", "crypto"];
+export const typeOrder: HoldingTypeFilter[] = ["all", "stocks", "mutual-funds", "etfs", "debt", "crypto"];
 
 export const filterOrder: HoldingFilter[] = [
   "all",
   "winners",
   "losers",
   "high-allocation",
-  ...typeFilters,
 ];
 
 export const sortOrder: HoldingSort[] = ["value", "weight", "pnl-pct", "name"];
 
 const filterLabels: Record<HoldingFilter, string> = {
   all: "All",
-  crypto: "Crypto",
-  debt: "Debt",
-  etfs: "ETFs",
   "high-allocation": "High allocation",
   losers: "Losers",
-  "mutual-funds": "Mutual funds",
-  stocks: "Stocks",
   winners: "Winners",
 };
 
-const sortLabels: Record<HoldingSort, { option: string; order: string }> = {
-  name: { option: "Name (A–Z)", order: "Name order" },
-  "pnl-pct": { option: "Holding P&L %", order: "P&L % order" },
-  value: { option: "Value", order: "Value order" },
-  weight: { option: "Weight", order: "Weight order" },
+const typeLabels: Record<HoldingTypeFilter, string> = {
+  all: "All",
+  crypto: "Crypto",
+  debt: "Debt",
+  etfs: "ETFs",
+  "mutual-funds": "Mutual funds",
+  stocks: "Stocks",
+};
+
+/** Each sort's short mark, label and the list heading it gives. */
+const sortLabels: Record<HoldingSort, { mark: string; option: string; order: string }> = {
+  name: { mark: "A–Z", option: "Name", order: "Name order" },
+  "pnl-pct": { mark: "%", option: "Holding P&L %", order: "P&L % order" },
+  value: { mark: "₹", option: "Value", order: "Value order" },
+  weight: { mark: "Wt", option: "Weight", order: "Weight order" },
 };
 
 export function getSortLabel(sort: HoldingSort) {
   return sortLabels[sort].option;
+}
+
+export function getSortMark(sort: HoldingSort) {
+  return sortLabels[sort].mark;
+}
+
+export function getTypeLabel(type: HoldingTypeFilter) {
+  return typeLabels[type];
+}
+
+/** The type menu: All, then the types the list holds, keeping the current one. */
+export function getAvailableTypes(items: HoldingReviewItem[], selected: HoldingTypeFilter) {
+  return typeOrder.filter((type) => type === "all" || type === selected
+    || items.some((item) => matchesHoldingType(item.holding.asset, type)));
+}
+
+/** Whether the sheet holds anything but the defaults, which Clear resets. */
+export function hasFilterChanges(filter: HoldingFilter, sort: HoldingSort) {
+  return filter !== "all" || sort !== "value";
 }
 
 /** The list heading's first part, naming the order. */
@@ -54,18 +78,9 @@ export function getListOrderText(sort: HoldingSort) {
   return sortLabels[sort].order;
 }
 
-/** The Filter button names the active choice, so a filtered list never looks complete. */
+/** The Filter button names the active result filter, so a filtered list never looks complete. */
 export function getFilterButtonText(filter: HoldingFilter) {
   return filter === "all" ? "Filter" : `Filter · ${getFilterLabel(filter)}`;
-}
-
-/**
- * The Show options in the sheet. A type with no holdings is left out unless it
- * is the current choice; the other options always show, with their counts.
- */
-export function getVisibleFilterOptions(counts: Record<HoldingFilter, number>, selected: HoldingFilter) {
-  return filterOrder.filter((filter) =>
-    !(typeFilters as HoldingFilter[]).includes(filter) || counts[filter] > 0 || filter === selected);
 }
 
 /** Header subtitle: market positions, then PPF and EPF records when present. */

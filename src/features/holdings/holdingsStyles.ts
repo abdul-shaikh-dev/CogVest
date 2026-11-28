@@ -137,17 +137,63 @@ export const useStyles = createThemedStyles((colors) => StyleSheet.create({
   exposureSegment: {
     height: "100%",
   },
-  filterGroup: {
-    marginBottom: spacing.sm,
-  },
-  filterOption: {
+  filterChip: {
     alignItems: "center",
+    backgroundColor: colors.surface.elevated,
+    borderRadius: radii.pill,
+    justifyContent: "center",
+    paddingHorizontal: spacing.cardInner,
+  },
+  filterChipActive: {
+    backgroundColor: colors.primary,
+  },
+  filterChips: {
     flexDirection: "row",
-    gap: spacing.md,
-    paddingVertical: spacing.xs,
+    flexWrap: "wrap",
+    gap: spacing.sm,
+    marginBottom: spacing.sm,
   },
   filterOptionDisabled: {
     opacity: interaction.disabledOpacity,
+  },
+  sortMark: {
+    width: 36,
+  },
+  sortRow: {
+    alignItems: "center",
+    borderBottomColor: colors.border.subtle,
+    borderBottomWidth: StyleSheet.hairlineWidth,
+    flexDirection: "row",
+    gap: spacing.sm,
+  },
+  typeChip: {
+    alignItems: "center",
+    backgroundColor: colors.surface.card,
+    borderRadius: radii.pill,
+    flexDirection: "row",
+    gap: spacing.xs,
+    minHeight: 36,
+    paddingHorizontal: spacing.md,
+  },
+  typeChipActive: {
+    borderColor: colors.primary,
+    borderWidth: 1,
+  },
+  typeMenu: {
+    backgroundColor: colors.surface.elevated,
+    borderRadius: radii.card,
+    elevation: 8,
+    minWidth: 180,
+    paddingVertical: spacing.xs,
+    position: "absolute",
+  },
+  typeMenuItem: {
+    justifyContent: "center",
+    minHeight: interaction.minimumTouchTarget,
+    paddingHorizontal: spacing.md,
+  },
+  typeMenuItemActive: {
+    backgroundColor: colors.surface.card,
   },
   flex: {
     flex: 1,

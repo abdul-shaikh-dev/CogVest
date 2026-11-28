@@ -1,6 +1,6 @@
 appId: ${APP_ID}
 ---
-# Holdings filter sheet (#860): show one type, then sort, and check which
+# Holdings type menu and Filter sheet (#860): show one type, then sort, and check which
 # holdings are listed and in what order. Visual QA seed, market positions:
 #   value order: Bitcoin, Sovereign Gold Bond, Nifty 50 ETF, HDFC Bank
 #   name order:  Bitcoin, HDFC Bank, Nifty 50 ETF, Sovereign Gold Bond
@@ -25,16 +25,17 @@ appId: ${APP_ID}
     id: holdings-filter-label
     text: "Filter"
 
-# One type at a time.
-- tapOn:
-    id: holdings-filter-toggle
-- tapOn:
-    id: holdings-filter-etfs
-- tapOn:
-    id: holdings-panel-close
+# One type at a time, from the toolbar menu.
 - assertVisible:
-    id: holdings-filter-label
-    text: "Filter · ETFs"
+    id: holdings-type-label
+    text: "All"
+- tapOn:
+    id: holdings-type-toggle
+- tapOn:
+    id: holdings-type-etfs
+- assertVisible:
+    id: holdings-type-label
+    text: "ETFs"
 - assertVisible:
     id: holding-row-visual-qa-asset-niftybees
 - assertNotVisible:
@@ -45,11 +46,9 @@ appId: ${APP_ID}
     id: holding-row-visual-qa-asset-sgb
 
 - tapOn:
-    id: holdings-filter-toggle
+    id: holdings-type-toggle
 - tapOn:
-    id: holdings-filter-debt
-- tapOn:
-    id: holdings-panel-close
+    id: holdings-type-debt
 - assertVisible:
     id: holding-row-visual-qa-asset-sgb
 - assertNotVisible:
@@ -59,16 +58,18 @@ appId: ${APP_ID}
 
 # Back to all, in name order: Nifty 50 ETF now comes after HDFC Bank.
 - tapOn:
-    id: holdings-filter-toggle
+    id: holdings-type-toggle
 - tapOn:
-    id: holdings-filter-all
+    id: holdings-type-all
+- tapOn:
+    id: holdings-filter-toggle
 - tapOn:
     id: holdings-sort-name
 - tapOn:
     id: holdings-panel-close
 - assertVisible:
-    id: holdings-filter-label
-    text: "Filter"
+    id: holdings-type-label
+    text: "All"
 - assertVisible:
     id: holdings-allocation-scope
     text: "Name order.*"
@@ -111,3 +112,18 @@ appId: ${APP_ID}
     id: holding-row-visual-qa-asset-niftybees
     below:
       id: holding-row-visual-qa-asset-sgb
+
+# Clear puts value order back.
+- scrollUntilVisible:
+    element:
+      id: holdings-filter-toggle
+    direction: UP
+- tapOn:
+    id: holdings-filter-toggle
+- tapOn:
+    id: holdings-panel-clear
+- tapOn:
+    id: holdings-panel-close
+- assertVisible:
+    id: holdings-allocation-scope
+    text: "Value order.*"

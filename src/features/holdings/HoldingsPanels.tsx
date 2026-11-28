@@ -17,10 +17,13 @@ export type HoldingsPanel = "add" | "filter" | "insights" | "more" | "quotes";
 export function HoldingsPanelSheet({
   activePanel,
   children,
+  onClear,
   setActivePanel,
 }: {
   activePanel?: HoldingsPanel;
   children: ReactNode;
+  /** A Clear action beside Close, while the open panel has something to reset. */
+  onClear?: () => void;
   setActivePanel: (panel?: HoldingsPanel) => void;
 }) {
   const styles = useStyles();
@@ -49,13 +52,16 @@ export function HoldingsPanelSheet({
           {activePanel === "add"
             ? "Add holdings"
             : activePanel === "filter"
-              ? "Filter holdings"
+              ? "Filter and sort"
               : activePanel === "more"
               ? "Holdings options"
               : activePanel === "quotes"
                 ? "Valuation details"
                 : "Portfolio insights"}
         </AppText>
+        {onClear ? (
+          <AppButton onPress={onClear} testID="holdings-panel-clear" title="Clear" variant="ghost" />
+        ) : null}
         <AppButton
           onPress={() => setActivePanel(undefined)}
           testID="holdings-panel-close"

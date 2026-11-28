@@ -41,22 +41,18 @@ import {
 } from "./HoldingsPanels";
 import {
   createHoldingReviewItems,
-  filterHoldingReviewItems,
   getExposureSegments,
   getHoldingReviewSummary,
-  sortHoldingReviewItems,
-  type HoldingFilter,
   type HoldingReviewItem,
-  type HoldingSort,
 } from "./holdingsReview";
 import { getInternationalShare, getSectorRows, reviewableSuggestions, unknownSectorAssets } from "./holdingsSectors";
 import { useStyles } from "./holdingsStyles";
 import {
-  getFilterCounts,
   getHoldingsSubtitle,
   getQuoteStatus,
 } from "./holdingsViewModel";
 import { useHoldings } from "./useHoldings";
+import { useHoldingsListFilters } from "./useHoldingsListFilters";
 import type { HoldingsDestination } from "./destinationSwipe";
 import { useDestinationSwipe } from "./useDestinationSwipe";
 
@@ -167,9 +163,6 @@ export function HoldingsScreen({
     store,
   });
   const isMinimalMode = displayMode === "minimal";
-  // Kept for the session only: a new launch starts at All, in value order (#860).
-  const [selectedFilter, setSelectedFilter] = useState<HoldingFilter>("all");
-  const [selectedSort, setSelectedSort] = useState<HoldingSort>("value");
   const [selectedAssetId, setSelectedAssetId] = useState<string>();
   const [selectedRecordsVisible, setSelectedRecordsVisible] = useState(false);
   const [searchQuery, setSearchQuery] = useState("");
@@ -227,15 +220,8 @@ export function HoldingsScreen({
   const allocationAvailable = allocationHoldings.every(
     (holding) => holding.valuation.status !== "pending",
   );
-  const effectiveFilter =
-    !allocationAvailable && selectedFilter === "high-allocation"
-      ? "all"
-      : selectedFilter;
-  const effectiveSort = !allocationAvailable && selectedSort === "weight" ? "value" : selectedSort;
-  const visibleItems = sortHoldingReviewItems(
-    filterHoldingReviewItems(marketReviewItems, effectiveFilter, searchQuery),
-    effectiveSort,
-  );
+  const listFilters = useHoldingsListFilters({ allocationAvailable, items: marketReviewItems, searchQuery });
+  const { visibleItems } = listFilters;
   // Rows are virtualised, so only those near the screen are mounted (#664).
   const showMarketList = activeDestination === "market" && hasMarketHoldings;
   const marketRows = showMarketList ? visibleItems : [];
@@ -253,7 +239,6 @@ export function HoldingsScreen({
   const sectorSuggestions = activePanel === "insights" ? reviewableSuggestions(assets, ppfAccounts) : [];
   const sectorUnknownCount = activePanel === "insights" ? unknownSectorAssets(allocationHoldings, sectorSuggestions).length : 0;
   const sectorInternationalPct = activePanel === "insights" ? getInternationalShare(allocationHoldings) : undefined;
-  const filterCounts = getFilterCounts(marketReviewItems, allocationAvailable);
   const subtitle = getHoldingsSubtitle({
     epfAccounts: epfState.accounts.length,
     marketPositions: marketHoldings.length,
@@ -477,11 +462,14 @@ export function HoldingsScreen({
           />
         ) : activeDestination === "market" ? (
           <MarketListControls
-            filter={effectiveFilter}
+            filter={listFilters.filter}
             minimal={isMinimalMode}
             onOpenFilters={() => setActivePanel("filter")}
             onOpenInsights={() => setActivePanel("insights")}
-            sort={effectiveSort}
+            onSelectType={listFilters.setType}
+            sort={listFilters.sort}
+            type={listFilters.type}
+            types={listFilters.types}
           />
         ) : null}
       </View>
@@ -518,7 +506,11 @@ export function HoldingsScreen({
           />
         ) : null}
 
-        <HoldingsPanelSheet activePanel={activePanel} setActivePanel={setActivePanel}>
+        <HoldingsPanelSheet
+          activePanel={activePanel}
+          onClear={activePanel === "filter" ? listFilters.clear : undefined}
+          setActivePanel={setActivePanel}
+        >
           {activePanel === "add" ? (
             <AddHoldingsPanel
               hasCash={hasCash}
@@ -562,11 +554,11 @@ export function HoldingsScreen({
           {activePanel === "filter" ? (
             <HoldingsFilterPanel
               allocationAvailable={allocationAvailable}
-              counts={filterCounts}
-              filter={effectiveFilter}
-              onSelectFilter={setSelectedFilter}
-              onSelectSort={setSelectedSort}
-              sort={effectiveSort}
+              counts={listFilters.counts}
+              filter={listFilters.filter}
+              onSelectFilter={listFilters.setFilter}
+              onSelectSort={listFilters.setSort}
+              sort={listFilters.sort}
             />
           ) : null}
 

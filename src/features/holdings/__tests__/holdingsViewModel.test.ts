@@ -11,8 +11,10 @@ import {
   getFilterCounts,
   getFilterLabel,
   getListOrderText,
+  getAvailableTypes,
   getSortLabel,
-  getVisibleFilterOptions,
+  getTypeLabel,
+  hasFilterChanges,
   getHoldingRowAccessibilityLabel,
   getHoldingRowIdentity,
   getHoldingsSubtitle,
@@ -147,37 +149,37 @@ describe("holding filters", () => {
     ];
     expect(getFilterCounts(items, true)).toEqual({
       all: 3,
-      crypto: 0,
-      debt: 0,
-      etfs: 0,
       "high-allocation": 2,
       losers: 1,
-      "mutual-funds": 0,
-      stocks: 3,
       winners: 1,
     });
     expect(getFilterCounts(items, false)["high-allocation"]).toBe(0);
   });
 
-  it("labels filters for display", () => {
+  it("labels filters and types for display", () => {
     expect(getFilterLabel("high-allocation")).toBe("High allocation");
     expect(getFilterLabel("winners")).toBe("Winners");
-    expect(getFilterLabel("mutual-funds")).toBe("Mutual funds");
-    expect(getFilterLabel("etfs")).toBe("ETFs");
+    expect(getTypeLabel("mutual-funds")).toBe("Mutual funds");
+    expect(getTypeLabel("etfs")).toBe("ETFs");
   });
 
-  it("names the active choice on the button and the order in the heading (#860)", () => {
+  it("names the active result on the button and the order in the heading (#860)", () => {
     expect(getFilterButtonText("all")).toBe("Filter");
-    expect(getFilterButtonText("mutual-funds")).toBe("Filter · Mutual funds");
+    expect(getFilterButtonText("losers")).toBe("Filter · Losers");
     expect(getListOrderText("value")).toBe("Value order");
     expect(getListOrderText("pnl-pct")).toBe("P&L % order");
-    expect(getSortLabel("name")).toBe("Name (A–Z)");
+    expect(getSortLabel("name")).toBe("Name");
+  });
+
+  it("offers Clear only once the result or order has changed (#860)", () => {
+    expect(hasFilterChanges("all", "value")).toBe(false);
+    expect(hasFilterChanges("losers", "value")).toBe(true);
+    expect(hasFilterChanges("all", "name")).toBe(true);
   });
 
   it("leaves out types with no holdings unless one is the current choice (#860)", () => {
-    const counts = getFilterCounts([reviewItem()], true);
-    expect(getVisibleFilterOptions(counts, "all")).toEqual(["all", "winners", "losers", "high-allocation", "stocks"]);
-    expect(getVisibleFilterOptions(counts, "crypto")).toContain("crypto");
+    expect(getAvailableTypes([reviewItem()], "all")).toEqual(["all", "stocks"]);
+    expect(getAvailableTypes([reviewItem()], "crypto")).toEqual(["all", "stocks", "crypto"]);
   });
 });
 

@@ -17,7 +17,7 @@ appId: ${APP_ID}
 - tapOn:
     id: holdings-filter-toggle
 - tapOn:
-    id: holdings-filter-all
+    id: holdings-filter-losers
 - tapOn:
     id: holdings-panel-close
 - tapOn:

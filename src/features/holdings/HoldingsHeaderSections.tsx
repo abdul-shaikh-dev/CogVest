@@ -4,7 +4,8 @@ import { Pressable, TextInput, useWindowDimensions, View } from "react-native";
 import { AppButton, AppText, CategoryIcon, EmptyState } from "@/src/components/common";
 import { useTheme } from "@/src/theme";
 
-import type { HoldingFilter, HoldingSort } from "./holdingsReview";
+import { HoldingTypeMenu } from "./HoldingsFilters";
+import type { HoldingFilter, HoldingSort, HoldingTypeFilter } from "./holdingsReview";
 import { useStyles } from "./holdingsStyles";
 import { getFilterButtonText, getFilterLabel, getListOrderText, getQuoteStatus } from "./holdingsViewModel";
 
@@ -185,13 +186,19 @@ export function MarketListControls({
   minimal,
   onOpenFilters,
   onOpenInsights,
+  onSelectType,
   sort,
+  type,
+  types,
 }: {
   filter: HoldingFilter;
   minimal: boolean;
   onOpenFilters: () => void;
   onOpenInsights: () => void;
+  onSelectType: (type: HoldingTypeFilter) => void;
   sort: HoldingSort;
+  type: HoldingTypeFilter;
+  types: HoldingTypeFilter[];
 }) {
   const { colors } = useTheme();
   const styles = useStyles();
@@ -224,6 +231,9 @@ export function MarketListControls({
               {getFilterButtonText(filter)}
             </AppText>
           </Pressable>
+          {types.length > 2 || type !== "all" ? (
+            <HoldingTypeMenu onSelect={onSelectType} selected={type} types={types} />
+          ) : null}
           {!minimal ? (
             <Pressable
               accessibilityRole="button"

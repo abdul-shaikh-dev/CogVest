@@ -32,11 +32,11 @@ export type HoldingReviewItem = {
   initialAllocationPct: number;
 };
 
-/** Show one kind of holding (#860). */
-export type HoldingTypeFilter = "stocks" | "mutual-funds" | "etfs" | "debt" | "crypto";
+/** One kind of holding, from the type menu (#860). "all" shows every type. */
+export type HoldingTypeFilter = "all" | "stocks" | "mutual-funds" | "etfs" | "debt" | "crypto";
 
-/** One choice at a time: everything, a result, high allocation or a type (#860). */
-export type HoldingFilter = "all" | "winners" | "losers" | "high-allocation" | HoldingTypeFilter;
+/** A result filter from the Filter sheet; combines with the type (#860). */
+export type HoldingFilter = "all" | "winners" | "losers" | "high-allocation";
 
 /** The market list's order (#860). Value order is the default. */
 export type HoldingSort = "value" | "weight" | "pnl-pct" | "name";
@@ -49,6 +49,7 @@ const fundInstruments = new Set<InstrumentType>(["arbitrageFund", "liquidFund", 
  * class, so a debt fund is under both Mutual funds and Debt.
  */
 export function matchesHoldingType(asset: Asset, type: HoldingTypeFilter) {
+  if (type === "all") return true;
   if (type === "debt" || type === "crypto") return asset.assetClass === type;
   const instrument = asset.instrumentType;
   const kind = instrument && fundInstruments.has(instrument) ? "mutual-funds"
@@ -206,10 +207,13 @@ export function filterHoldingReviewItems(
   items: HoldingReviewItem[],
   filter: HoldingFilter,
   searchQuery: string,
+  type: HoldingTypeFilter = "all",
 ) {
   return items.filter(
     (item) =>
-      matchesFilter(item, filter) && matchesSearch(item.holding, searchQuery),
+      matchesHoldingType(item.holding.asset, type) &&
+      matchesFilter(item, filter) &&
+      matchesSearch(item.holding, searchQuery),
   );
 }
 
@@ -266,9 +270,7 @@ export function matchesFilter(item: HoldingReviewItem, filter: HoldingFilter) {
     return item.allocationPct >= 10;
   }
 
-  if (filter === "all") return true;
-
-  return matchesHoldingType(item.holding.asset, filter);
+  return true;
 }
 
 function matchesSearch(holding: Holding, query: string) {
