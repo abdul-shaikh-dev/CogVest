@@ -12,7 +12,7 @@ import {
   type ViewStyle,
 } from "react-native";
 
-import { radii, spacing, useTheme, createThemedStyles, type ThemeColors } from "@/src/theme";
+import { interaction, radii, spacing, useTheme, createThemedStyles, type ThemeColors } from "@/src/theme";
 import type { AssetClass } from "@/src/types";
 
 import { AppText } from "./AppText";
@@ -459,6 +459,8 @@ const useStyles = createThemedStyles((colors) => StyleSheet.create({
     flexDirection: "row",
     gap: spacing.md,
     justifyContent: "space-between",
+    // Titles line up whether or not the row holds a 48dp action (#866).
+    minHeight: interaction.minimumTouchTarget,
   },
   headerAction: {
     flexDirection: "row",

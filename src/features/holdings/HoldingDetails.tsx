@@ -126,6 +126,7 @@ export function HoldingDetailModal({
             }
             icon={maskWealthValues ? "eye-off-outline" : "eye-outline"}
             onPress={toggleMaskWealthValues}
+            plain
             testID="holding-detail-mask"
           />
         </View>

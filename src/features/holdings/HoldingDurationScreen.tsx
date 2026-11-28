@@ -53,6 +53,7 @@ export function HoldingDurationScreen({
           }
           action={
             <IconButton
+              plain
               icon={masked ? "eye-off-outline" : "eye-outline"}
               accessibilityLabel={masked ? "Show values" : "Hide values"}
               onPress={() =>

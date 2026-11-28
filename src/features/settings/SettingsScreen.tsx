@@ -107,9 +107,7 @@ export function SettingsScreen({
   return (
     <ScreenContainer scroll testID="settings-screen">
       <View style={styles.content}>
-        <ScreenHeader
-          title="Settings"
-        />
+        <ScreenHeader compact title="Settings" />
 
         <Pressable
           accessibilityLabel="Toggle value masking"
@@ -468,7 +466,8 @@ const useStyles = createThemedStyles((colors) => StyleSheet.create({
   content: {
     gap: spacing.cardGap,
     paddingBottom: spacing.lg,
-    paddingTop: spacing.md,
+    // Same top as the other tabs, so the title sits in one place (#866).
+    paddingTop: spacing.sm,
   },
   disclosureCopy: {
     flex: 1,
