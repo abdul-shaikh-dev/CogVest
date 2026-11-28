@@ -11,6 +11,7 @@ import {
   MaskedValue,
   PremiumCard,
   SectionHeader,
+  StatusBadge,
 } from "@/src/components/common";
 import { useReducedMotionPreference } from "@/src/hooks";
 import { instrumentTypeLabel } from "@/src/domain/assets";
@@ -251,11 +252,7 @@ export function HoldingDetails({
           variant={holding.currentValue !== null && currentValueText.length > 14 ? "title" : "hero"}
           weight="bold"
         />
-        <View style={styles.valueQuoteContext} testID={`holding-quote-context-${holding.asset.id}`}>
-          <AppText color="secondary" variant="caption">
-            {quoteContext.label}
-          </AppText>
-        </View>
+        <StatusBadge label={quoteContext.label} testID={`holding-quote-context-${holding.asset.id}`} />
         <View style={styles.performanceLine}>
           <View style={styles.holdingMetric} testID="holding-detail-pnl">
           <AppText color="secondary" variant="caption">Holding P&amp;L</AppText>
