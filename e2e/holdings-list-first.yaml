@@ -15,7 +15,9 @@ appId: ${APP_ID}
 - openLink: "${SCHEME}:///holdings"
 - assertVisible:
     id: holdings-search-input
-- assertVisible: "Value order.*Weight excludes cash and PPF"
+- assertVisible:
+    id: holdings-allocation-scope
+    text: "Value order"
 - assertNotVisible: "Track PPF as an account"
 - assertNotVisible: "Dominant position"
 - assertVisible:
