@@ -5,7 +5,7 @@ import {
   normalizePercentage,
   sumFinancialValues,
 } from "@/src/domain/precision";
-import type { AssetClass, Holding, OpeningPosition, Trade } from "@/src/types";
+import type { Asset, AssetClass, Holding, InstrumentType, OpeningPosition, Trade } from "@/src/types";
 import { getCalendarDatePart } from "@/src/domain/dates";
 import type { HoldingWithQuoteMetadata } from "@/src/hooks/useQuoteRefresh";
 
@@ -32,7 +32,34 @@ export type HoldingReviewItem = {
   initialAllocationPct: number;
 };
 
+/** One kind of holding, from the type menu (#860). "all" shows every type. */
+export type HoldingTypeFilter = "all" | "stocks" | "mutual-funds" | "etfs" | "debt" | "crypto";
+
+/** A result filter from the Filter sheet; combines with the type (#860). */
 export type HoldingFilter = "all" | "winners" | "losers" | "high-allocation";
+
+/** The market list's order (#860). Value order is the default. */
+export type HoldingSort = "value" | "weight" | "pnl-pct" | "name";
+
+const fundInstruments = new Set<InstrumentType>(["arbitrageFund", "liquidFund", "mutualFund"]);
+
+/**
+ * Stocks, Mutual funds and ETFs go by instrument, falling back to the asset
+ * class when the instrument is missing or "other". Debt and Crypto go by asset
+ * class, so a debt fund is under both Mutual funds and Debt.
+ */
+export function matchesHoldingType(asset: Asset, type: HoldingTypeFilter) {
+  if (type === "all") return true;
+  if (type === "debt" || type === "crypto") return asset.assetClass === type;
+  const instrument = asset.instrumentType;
+  const kind = instrument && fundInstruments.has(instrument) ? "mutual-funds"
+    : instrument === "stock" ? "stocks"
+      : instrument === "etf" ? "etfs"
+        : instrument === undefined || instrument === "other"
+          ? asset.assetClass === "stock" ? "stocks" : asset.assetClass === "etf" ? "etfs" : undefined
+          : undefined;
+  return kind === type;
+}
 
 export type ExposureSegment = {
   color: "blue" | "green" | "amber";
@@ -180,10 +207,13 @@ export function filterHoldingReviewItems(
   items: HoldingReviewItem[],
   filter: HoldingFilter,
   searchQuery: string,
+  type: HoldingTypeFilter = "all",
 ) {
   return items.filter(
     (item) =>
-      matchesFilter(item, filter) && matchesSearch(item.holding, searchQuery),
+      matchesHoldingType(item.holding.asset, type) &&
+      matchesFilter(item, filter) &&
+      matchesSearch(item.holding, searchQuery),
   );
 }
 
@@ -195,7 +225,35 @@ function getExposureKey(assetClass: AssetClass) {
   return assetClass;
 }
 
-function matchesFilter(item: HoldingReviewItem, filter: HoldingFilter) {
+/**
+ * The list in the chosen order (#860). Items arrive in value order, which also
+ * breaks ties. Holdings without the sorted figure stay, after the others.
+ */
+export function sortHoldingReviewItems(items: HoldingReviewItem[], sort: HoldingSort): HoldingReviewItem[] {
+  if (sort === "value") return items;
+  if (sort === "name") {
+    return items
+      .map((item, index) => ({ index, item }))
+      .sort((left, right) =>
+        left.item.holding.asset.name.localeCompare(right.item.holding.asset.name, "en-IN", { sensitivity: "base" })
+        || left.index - right.index)
+      .map(({ item }) => item);
+  }
+  const figure = (item: HoldingReviewItem) => sort === "weight"
+    ? item.holding.valuation.status === "pending" ? null : item.allocationPct
+    : item.holding.unrealisedPnLPct ?? null;
+  return items
+    .map((item, index) => ({ figure: figure(item), index, item }))
+    .sort((left, right) => {
+      if (left.figure === null || right.figure === null) {
+        return left.figure === right.figure ? left.index - right.index : left.figure === null ? 1 : -1;
+      }
+      return right.figure - left.figure || left.index - right.index;
+    })
+    .map(({ item }) => item);
+}
+
+export function matchesFilter(item: HoldingReviewItem, filter: HoldingFilter) {
   if (filter === "winners") {
     return (
       item.holding.unrealisedPnL !== null && item.holding.unrealisedPnL >= 0

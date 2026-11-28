@@ -1,10 +1,20 @@
-import type { HoldingReviewItem } from "@/src/features/holdings/holdingsReview";
+import {
+  matchesHoldingType,
+  sortHoldingReviewItems,
+  type HoldingReviewItem,
+} from "@/src/features/holdings/holdingsReview";
 import {
   formatHoldingWeight,
   formatQuantity,
   formatSignedCompactINR,
+  getFilterButtonText,
   getFilterCounts,
   getFilterLabel,
+  getListOrderText,
+  getAvailableTypes,
+  getSortLabel,
+  getTypeLabel,
+  hasFilterChanges,
   getHoldingRowAccessibilityLabel,
   getHoldingRowIdentity,
   getHoldingsSubtitle,
@@ -26,13 +36,14 @@ const asset: Asset = {
 
 function reviewItem({
   allocationPct = 10,
+  itemAsset = asset,
   pnl = 20,
-}: { allocationPct?: number; pnl?: number | null } = {}): HoldingReviewItem {
+}: { allocationPct?: number; itemAsset?: Asset; pnl?: number | null } = {}): HoldingReviewItem {
   return {
     allocationPct,
     initialAllocationPct: allocationPct,
     holding: {
-      asset,
+      asset: itemAsset,
       averageCostPrice: 100,
       currentPrice: 120,
       currentValue: 1200,
@@ -145,9 +156,79 @@ describe("holding filters", () => {
     expect(getFilterCounts(items, false)["high-allocation"]).toBe(0);
   });
 
-  it("labels filters for display", () => {
+  it("labels filters and types for display", () => {
     expect(getFilterLabel("high-allocation")).toBe("High allocation");
     expect(getFilterLabel("winners")).toBe("Winners");
+    expect(getTypeLabel("mutual-funds")).toBe("Mutual funds");
+    expect(getTypeLabel("etfs")).toBe("ETFs");
+  });
+
+  it("names the active result on the button and the order in the heading (#860)", () => {
+    expect(getFilterButtonText("all")).toBe("Filter");
+    expect(getFilterButtonText("losers")).toBe("Filter · Losers");
+    expect(getListOrderText("value")).toBe("Value order");
+    expect(getListOrderText("pnl-pct")).toBe("P&L % order");
+    expect(getSortLabel("name")).toBe("Name");
+  });
+
+  it("offers Clear only once the result or order has changed (#860)", () => {
+    expect(hasFilterChanges("all", "value")).toBe(false);
+    expect(hasFilterChanges("losers", "value")).toBe(true);
+    expect(hasFilterChanges("all", "name")).toBe(true);
+  });
+
+  it("leaves out types with no holdings unless one is the current choice (#860)", () => {
+    expect(getAvailableTypes([reviewItem()], "all")).toEqual(["all", "stocks"]);
+    expect(getAvailableTypes([reviewItem()], "crypto")).toEqual(["all", "stocks", "crypto"]);
+  });
+});
+
+describe("holding types (#860)", () => {
+  const typed = (overrides: Partial<Asset>): Asset => ({ ...asset, instrumentType: undefined, ...overrides });
+
+  it("goes by instrument for stocks, funds and ETFs, and by class for Debt and Crypto", () => {
+    const debtFund = typed({ assetClass: "debt", instrumentType: "mutualFund" });
+    expect(matchesHoldingType(debtFund, "mutual-funds")).toBe(true);
+    expect(matchesHoldingType(debtFund, "debt")).toBe(true);
+    expect(matchesHoldingType(debtFund, "stocks")).toBe(false);
+    expect(matchesHoldingType(typed({ instrumentType: "arbitrageFund" }), "mutual-funds")).toBe(true);
+    expect(matchesHoldingType(typed({ instrumentType: "liquidFund" }), "mutual-funds")).toBe(true);
+    expect(matchesHoldingType(typed({ assetClass: "etf", instrumentType: "etf" }), "etfs")).toBe(true);
+    expect(matchesHoldingType(typed({ assetClass: "crypto", instrumentType: "crypto" }), "crypto")).toBe(true);
+    expect(matchesHoldingType(typed({ assetClass: "debt", instrumentType: "bond" }), "debt")).toBe(true);
+  });
+
+  it("falls back to the asset class when the instrument is missing or other", () => {
+    expect(matchesHoldingType(typed({ assetClass: "stock" }), "stocks")).toBe(true);
+    expect(matchesHoldingType(typed({ assetClass: "etf", instrumentType: "other" }), "etfs")).toBe(true);
+    expect(matchesHoldingType(typed({ assetClass: "debt", instrumentType: "other" }), "stocks")).toBe(false);
+  });
+});
+
+describe("holding sort (#860)", () => {
+  const named = (name: string, allocationPct: number, pnl: number | null) =>
+    reviewItem({ allocationPct, itemAsset: { ...asset, id: name, name }, pnl });
+  const names = (items: HoldingReviewItem[]) => items.map((item) => item.holding.asset.name);
+  // In value order, as the screen hands them over.
+  const items = [named("beta", 20, 50), named("Alpha", 5, null), named("gamma", 40, -30), named("delta", 5, 50)];
+
+  it("keeps value order as given", () => {
+    expect(sortHoldingReviewItems(items, "value")).toBe(items);
+  });
+
+  it("sorts by weight and P&L %, high first, ties in value order and missing figures last", () => {
+    expect(names(sortHoldingReviewItems(items, "weight"))).toEqual(["gamma", "beta", "Alpha", "delta"]);
+    expect(names(sortHoldingReviewItems(items, "pnl-pct"))).toEqual(["beta", "delta", "gamma", "Alpha"]);
+  });
+
+  it("sorts names alphabetically, ignoring case", () => {
+    expect(names(sortHoldingReviewItems(items, "name"))).toEqual(["Alpha", "beta", "delta", "gamma"]);
+  });
+
+  it("puts holdings awaiting a price last in weight order", () => {
+    const pending = named("pending", 90, null);
+    pending.holding.valuation = { ...pending.holding.valuation, status: "pending" } as typeof pending.holding.valuation;
+    expect(names(sortHoldingReviewItems([pending, ...items], "weight"))[4]).toBe("pending");
   });
 });
 

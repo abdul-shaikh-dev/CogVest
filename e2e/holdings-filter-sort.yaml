@@ -1,0 +1,129 @@
+appId: ${APP_ID}
+---
+# Holdings type menu and Filter sheet (#860): show one type, then sort, and check which
+# holdings are listed and in what order. Visual QA seed, market positions:
+#   value order: Bitcoin, Sovereign Gold Bond, Nifty 50 ETF, HDFC Bank
+#   name order:  Bitcoin, HDFC Bank, Nifty 50 ETF, Sovereign Gold Bond
+#   P&L % order: Bitcoin (+26%), HDFC Bank (+16%), Sovereign Gold Bond (+8%), Nifty 50 ETF (+5%)
+- launchApp:
+    clearState: true
+- extendedWaitUntil:
+    visible:
+      id: dashboard-screen
+    timeout: 120000
+- openLink: "${SCHEME}:///visual-qa-seed?token=cogvest-local-visual-qa"
+- tapOn: Replace with visual QA data
+- extendedWaitUntil:
+    visible: Visual QA portfolio seeded.
+    timeout: 30000
+- openLink: "${SCHEME}:///holdings"
+- extendedWaitUntil:
+    visible:
+      id: holdings-filter-toggle
+    timeout: 15000
+- assertVisible:
+    id: holdings-filter-label
+    text: "Filter"
+
+# One type at a time, from the toolbar menu.
+- assertVisible:
+    id: holdings-type-label
+    text: "All"
+- tapOn:
+    id: holdings-type-toggle
+- tapOn:
+    id: holdings-type-etfs
+- assertVisible:
+    id: holdings-type-label
+    text: "ETFs"
+- assertVisible:
+    id: holding-row-visual-qa-asset-niftybees
+- assertNotVisible:
+    id: holding-row-visual-qa-asset-hdfc
+- assertNotVisible:
+    id: holding-row-visual-qa-asset-bitcoin
+- assertNotVisible:
+    id: holding-row-visual-qa-asset-sgb
+
+- tapOn:
+    id: holdings-type-toggle
+- tapOn:
+    id: holdings-type-debt
+- assertVisible:
+    id: holding-row-visual-qa-asset-sgb
+- assertNotVisible:
+    id: holding-row-visual-qa-asset-niftybees
+- assertNotVisible:
+    id: holding-row-visual-qa-asset-bitcoin
+
+# Back to all, in name order: Nifty 50 ETF now comes after HDFC Bank.
+- tapOn:
+    id: holdings-type-toggle
+- tapOn:
+    id: holdings-type-all
+- tapOn:
+    id: holdings-filter-toggle
+- tapOn:
+    id: holdings-sort-name
+- tapOn:
+    id: holdings-panel-close
+- assertVisible:
+    id: holdings-type-label
+    text: "All"
+- assertVisible:
+    id: holdings-allocation-scope
+    text: "Name order.*"
+- scrollUntilVisible:
+    element:
+      id: holding-row-visual-qa-asset-niftybees
+    direction: DOWN
+- assertVisible:
+    id: holding-row-visual-qa-asset-niftybees
+    below:
+      id: holding-row-visual-qa-asset-hdfc
+
+# P&L % order: the gold bond comes after HDFC Bank, and the ETF after the gold bond.
+- scrollUntilVisible:
+    element:
+      id: holdings-filter-toggle
+    direction: UP
+- tapOn:
+    id: holdings-filter-toggle
+- tapOn:
+    id: holdings-sort-pnl-pct
+- tapOn:
+    id: holdings-panel-close
+- assertVisible:
+    id: holdings-allocation-scope
+    text: "P&L % order.*"
+- scrollUntilVisible:
+    element:
+      id: holding-row-visual-qa-asset-sgb
+    direction: DOWN
+- assertVisible:
+    id: holding-row-visual-qa-asset-sgb
+    below:
+      id: holding-row-visual-qa-asset-hdfc
+- scrollUntilVisible:
+    element:
+      id: holding-row-visual-qa-asset-niftybees
+    direction: DOWN
+- assertVisible:
+    id: holding-row-visual-qa-asset-niftybees
+    below:
+      id: holding-row-visual-qa-asset-sgb
+
+# Clear puts value order back.
+- scrollUntilVisible:
+    element:
+      id: holdings-filter-toggle
+    direction: UP
+- tapOn:
+    id: holdings-filter-toggle
+- tapOn:
+    id: holdings-panel-clear
+- tapOn:
+    id: holdings-panel-close
+- assertVisible:
+    id: holdings-allocation-scope
+    text: "Value order.*"

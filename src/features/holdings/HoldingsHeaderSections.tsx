@@ -4,10 +4,10 @@ import { Pressable, TextInput, useWindowDimensions, View } from "react-native";
 import { AppButton, AppText, CategoryIcon, EmptyState } from "@/src/components/common";
 import { useTheme } from "@/src/theme";
 
-import { FilterRow } from "./HoldingsFilters";
-import type { HoldingFilter } from "./holdingsReview";
+import { HoldingTypeMenu } from "./HoldingsFilters";
+import type { HoldingFilter, HoldingSort, HoldingTypeFilter } from "./holdingsReview";
 import { useStyles } from "./holdingsStyles";
-import { getFilterCounts, getFilterLabel, getQuoteStatus } from "./holdingsViewModel";
+import { getFilterButtonText, getFilterLabel, getListOrderText, getQuoteStatus } from "./holdingsViewModel";
 
 export function HoldingsSearchField({
   onChange,
@@ -180,25 +180,25 @@ export function NoHoldingsState({
   );
 }
 
-/** The market list's heading, filter toggle, insights link and filter chips. */
+/** The market list's heading, Filter button and insights link (#860). */
 export function MarketListControls({
-  allocationAvailable,
   filter,
-  filterCounts,
-  filtersVisible,
   minimal,
+  onOpenFilters,
   onOpenInsights,
-  onSelectFilter,
-  onToggleFilters,
+  onSelectType,
+  sort,
+  type,
+  types,
 }: {
-  allocationAvailable: boolean;
   filter: HoldingFilter;
-  filterCounts: ReturnType<typeof getFilterCounts>;
-  filtersVisible: boolean;
   minimal: boolean;
+  onOpenFilters: () => void;
   onOpenInsights: () => void;
-  onSelectFilter: (filter: HoldingFilter) => void;
-  onToggleFilters: () => void;
+  onSelectType: (type: HoldingTypeFilter) => void;
+  sort: HoldingSort;
+  type: HoldingTypeFilter;
+  types: HoldingTypeFilter[];
 }) {
   const { colors } = useTheme();
   const styles = useStyles();
@@ -211,14 +211,13 @@ export function MarketListControls({
           testID="holdings-allocation-scope"
           variant="caption"
         >
-          Value order · Weight excludes cash and PPF
+          {`${getListOrderText(sort)} · Weight excludes cash and PPF`}
         </AppText>
         <View style={styles.listActions}>
           <Pressable
             accessibilityRole="button"
-            accessibilityLabel={`${filtersVisible ? "Hide" : "Show"} holding filters. Current filter: ${getFilterLabel(filter)}`}
-            accessibilityState={{ expanded: filtersVisible }}
-            onPress={onToggleFilters}
+            accessibilityLabel={`Filter and sort holdings. Showing ${getFilterLabel(filter)}, ${getListOrderText(sort)}`}
+            onPress={onOpenFilters}
             style={styles.listAction}
             testID="holdings-filter-toggle"
           >
@@ -228,10 +227,13 @@ export function MarketListControls({
               size={18}
               color={colors.text.primary}
             />
-            <AppText variant="caption" weight="bold">
-              {filter === "all" ? "Filter" : getFilterLabel(filter)}
+            <AppText testID="holdings-filter-label" variant="caption" weight="bold">
+              {getFilterButtonText(filter)}
             </AppText>
           </Pressable>
+          {types.length > 2 || type !== "all" ? (
+            <HoldingTypeMenu onSelect={onSelectType} selected={type} types={types} />
+          ) : null}
           {!minimal ? (
             <Pressable
               accessibilityRole="button"
@@ -251,19 +253,6 @@ export function MarketListControls({
           ) : null}
         </View>
       </View>
-
-      {filtersVisible ? (
-        <FilterRow
-          allocationAvailable={allocationAvailable}
-          counts={filterCounts}
-          onSelect={(next) => {
-            if (next !== "high-allocation" || allocationAvailable) {
-              onSelectFilter(next);
-            }
-          }}
-          selected={filter}
-        />
-      ) : null}
     </>
   );
 }

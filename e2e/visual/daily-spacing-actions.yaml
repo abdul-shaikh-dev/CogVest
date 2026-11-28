@@ -10,12 +10,16 @@ appId: ${APP_ID}
     id: holdings-filter-toggle
 - tapOn:
     id: holdings-filter-losers
+- tapOn:
+    id: holdings-panel-close
 - assertNotVisible:
     id: holding-row-visual-qa-asset-bitcoin
 - tapOn:
-    id: holdings-filter-all
-- tapOn:
     id: holdings-filter-toggle
+- tapOn:
+    id: holdings-filter-losers
+- tapOn:
+    id: holdings-panel-close
 - tapOn:
     id: holdings-search-input
 - inputText: Bitcoin

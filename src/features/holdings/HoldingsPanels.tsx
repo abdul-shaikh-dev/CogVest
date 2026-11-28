@@ -11,16 +11,19 @@ import type { SectorRow } from "./holdingsSectors";
 import { useStyles } from "./holdingsStyles";
 import type { getQuoteStatus } from "./holdingsViewModel";
 
-export type HoldingsPanel = "add" | "insights" | "more" | "quotes";
+export type HoldingsPanel = "add" | "filter" | "insights" | "more" | "quotes";
 
 /** The bottom sheet that hosts one Holdings panel at a time. */
 export function HoldingsPanelSheet({
   activePanel,
   children,
+  onClear,
   setActivePanel,
 }: {
   activePanel?: HoldingsPanel;
   children: ReactNode;
+  /** A Clear action beside Close, while the open panel has something to reset. */
+  onClear?: () => void;
   setActivePanel: (panel?: HoldingsPanel) => void;
 }) {
   const styles = useStyles();
@@ -48,12 +51,17 @@ export function HoldingsPanelSheet({
         >
           {activePanel === "add"
             ? "Add holdings"
-            : activePanel === "more"
+            : activePanel === "filter"
+              ? "Filter and sort"
+              : activePanel === "more"
               ? "Holdings options"
               : activePanel === "quotes"
                 ? "Valuation details"
                 : "Portfolio insights"}
         </AppText>
+        {onClear ? (
+          <AppButton onPress={onClear} testID="holdings-panel-clear" title="Clear" variant="ghost" />
+        ) : null}
         <AppButton
           onPress={() => setActivePanel(undefined)}
           testID="holdings-panel-close"

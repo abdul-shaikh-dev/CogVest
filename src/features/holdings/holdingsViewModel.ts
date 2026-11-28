@@ -4,9 +4,18 @@ import { formatCompactINR, formatINR, formatPercentage } from "@/src/domain/form
 import type { QuoteFreshnessSummary } from "@/src/services/quotes";
 import type { Asset } from "@/src/types";
 
-import type { HoldingFilter, HoldingReviewItem } from "./holdingsReview";
+import {
+  matchesFilter,
+  matchesHoldingType,
+  type HoldingFilter,
+  type HoldingReviewItem,
+  type HoldingSort,
+  type HoldingTypeFilter,
+} from "./holdingsReview";
 
 // Pure view logic for the Holdings screen and its sections.
+
+export const typeOrder: HoldingTypeFilter[] = ["all", "stocks", "mutual-funds", "etfs", "debt", "crypto"];
 
 export const filterOrder: HoldingFilter[] = [
   "all",
@@ -14,6 +23,65 @@ export const filterOrder: HoldingFilter[] = [
   "losers",
   "high-allocation",
 ];
+
+export const sortOrder: HoldingSort[] = ["value", "weight", "pnl-pct", "name"];
+
+const filterLabels: Record<HoldingFilter, string> = {
+  all: "All",
+  "high-allocation": "High allocation",
+  losers: "Losers",
+  winners: "Winners",
+};
+
+const typeLabels: Record<HoldingTypeFilter, string> = {
+  all: "All",
+  crypto: "Crypto",
+  debt: "Debt",
+  etfs: "ETFs",
+  "mutual-funds": "Mutual funds",
+  stocks: "Stocks",
+};
+
+/** Each sort's short mark, label and the list heading it gives. */
+const sortLabels: Record<HoldingSort, { mark: string; option: string; order: string }> = {
+  name: { mark: "A–Z", option: "Name", order: "Name order" },
+  "pnl-pct": { mark: "%", option: "Holding P&L %", order: "P&L % order" },
+  value: { mark: "₹", option: "Value", order: "Value order" },
+  weight: { mark: "Wt", option: "Weight", order: "Weight order" },
+};
+
+export function getSortLabel(sort: HoldingSort) {
+  return sortLabels[sort].option;
+}
+
+export function getSortMark(sort: HoldingSort) {
+  return sortLabels[sort].mark;
+}
+
+export function getTypeLabel(type: HoldingTypeFilter) {
+  return typeLabels[type];
+}
+
+/** The type menu: All, then the types the list holds, keeping the current one. */
+export function getAvailableTypes(items: HoldingReviewItem[], selected: HoldingTypeFilter) {
+  return typeOrder.filter((type) => type === "all" || type === selected
+    || items.some((item) => matchesHoldingType(item.holding.asset, type)));
+}
+
+/** Whether the sheet holds anything but the defaults, which Clear resets. */
+export function hasFilterChanges(filter: HoldingFilter, sort: HoldingSort) {
+  return filter !== "all" || sort !== "value";
+}
+
+/** The list heading's first part, naming the order. */
+export function getListOrderText(sort: HoldingSort) {
+  return sortLabels[sort].order;
+}
+
+/** The Filter button names the active result filter, so a filtered list never looks complete. */
+export function getFilterButtonText(filter: HoldingFilter) {
+  return filter === "all" ? "Filter" : `Filter · ${getFilterLabel(filter)}`;
+}
 
 /** Header subtitle: market positions, then PPF and EPF records when present. */
 export function getHoldingsSubtitle({
@@ -101,29 +169,17 @@ export function getQuoteStatus({
 export function getFilterCounts(
   items: HoldingReviewItem[],
   allocationAvailable: boolean,
-) {
-  return {
-    all: items.length,
-    "high-allocation": allocationAvailable
-      ? items.filter((item) => item.allocationPct >= 10).length
-      : 0,
-    losers: items.filter(
-      (item) =>
-        item.holding.unrealisedPnL !== null && item.holding.unrealisedPnL < 0,
-    ).length,
-    winners: items.filter(
-      (item) =>
-        item.holding.unrealisedPnL !== null && item.holding.unrealisedPnL >= 0,
-    ).length,
-  };
+): Record<HoldingFilter, number> {
+  return Object.fromEntries(filterOrder.map((filter) => [
+    filter,
+    filter === "high-allocation" && !allocationAvailable
+      ? 0
+      : items.filter((item) => matchesFilter(item, filter)).length,
+  ])) as Record<HoldingFilter, number>;
 }
 
 export function getFilterLabel(filter: HoldingFilter) {
-  if (filter === "high-allocation") {
-    return "High allocation";
-  }
-
-  return filter.charAt(0).toUpperCase() + filter.slice(1);
+  return filterLabels[filter];
 }
 
 export function formatClassification(item: HoldingReviewItem) {

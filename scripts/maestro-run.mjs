@@ -43,6 +43,7 @@ const defaultFlows = [
   "e2e/holdings.yaml",
   "e2e/holdings-list-first.yaml",
   "e2e/holdings-list-first-layout.yaml",
+  "e2e/holdings-filter-sort.yaml",
   "e2e/ppf-account.yaml",
   "e2e/ppf-history-fallback.yaml",
   "e2e/ppf-csv-merge.yaml",
