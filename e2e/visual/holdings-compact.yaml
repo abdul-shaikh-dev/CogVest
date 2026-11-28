@@ -35,7 +35,7 @@ appId: ${APP_ID}
     element: "Invested in remaining units"
     direction: DOWN
 - assertVisible: "₹11,00,000.00"
-- assertVisible: "Unrealized on remaining units"
+- assertVisible: "Unrealised on remaining units"
 - back
 - tapOn:
     id: holdings-header-mask-toggle
