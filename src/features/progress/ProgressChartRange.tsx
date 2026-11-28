@@ -5,6 +5,8 @@ import {
   AppButton,
   AppText,
   BottomSheet,
+  IconButton,
+  RowChevron,
   SectionHeader,
   androidRipple,
   getPressedStateStyle,
@@ -112,9 +114,7 @@ export function MonthPickerField({
         <AppText style={{ flex: 1 }} variant="caption" weight="bold">
           {value ? formatMonth(value) : "Choose month"}
         </AppText>
-        <AppText color="secondary" variant="caption">
-          ⌄
-        </AppText>
+        <RowChevron direction="down" size={16} />
       </Pressable>
       <BottomSheet
         closeLabel="Close month picker"
@@ -330,13 +330,12 @@ export function CustomMonthRangeControls({
             ) : (
               <>
                 <View style={styles.yearNavigator}>
-                  <AppButton
+                  <IconButton
                     accessibilityLabel={`Show previous available year for ${activeLabel.toLowerCase()}`}
                     disabled={activeYearIndex <= 0}
+                    icon="chevron-back"
                     onPress={() => setActiveYear(activeYears[activeYearIndex - 1] ?? activeYear)}
                     testID={`${testIDPrefix}-${activePicker}-previous-year`}
-                    title="‹"
-                    variant="secondary"
                   />
                   <Pressable
                     accessibilityLabel={`Choose year. Showing ${activeYear}`}
@@ -348,13 +347,12 @@ export function CustomMonthRangeControls({
                     <AppText color="secondary" variant="caption">Year</AppText>
                     <AppText variant="title" weight="bold">{activeYear}</AppText>
                   </Pressable>
-                  <AppButton
+                  <IconButton
                     accessibilityLabel={`Show next available year for ${activeLabel.toLowerCase()}`}
                     disabled={activeYearIndex < 0 || activeYearIndex >= activeYears.length - 1}
+                    icon="chevron-forward"
                     onPress={() => setActiveYear(activeYears[activeYearIndex + 1] ?? activeYear)}
                     testID={`${testIDPrefix}-${activePicker}-next-year`}
-                    title="›"
-                    variant="secondary"
                   />
                 </View>
                 <View style={styles.monthChoiceGrid}>

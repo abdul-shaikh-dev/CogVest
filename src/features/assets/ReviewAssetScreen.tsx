@@ -18,6 +18,7 @@ import {
   AppText,
   EmptyState,
   PremiumCard,
+  RowChevron,
   ScreenContainer,
   ScreenHeader,
   SectionHeader,
@@ -114,7 +115,7 @@ function ChoiceGroup<T extends string>({
           <AppText color="secondary" variant="caption">{label}</AppText>
           <AppText weight="bold">{selectedLabel}</AppText>
         </View>
-        <AppText color="secondary">›</AppText>
+        <RowChevron />
       </Pressable>
       <Modal
         animationType={modalAnimation}
