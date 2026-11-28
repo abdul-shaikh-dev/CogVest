@@ -1,3 +1,4 @@
+import { Ionicons } from "@expo/vector-icons";
 import { Pressable, View } from "react-native";
 
 import {
@@ -5,12 +6,13 @@ import {
   androidRipple,
   getPressedStateStyle,
   minimumTouchTargetStyle,
+  SectionHeader,
 } from "@/src/components/common";
-import { interaction } from "@/src/theme";
+import { interaction, useTheme } from "@/src/theme";
 
-import type { HoldingFilter } from "./holdingsReview";
+import type { HoldingFilter, HoldingSort } from "./holdingsReview";
 import { useStyles } from "./holdingsStyles";
-import { filterOrder, getFilterLabel } from "./holdingsViewModel";
+import { getFilterLabel, getSortLabel, getVisibleFilterOptions, sortOrder } from "./holdingsViewModel";
 
 export function DestinationTab({
   active,
@@ -46,52 +48,99 @@ export function DestinationTab({
   );
 }
 
-export function FilterRow({
+/**
+ * The Filter sheet (#860): what to show, one choice at a time, and the order.
+ * The list behind updates as soon as a choice is made; the sheet stays open so
+ * both can be set before closing it.
+ */
+export function HoldingsFilterPanel({
   allocationAvailable,
   counts,
-  onSelect,
-  selected,
+  filter,
+  onSelectFilter,
+  onSelectSort,
+  sort,
 }: {
   allocationAvailable: boolean;
   counts: Record<HoldingFilter, number>;
-  onSelect: (filter: HoldingFilter) => void;
-  selected: HoldingFilter;
+  filter: HoldingFilter;
+  onSelectFilter: (filter: HoldingFilter) => void;
+  onSelectSort: (sort: HoldingSort) => void;
+  sort: HoldingSort;
 }) {
   const styles = useStyles();
   return (
-    <View style={styles.filters}>
-      {filterOrder.map((filter) => {
-        const active = selected === filter;
-        const disabled = filter === "high-allocation" && !allocationAvailable;
+    <>
+      <SectionHeader title="Show" />
+      <View accessibilityLabel="Show holdings" accessibilityRole="radiogroup" style={styles.filterGroup}>
+        {getVisibleFilterOptions(counts, filter).map((option) => (
+          <ChoiceRow
+            checked={filter === option}
+            count={counts[option]}
+            disabled={option === "high-allocation" && !allocationAvailable}
+            key={option}
+            label={getFilterLabel(option)}
+            onPress={() => onSelectFilter(option)}
+            testID={`holdings-filter-${option}`}
+          />
+        ))}
+      </View>
+      <SectionHeader title="Sort" />
+      <View accessibilityLabel="Sort holdings" accessibilityRole="radiogroup" style={styles.filterGroup}>
+        {sortOrder.map((option) => (
+          <ChoiceRow
+            checked={sort === option}
+            disabled={option === "weight" && !allocationAvailable}
+            key={option}
+            label={getSortLabel(option)}
+            onPress={() => onSelectSort(option)}
+            testID={`holdings-sort-${option}`}
+          />
+        ))}
+      </View>
+      {!allocationAvailable ? (
+        <AppText color="secondary" variant="caption">
+          High allocation and weight order need every market holding priced.
+        </AppText>
+      ) : null}
+    </>
+  );
+}
 
-        return (
-          <Pressable
-            accessibilityRole="button"
-            accessibilityState={{ disabled, selected: active }}
-            android_ripple={androidRipple(
-              active ? interaction.primaryRippleColor : interaction.rippleColor,
-            )}
-            key={filter}
-            onPress={() => onSelect(filter)}
-            disabled={disabled}
-            style={({ pressed }) => [
-              styles.filterChip,
-              minimumTouchTargetStyle,
-              active && styles.filterChipActive,
-              getPressedStateStyle({ pressed }),
-            ]}
-            testID={`holdings-filter-${filter}`}
-          >
-            <AppText
-              color={active ? "inverse" : "secondary"}
-              variant="caption"
-              weight="bold"
-            >
-              {getFilterLabel(filter)} {counts[filter]}
-            </AppText>
-          </Pressable>
-        );
-      })}
-    </View>
+function ChoiceRow({ checked, count, disabled, label, onPress, testID }: {
+  checked: boolean;
+  count?: number;
+  disabled: boolean;
+  label: string;
+  onPress: () => void;
+  testID: string;
+}) {
+  const styles = useStyles();
+  const { colors } = useTheme();
+  return (
+    <Pressable
+      accessibilityLabel={count === undefined ? label : `${label}, ${count}`}
+      accessibilityRole="radio"
+      accessibilityState={{ checked, disabled }}
+      android_ripple={androidRipple(interaction.rippleColor)}
+      disabled={disabled}
+      onPress={onPress}
+      style={({ pressed }) => [
+        styles.filterOption,
+        minimumTouchTargetStyle,
+        disabled && styles.filterOptionDisabled,
+        getPressedStateStyle({ pressed }),
+      ]}
+      testID={testID}
+    >
+      <AppText style={styles.flex} weight={checked ? "bold" : "regular"}>{label}</AppText>
+      {count === undefined ? null : <AppText color="secondary">{count}</AppText>}
+      <Ionicons
+        accessible={false}
+        color={checked ? colors.primary : colors.text.secondary}
+        name={checked ? "radio-button-on" : "radio-button-off"}
+        size={22}
+      />
+    </Pressable>
   );
 }

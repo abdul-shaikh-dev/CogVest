@@ -818,7 +818,7 @@ describe("HoldingsScreen", () => {
       source: "yahoo",
     });
 
-    const { getAllByText, getByTestId, getByText, queryByText } = await render(
+    const { getAllByText, getByTestId, getByText, queryByTestId, queryByText } = await render(
       <HoldingsScreen store={store} />,
     );
 
@@ -826,12 +826,16 @@ describe("HoldingsScreen", () => {
     expect(queryByText("Dominant position")).toBeNull();
     expect(queryByText("Best return")).toBeNull();
     expect(queryByText("Top 3")).toBeNull();
-    expect(queryByText("All 1")).toBeNull();
+    expect(queryByTestId("holdings-filter-all")).toBeNull();
     await fireEvent.press(getByTestId("holdings-filter-toggle"));
-    expect(getByText("All 1")).toBeTruthy();
-    expect(getByText("Winners 1")).toBeTruthy();
-    expect(getByText("Losers 0")).toBeTruthy();
-    expect(getByText("High allocation 1")).toBeTruthy();
+    expect(getByTestId("holdings-filter-all").props.accessibilityLabel).toBe("All, 1");
+    expect(getByTestId("holdings-filter-winners").props.accessibilityLabel).toBe("Winners, 1");
+    expect(getByTestId("holdings-filter-losers").props.accessibilityLabel).toBe("Losers, 0");
+    expect(getByTestId("holdings-filter-high-allocation").props.accessibilityLabel).toBe("High allocation, 1");
+    expect(getByTestId("holdings-filter-stocks").props.accessibilityLabel).toBe("Stocks, 1");
+    // Types with no holdings are left out.
+    expect(queryByTestId("holdings-filter-crypto")).toBeNull();
+    await fireEvent.press(getByTestId("holdings-panel-close"));
     expect(getAllByText("Reliance Industries").length).toBeGreaterThan(0);
     expect(getByText("RELIANCE · Stock")).toBeTruthy();
     expect(getByText("₹250")).toBeTruthy();
@@ -987,6 +991,7 @@ describe("HoldingsScreen", () => {
     );
     await fireEvent.press(screen.getByTestId("holdings-filter-toggle"));
     await fireEvent.press(screen.getByTestId("holdings-filter-winners"));
+    await fireEvent.press(screen.getByTestId("holdings-panel-close"));
     const list = screen.getByTestId("holdings-list");
     await fireEvent.press(screen.getByTestId(`holding-row-${asset.id}`));
     expect(screen.getByTestId("holding-detail-modal")).toBeTruthy();
@@ -1001,10 +1006,7 @@ describe("HoldingsScreen", () => {
     expect(screen.getByTestId("holdings-search-input").props.value).toBe(
       "Reliance",
     );
-    expect(
-      screen.getByTestId("holdings-filter-winners").props.accessibilityState
-        .selected,
-    ).toBe(true);
+    expect(screen.getByTestId("holdings-filter-label")).toHaveTextContent("Filter · Winners");
     await fireEvent.press(screen.getByTestId(`holding-row-${asset.id}`));
     await act(() => {
       screen.getByTestId("holding-detail-modal").props.onRequestClose();
@@ -1097,6 +1099,7 @@ describe("HoldingsScreen", () => {
     await fireEvent.changeText(screen.getByTestId("holdings-search-input"), "Reliance");
     await fireEvent.press(screen.getByTestId("holdings-filter-toggle"));
     await fireEvent.press(screen.getByTestId("holdings-filter-winners"));
+    await fireEvent.press(screen.getByTestId("holdings-panel-close"));
     await fireEvent.press(screen.getByTestId(`holding-row-${asset.id}`));
     await fireEvent.press(screen.getByTestId("holding-view-records"));
     expect(screen.getByTestId(`review-transactions-${asset.id}`)).toBeTruthy();
@@ -1118,10 +1121,7 @@ describe("HoldingsScreen", () => {
     expect(screen.getByTestId("holdings-search-input").props.value).toBe(
       "Reliance",
     );
-    expect(
-      screen.getByTestId("holdings-filter-winners").props.accessibilityState
-        .selected,
-    ).toBe(true);
+    expect(screen.getByTestId("holdings-filter-label")).toHaveTextContent("Filter · Winners");
     scrollTo.mockRestore();
   });
 
@@ -1406,14 +1406,9 @@ describe("HoldingsScreen", () => {
 
     await fireEvent.press(getByTestId("holdings-filter-toggle"));
     await fireEvent.press(getByTestId("holdings-filter-losers"));
-    expect(getByTestId("holdings-filter-losers")).toHaveStyle({
-      backgroundColor: colors.primary,
-    });
-    expect(
-      within(getByTestId("holdings-filter-losers")).getByText(/Losers/),
-    ).toHaveStyle({
-      color: colors.text.inverse,
-    });
+    expect(getByTestId("holdings-filter-losers").props.accessibilityState.checked).toBe(true);
+    expect(getByTestId("holdings-filter-all").props.accessibilityState.checked).toBe(false);
+    expect(getByTestId("holdings-filter-label")).toHaveTextContent("Filter · Losers");
     expect(getList().queryByText("Reliance Industries")).toBeNull();
     expect(getList().queryByText("Public Provident Fund")).toBeNull();
     expect(getList().getByText("Bitcoin")).toBeTruthy();
@@ -1430,10 +1425,36 @@ describe("HoldingsScreen", () => {
     expect(getList().queryByText("Public Provident Fund")).toBeNull();
 
     await fireEvent.press(getByTestId("holdings-filter-all"));
+    expect(getByTestId("holdings-filter-label")).toHaveTextContent(/^Filter$/u);
+    await fireEvent.press(getByTestId("holdings-panel-close"));
     await fireEvent.changeText(getByTestId("holdings-search-input"), "reliance");
 
     expect(getList().getByText("Reliance Industries")).toBeTruthy();
     expect(getList().queryByText("Public Provident Fund")).toBeNull();
+  });
+
+  it("shows one type and sorts the list from the Filter sheet (#860)", async () => {
+    const { getByTestId } = await render(<HoldingsScreen store={seedMixedHoldings()} />);
+    const rowOrder = () => within(getByTestId("holdings-list"))
+      .getAllByTestId(/^holding-row-/u)
+      .map((row) => row.props.testID);
+
+    await fireEvent.press(getByTestId("holdings-filter-toggle"));
+    expect(getByTestId("holdings-filter-crypto").props.accessibilityLabel).toBe("Crypto, 1");
+    await fireEvent.press(getByTestId("holdings-filter-crypto"));
+    expect(rowOrder()).toEqual([`holding-row-${cryptoAsset.id}`]);
+    expect(getByTestId("holdings-filter-label")).toHaveTextContent("Filter · Crypto");
+
+    await fireEvent.press(getByTestId("holdings-filter-all"));
+    await fireEvent.press(getByTestId("holdings-sort-name"));
+    expect(rowOrder()).toEqual([`holding-row-${cryptoAsset.id}`, `holding-row-${asset.id}`]);
+    expect(getByTestId("holdings-allocation-scope")).toHaveTextContent(/^Name order/u);
+
+    await fireEvent.press(getByTestId("holdings-sort-pnl-pct"));
+    // Reliance is up 25%, Bitcoin down 20%.
+    expect(rowOrder()).toEqual([`holding-row-${asset.id}`, `holding-row-${cryptoAsset.id}`]);
+    expect(getByTestId("holdings-sort-pnl-pct").props.accessibilityState.checked).toBe(true);
+    expect(getByTestId("holdings-allocation-scope")).toHaveTextContent(/^P&L % order/u);
   });
 
   it("holds a price's place while quotes load, then says when it is still missing (#783)", async () => {

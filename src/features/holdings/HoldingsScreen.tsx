@@ -22,7 +22,7 @@ import { assetXirrSummary } from "./assetXirr";
 import { HoldingDetailModal } from "./HoldingDetails";
 import { SelectableHoldingRow } from "./HoldingRow";
 import { EpfAccountsSection, PpfAccountsSection } from "./HoldingsAccountSections";
-import { DestinationTab } from "./HoldingsFilters";
+import { DestinationTab, HoldingsFilterPanel } from "./HoldingsFilters";
 import {
   HoldingsSearchField,
   MarketListControls,
@@ -44,8 +44,10 @@ import {
   filterHoldingReviewItems,
   getExposureSegments,
   getHoldingReviewSummary,
+  sortHoldingReviewItems,
   type HoldingFilter,
   type HoldingReviewItem,
+  type HoldingSort,
 } from "./holdingsReview";
 import { getInternationalShare, getSectorRows, reviewableSuggestions, unknownSectorAssets } from "./holdingsSectors";
 import { useStyles } from "./holdingsStyles";
@@ -165,8 +167,9 @@ export function HoldingsScreen({
     store,
   });
   const isMinimalMode = displayMode === "minimal";
-  const [filtersVisible, setFiltersVisible] = useState(false);
+  // Kept for the session only: a new launch starts at All, in value order (#860).
   const [selectedFilter, setSelectedFilter] = useState<HoldingFilter>("all");
+  const [selectedSort, setSelectedSort] = useState<HoldingSort>("value");
   const [selectedAssetId, setSelectedAssetId] = useState<string>();
   const [selectedRecordsVisible, setSelectedRecordsVisible] = useState(false);
   const [searchQuery, setSearchQuery] = useState("");
@@ -228,10 +231,10 @@ export function HoldingsScreen({
     !allocationAvailable && selectedFilter === "high-allocation"
       ? "all"
       : selectedFilter;
-  const visibleItems = filterHoldingReviewItems(
-    marketReviewItems,
-    effectiveFilter,
-    searchQuery,
+  const effectiveSort = !allocationAvailable && selectedSort === "weight" ? "value" : selectedSort;
+  const visibleItems = sortHoldingReviewItems(
+    filterHoldingReviewItems(marketReviewItems, effectiveFilter, searchQuery),
+    effectiveSort,
   );
   // Rows are virtualised, so only those near the screen are mounted (#664).
   const showMarketList = activeDestination === "market" && hasMarketHoldings;
@@ -474,14 +477,11 @@ export function HoldingsScreen({
           />
         ) : activeDestination === "market" ? (
           <MarketListControls
-            allocationAvailable={allocationAvailable}
             filter={effectiveFilter}
-            filterCounts={filterCounts}
-            filtersVisible={filtersVisible}
             minimal={isMinimalMode}
+            onOpenFilters={() => setActivePanel("filter")}
             onOpenInsights={() => setActivePanel("insights")}
-            onSelectFilter={setSelectedFilter}
-            onToggleFilters={() => setFiltersVisible((visible) => !visible)}
+            sort={effectiveSort}
           />
         ) : null}
       </View>
@@ -556,6 +556,17 @@ export function HoldingsScreen({
               quoteStatus={quoteStatus}
               refresh={() => refresh()}
               refreshIncomplete={failed.length > 0 || timedOut.length > 0}
+            />
+          ) : null}
+
+          {activePanel === "filter" ? (
+            <HoldingsFilterPanel
+              allocationAvailable={allocationAvailable}
+              counts={filterCounts}
+              filter={effectiveFilter}
+              onSelectFilter={setSelectedFilter}
+              onSelectSort={setSelectedSort}
+              sort={effectiveSort}
             />
           ) : null}
 

@@ -137,21 +137,17 @@ export const useStyles = createThemedStyles((colors) => StyleSheet.create({
   exposureSegment: {
     height: "100%",
   },
-  filterChip: {
+  filterGroup: {
+    marginBottom: spacing.sm,
+  },
+  filterOption: {
     alignItems: "center",
-    backgroundColor: colors.surface.card,
-    borderRadius: radii.pill,
-    justifyContent: "center",
-    paddingHorizontal: spacing.cardInner,
+    flexDirection: "row",
+    gap: spacing.md,
     paddingVertical: spacing.xs,
   },
-  filterChipActive: {
-    backgroundColor: colors.primary,
-  },
-  filters: {
-    flexDirection: "row",
-    flexWrap: "wrap",
-    gap: spacing.sm,
+  filterOptionDisabled: {
+    opacity: interaction.disabledOpacity,
   },
   flex: {
     flex: 1,

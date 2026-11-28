@@ -4,16 +4,69 @@ import { formatCompactINR, formatINR, formatPercentage } from "@/src/domain/form
 import type { QuoteFreshnessSummary } from "@/src/services/quotes";
 import type { Asset } from "@/src/types";
 
-import type { HoldingFilter, HoldingReviewItem } from "./holdingsReview";
+import {
+  matchesFilter,
+  type HoldingFilter,
+  type HoldingReviewItem,
+  type HoldingSort,
+  type HoldingTypeFilter,
+} from "./holdingsReview";
 
 // Pure view logic for the Holdings screen and its sections.
+
+const typeFilters: HoldingTypeFilter[] = ["stocks", "mutual-funds", "etfs", "debt", "crypto"];
 
 export const filterOrder: HoldingFilter[] = [
   "all",
   "winners",
   "losers",
   "high-allocation",
+  ...typeFilters,
 ];
+
+export const sortOrder: HoldingSort[] = ["value", "weight", "pnl-pct", "name"];
+
+const filterLabels: Record<HoldingFilter, string> = {
+  all: "All",
+  crypto: "Crypto",
+  debt: "Debt",
+  etfs: "ETFs",
+  "high-allocation": "High allocation",
+  losers: "Losers",
+  "mutual-funds": "Mutual funds",
+  stocks: "Stocks",
+  winners: "Winners",
+};
+
+const sortLabels: Record<HoldingSort, { option: string; order: string }> = {
+  name: { option: "Name (A–Z)", order: "Name order" },
+  "pnl-pct": { option: "Holding P&L %", order: "P&L % order" },
+  value: { option: "Value", order: "Value order" },
+  weight: { option: "Weight", order: "Weight order" },
+};
+
+export function getSortLabel(sort: HoldingSort) {
+  return sortLabels[sort].option;
+}
+
+/** The list heading's first part, naming the order. */
+export function getListOrderText(sort: HoldingSort) {
+  return sortLabels[sort].order;
+}
+
+/** The Filter button names the active choice, so a filtered list never looks complete. */
+export function getFilterButtonText(filter: HoldingFilter) {
+  return filter === "all" ? "Filter" : `Filter · ${getFilterLabel(filter)}`;
+}
+
+/**
+ * The Show options in the sheet. A type with no holdings is left out unless it
+ * is the current choice; the other options always show, with their counts.
+ */
+export function getVisibleFilterOptions(counts: Record<HoldingFilter, number>, selected: HoldingFilter) {
+  return filterOrder.filter((filter) =>
+    !(typeFilters as HoldingFilter[]).includes(filter) || counts[filter] > 0 || filter === selected);
+}
 
 /** Header subtitle: market positions, then PPF and EPF records when present. */
 export function getHoldingsSubtitle({
@@ -101,29 +154,17 @@ export function getQuoteStatus({
 export function getFilterCounts(
   items: HoldingReviewItem[],
   allocationAvailable: boolean,
-) {
-  return {
-    all: items.length,
-    "high-allocation": allocationAvailable
-      ? items.filter((item) => item.allocationPct >= 10).length
-      : 0,
-    losers: items.filter(
-      (item) =>
-        item.holding.unrealisedPnL !== null && item.holding.unrealisedPnL < 0,
-    ).length,
-    winners: items.filter(
-      (item) =>
-        item.holding.unrealisedPnL !== null && item.holding.unrealisedPnL >= 0,
-    ).length,
-  };
+): Record<HoldingFilter, number> {
+  return Object.fromEntries(filterOrder.map((filter) => [
+    filter,
+    filter === "high-allocation" && !allocationAvailable
+      ? 0
+      : items.filter((item) => matchesFilter(item, filter)).length,
+  ])) as Record<HoldingFilter, number>;
 }
 
 export function getFilterLabel(filter: HoldingFilter) {
-  if (filter === "high-allocation") {
-    return "High allocation";
-  }
-
-  return filter.charAt(0).toUpperCase() + filter.slice(1);
+  return filterLabels[filter];
 }
 
 export function formatClassification(item: HoldingReviewItem) {

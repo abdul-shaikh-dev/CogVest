@@ -11,7 +11,7 @@ import type { SectorRow } from "./holdingsSectors";
 import { useStyles } from "./holdingsStyles";
 import type { getQuoteStatus } from "./holdingsViewModel";
 
-export type HoldingsPanel = "add" | "insights" | "more" | "quotes";
+export type HoldingsPanel = "add" | "filter" | "insights" | "more" | "quotes";
 
 /** The bottom sheet that hosts one Holdings panel at a time. */
 export function HoldingsPanelSheet({
@@ -48,7 +48,9 @@ export function HoldingsPanelSheet({
         >
           {activePanel === "add"
             ? "Add holdings"
-            : activePanel === "more"
+            : activePanel === "filter"
+              ? "Filter holdings"
+              : activePanel === "more"
               ? "Holdings options"
               : activePanel === "quotes"
                 ? "Valuation details"
