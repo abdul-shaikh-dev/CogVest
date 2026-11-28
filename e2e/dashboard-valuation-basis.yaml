@@ -55,7 +55,7 @@ appId: ${APP_ID}
     element:
       id: dashboard-open-progress
     direction: DOWN
-- assertVisible: "Progress shows stored month-end values.*"
+- assertVisible: "Stored values, not current prices"
 - takeScreenshot: .expo/ux13-progress-context
 - tapOn:
     id: dashboard-open-progress

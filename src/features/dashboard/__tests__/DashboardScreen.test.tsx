@@ -724,7 +724,7 @@ describe("DashboardScreen", () => {
     expect(screen.getByText("+₹27.27 (+10.00%) at saved quotes")).toBeTruthy();
     expect(screen.getByText("Current 0 · Stale 1 · Manual 0 · Missing 0")).toBeTruthy();
     expect(screen.getByText("Month-end snapshot")).toBeTruthy();
-    expect(screen.getByText("Open Progress")).toBeTruthy();
+    expect(screen.getByText("Stored values, not current prices")).toBeTruthy();
     // This month is a quiet tile beside the return (#782).
     expect(screen.getByLabelText("September 2026 activity")).toBeTruthy();
     expect(within(screen.getByTestId("dashboard-monthly-context")).getByText("No change")).toBeTruthy();
@@ -1025,7 +1025,7 @@ describe("DashboardScreen", () => {
     const quoteIndex = indexOfText(testIds, "dashboard-quote-card");
     const monthlyIndex = indexOfText(testIds, "dashboard-monthly-context");
     const allocationIndex = indexOfText(testIds, "dashboard-allocation-card");
-    const supportIndex = indexOfText(testIds, "dashboard-support-card");
+    const supportIndex = indexOfText(testIds, "dashboard-open-progress");
 
     expect(metricsIndex).toBeGreaterThan(heroIndex);
     // This month sits in the tile row, above the price status chip (#782).
