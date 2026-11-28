@@ -1,7 +1,7 @@
 import { useMemo, useState, useSyncExternalStore } from "react";
 import { Pressable, View } from "react-native";
 
-import { AppText } from "@/src/components/common";
+import { AppText, LinkLabel } from "@/src/components/common";
 import { benchmarkXirr } from "@/src/domain/benchmarkXirr";
 import { formatPercentage } from "@/src/domain/formatters";
 import type { XirrSummary } from "@/src/domain/xirrSummary";
@@ -40,7 +40,7 @@ export function DashboardBenchmarkSummary({ cache: suppliedCache, onOpenProgress
   const link = (title: string) => (onOpenProgress ? (
     <Pressable accessibilityRole="button" onPress={onOpenProgress} style={styles.inlineAction}
       testID="dashboard-benchmark-open-progress">
-      <AppText style={styles.brandText} variant="caption" weight="bold">{title}</AppText>
+      <LinkLabel>{title}</LinkLabel>
     </Pressable>
   ) : null);
 
