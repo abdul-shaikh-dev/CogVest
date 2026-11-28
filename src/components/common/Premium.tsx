@@ -12,7 +12,7 @@ import {
   type ViewStyle,
 } from "react-native";
 
-import { radii, spacing, useTheme, createThemedStyles, type ThemeColors } from "@/src/theme";
+import { interaction, radii, spacing, useTheme, createThemedStyles, type ThemeColors } from "@/src/theme";
 import type { AssetClass } from "@/src/types";
 
 import { AppText } from "./AppText";
@@ -66,6 +66,8 @@ type GroupedListRowProps = {
   accessibilityRole?: AccessibilityRole;
   accessibilityState?: AccessibilityState;
   destructive?: boolean;
+  /** A disclosure row: shows chevron up or down and reports expanded state. */
+  expanded?: boolean;
   icon?: keyof typeof Ionicons.glyphMap;
   meta?: string;
   onPress?: () => void;
@@ -342,6 +344,7 @@ export function GroupedListRow({
   accessibilityRole = "button",
   accessibilityState,
   destructive = false,
+  expanded,
   icon,
   meta,
   onPress,
@@ -378,7 +381,10 @@ export function GroupedListRow({
           {value}
         </AppText>
       ) : null}
-      {showChevron && onPress ? (
+      {expanded !== undefined && onPress ? (
+        <Ionicons accessible={false} importantForAccessibility="no-hide-descendants"
+          name={expanded ? "chevron-up" : "chevron-down"} size={20} color={colors.text.secondary} />
+      ) : showChevron && onPress ? (
         <Ionicons accessible={false} importantForAccessibility="no-hide-descendants"
           name="chevron-forward" size={20} color={colors.text.secondary} />
       ) : null}
@@ -390,7 +396,7 @@ export function GroupedListRow({
       <Pressable
         accessibilityLabel={accessibilityLabel ?? [title, meta, value].filter(Boolean).join(", ")}
         accessibilityRole={accessibilityRole}
-        accessibilityState={accessibilityState}
+        accessibilityState={expanded === undefined ? accessibilityState : { ...accessibilityState, expanded }}
         android_ripple={androidRipple()}
         onPress={onPress}
         style={({ pressed }) => [
@@ -453,6 +459,8 @@ const useStyles = createThemedStyles((colors) => StyleSheet.create({
     flexDirection: "row",
     gap: spacing.md,
     justifyContent: "space-between",
+    // Titles line up whether or not the row holds a 48dp action (#866).
+    minHeight: interaction.minimumTouchTarget,
   },
   headerAction: {
     flexDirection: "row",

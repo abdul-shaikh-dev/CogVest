@@ -5,7 +5,7 @@ import {
   View,
 } from "react-native";
 
-import { AppText, BottomSheet, SectionHeader } from "@/src/components/common";
+import { AppText, BottomSheet, RowChevron, SectionHeader } from "@/src/components/common";
 import { interaction, radii, spacing, createThemedStyles } from "@/src/theme";
 
 export type SelectionOption<T extends string> = {
@@ -69,7 +69,7 @@ export function SelectionField<T extends string>({
             </AppText>
           ) : null}
         </View>
-        <AppText color="secondary">›</AppText>
+        <RowChevron />
       </Pressable>
 
       <BottomSheet

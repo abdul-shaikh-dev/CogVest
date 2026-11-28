@@ -126,6 +126,7 @@ export function HoldingDetailModal({
             }
             icon={maskWealthValues ? "eye-off-outline" : "eye-outline"}
             onPress={toggleMaskWealthValues}
+            plain
             testID="holding-detail-mask"
           />
         </View>
@@ -337,12 +338,12 @@ export function HoldingDetails({
           <GroupedListRow
             title={recordsVisible ? "Hide records" : "View records"}
             meta="Opening positions and corrections"
-            value={recordsVisible ? "−" : "›"}
+            expanded={recordsVisible}
             testID="holding-view-records"
             onPress={onToggleRecords}
           />
         ) : null}
-        {onRecordPurchase ? <GroupedListRow title="Record purchase" meta="Add units funded from Cash" value="›"
+        {onRecordPurchase ? <GroupedListRow title="Record purchase" meta="Add units funded from Cash" showChevron
           testID={`holding-record-purchase-${holding.asset.id}`} onPress={() => onRecordPurchase(holding.asset.id)} /> : null}
         {onReviewPayouts && payouts && canRecordPayouts(holding.asset) ? (
           <GroupedListRow
@@ -352,7 +353,7 @@ export function HoldingDetails({
               payouts.coverage.find((item) => item.assetId === holding.asset.id),
               holding.asset.id,
             )}
-            value="›"
+            showChevron
             testID={`holding-payouts-${holding.asset.id}`}
             onPress={() => onReviewPayouts(holding.asset.id)}
           />
@@ -361,7 +362,7 @@ export function HoldingDetails({
           <GroupedListRow
             title="Sell / redeem"
             meta="Record a disposal and its cash proceeds"
-            value="›"
+            showChevron
             testID={`holding-sell-redeem-${holding.asset.id}`}
             onPress={() => onSellRedeem(holding.asset.id)}
           />

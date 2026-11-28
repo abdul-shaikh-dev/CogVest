@@ -22,7 +22,7 @@ appId: ${APP_ID}
     direction: DOWN
 - assertVisible:
     id: dashboard-xirr-tile-caption
-    text: "Why ›"
+    text: "Why"
 - tapOn:
     id: dashboard-xirr-toggle
 # selector: the named record and its date are under test

@@ -24,7 +24,7 @@ appId: ${APP_ID}
     text: "\\+10.00% a year"
 - assertVisible:
     id: dashboard-xirr-tile-caption
-    text: "Estimate · Breakdown ›"
+    text: "Estimate · Breakdown"
 - takeScreenshot: .expo/xirr-whole-${SHOT}-rate
 - tapOn:
     id: dashboard-xirr-toggle

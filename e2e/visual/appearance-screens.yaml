@@ -35,7 +35,8 @@ appId: ${APP_ID}
 - waitForAnimationToEnd
 - takeScreenshot: .expo/appearance-537/${SHOT}/dashboard
 - openLink: "${SCHEME}:///progress"
-- assertVisible: "Monthly Progress"
+- assertVisible:
+    id: progress-screen
 - waitForAnimationToEnd
 - takeScreenshot: .expo/appearance-537/${SHOT}/progress
 - tapOn:

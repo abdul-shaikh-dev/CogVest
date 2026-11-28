@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { Pressable, View } from "react-native";
 
-import { AppButton, AppText, MaskedValue } from "@/src/components/common";
+import { AppButton, AppText, MaskedValue, RowChevron } from "@/src/components/common";
 import { formatDate, formatINR, formatPercentage } from "@/src/domain/formatters";
 import { type XirrSummary, xirrFlowTotals } from "@/src/domain/xirrSummary";
 
@@ -42,9 +42,9 @@ export function DashboardXirr(props: XirrProps) {
 /** What the tile says under the rate: why to read it with care, then where to tap. */
 export function getXirrTileCaption(summary: XirrSummary, expanded: boolean) {
   if (expanded) return "Hide breakdown";
-  if (summary.status === "unavailable") return "Why ›";
+  if (summary.status === "unavailable") return "Why";
   const context = summary.shortPeriod ? `Over ${summary.days} days` : summary.notes.length ? "Estimate" : "";
-  return context ? `${context} · Breakdown ›` : "Breakdown ›";
+  return context ? `${context} · Breakdown` : "Breakdown";
 }
 
 export function DashboardXirrTile({ expanded, onToggle, stacked = false, summary }: {
@@ -77,9 +77,13 @@ export function DashboardXirrTile({ expanded, onToggle, stacked = false, summary
         >
           {rateText}
         </AppText>
-        <AppText color="secondary" testID="dashboard-xirr-tile-caption" variant="caption">
-          {getXirrTileCaption(summary, expanded)}
-        </AppText>
+        {/* The disclosure mark is an icon, not a text glyph (#865). */}
+        <View style={styles.xirrCaptionRow}>
+          <AppText color="secondary" testID="dashboard-xirr-tile-caption" variant="caption">
+            {getXirrTileCaption(summary, expanded)}
+          </AppText>
+          <RowChevron direction={expanded ? "up" : "down"} size={14} />
+        </View>
       </View>
     </Pressable>
   );

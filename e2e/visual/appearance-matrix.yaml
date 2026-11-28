@@ -18,7 +18,8 @@ appId: ${APP_ID}
 - assertVisible: "₹13.9L"
 - takeScreenshot: .expo/appearance-completion/${SHOT}/holdings
 - openLink: "${SCHEME}:///progress"
-- assertVisible: "Monthly Progress"
+- assertVisible:
+    id: progress-screen
 - takeScreenshot: .expo/appearance-completion/${SHOT}/progress
 - openLink: "${SCHEME}:///cash"
 - assertVisible: "₹50,000.00"
