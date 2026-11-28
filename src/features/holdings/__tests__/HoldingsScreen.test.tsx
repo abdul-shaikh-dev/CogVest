@@ -285,7 +285,10 @@ describe("HoldingsScreen", () => {
 
     expect(getByTestId("holdings-insights-button")).toBeTruthy();
     expect(getByTestId("holdings-allocation-scope")).toHaveTextContent(
-      "Value order · Weight excludes cash and PPF",
+      "Value order",
+    );
+    expect(getByTestId("holdings-list-footnote")).toHaveTextContent(
+      "Returns are since investment, not today. Weight excludes cash and PPF.",
     );
     expect(queryByText("Dominant position")).toBeNull();
 
@@ -960,7 +963,7 @@ describe("HoldingsScreen", () => {
     expect(getByTestId(`holding-row-${asset.id}`).props.accessibilityLabel).not.toContain("Invested");
     expect(getByTestId(`holding-weight-${asset.id}`)).toBeTruthy();
     expect(queryByText("+25.00%")).toBeNull();
-    expect(queryByText("Returns are since investment, not today.")).toBeNull();
+    expect(queryByTestId("holdings-list-footnote")).toBeNull();
     await fireEvent.press(getByTestId(`holding-row-${asset.id}`));
     expect(getByText("+25.00%")).toHaveStyle({ color: colors.profit });
     expect(getByText("Invested in remaining units")).toBeTruthy();
@@ -974,7 +977,7 @@ describe("HoldingsScreen", () => {
     store.getState().updatePreferences({ displayMode });
     const view = await render(<HoldingsScreen store={store} />);
     const row = view.getByTestId(`holding-row-${asset.id}`);
-    expect(Boolean(view.queryByText("Returns are since investment, not today."))).toBe(displayMode === "standard");
+    expect(Boolean(view.queryByTestId("holdings-list-footnote"))).toBe(displayMode === "standard");
     expect(row).toHaveStyle({ paddingVertical: 12, gap: 8 });
     expect(view.getByTestId(`holding-weight-track-${asset.id}`, { includeHiddenElements: true })).toHaveStyle({ height: 3 });
     expect(view.getByTestId(`holding-weight-${asset.id}`)).toBeTruthy();

@@ -211,7 +211,11 @@ export function MarketListControls({
           testID="holdings-allocation-scope"
           variant="caption"
         >
-          {`${getListOrderText(sort)} · Weight excludes cash and PPF`}
+          {/* Standard keeps the weight note under the list so the
+              controls fit on one line (#874). */}
+          {minimal
+            ? `${getListOrderText(sort)} · Weight excludes cash and PPF`
+            : getListOrderText(sort)}
         </AppText>
         <View style={styles.listActions}>
           <Pressable
@@ -242,7 +246,7 @@ export function MarketListControls({
               style={styles.listAction}
               testID="holdings-insights-button"
             >
-              <AppText variant="caption">Portfolio insights</AppText>
+              <AppText variant="caption">Insights</AppText>
               <Ionicons
                 accessible={false}
                 name="chevron-forward"

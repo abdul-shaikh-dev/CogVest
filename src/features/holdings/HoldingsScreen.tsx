@@ -313,8 +313,8 @@ export function HoldingsScreen({
         </View>
       ) : undefined}
       footer={activeDestination === "market" && hasMarketHoldings && !isMinimalMode ? (
-        <AppText color="secondary" style={styles.listGap} variant="caption">
-          Returns are since investment, not today.
+        <AppText color="secondary" style={styles.listGap} testID="holdings-list-footnote" variant="caption">
+          Returns are since investment, not today. Weight excludes cash and PPF.
         </AppText>
       ) : undefined}
       itemGap={0}

@@ -20,7 +20,9 @@ appId: ${APP_ID}
     timeout: 30000
 - openLink: "${SCHEME}:///holdings"
 - assertVisible: "4 market positions"
-- assertVisible: "Value order.*Weight excludes cash and PPF"
+- assertVisible:
+    id: holdings-allocation-scope
+    text: "Value order"
 - assertVisible:
     id: holding-invested-visual-qa-asset-bitcoin
 - assertVisible:

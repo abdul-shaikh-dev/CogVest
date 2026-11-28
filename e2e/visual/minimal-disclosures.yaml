@@ -53,7 +53,8 @@ appId: ${APP_ID}
       id: holding-row-visual-qa-asset-bitcoin
     timeout: 15000
 - assertNotVisible: "Holding P&L %"
-- assertNotVisible: "Returns are since investment, not today."
+- assertNotVisible:
+    id: holdings-list-footnote
 - takeScreenshot: .expo/minimal-disclosures/${SIZE}/holdings
 - openLink: "${SCHEME}:///add-holding"
 - extendedWaitUntil:
