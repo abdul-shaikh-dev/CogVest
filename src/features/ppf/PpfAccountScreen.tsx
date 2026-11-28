@@ -191,9 +191,12 @@ export function PpfAccountScreen({
             <AppText color="secondary">Confirmed balance</AppText>
           </View>
           <MaskedValue
+            adjustsFontSizeToFit
             masked={masked}
-            style={styles.balanceValue}
+            minimumFontScale={0.74}
+            numberOfLines={1}
             value={formatINR(summary.confirmedBalance)}
+            variant="hero"
             weight="bold"
           />
           <AppText color="secondary" variant="caption">
