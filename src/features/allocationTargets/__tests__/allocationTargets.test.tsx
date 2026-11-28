@@ -25,6 +25,8 @@ describe("target allocation on the Dashboard (#764)", () => {
     expect(screen.getByTestId("dashboard-target-debt")).toHaveTextContent(/^Target 50%/u);
     expect(screen.getAllByText(/^Debt$/u)).toHaveLength(1);
     expect(screen.getByTestId("dashboard-target-gap-cash")).toHaveTextContent(/on target$/u);
+    // One line, so Android cannot hide "target" on a second line the pill clips.
+    for (const label of screen.getAllByText("on target")) expect(label.props.numberOfLines).toBe(1);
     expect(screen.getByTestId("dashboard-targets-new-money-total")).toHaveTextContent("About ₹2,00,000");
     expect(screen.getByTestId("dashboard-targets-new-money")).toHaveTextContent("An estimate, without selling. By class:");
     expect(screen.getByTestId("dashboard-target-new-money-equity").props.accessibilityLabel).toBe("₹2,00,000.00");

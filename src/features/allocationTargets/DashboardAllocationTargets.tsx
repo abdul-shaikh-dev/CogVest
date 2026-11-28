@@ -89,7 +89,7 @@ export function AllocationTargetLine({ row }: { row: AllocationDriftRow }) {
       <TargetBar color={getAllocationColor(colors, row.assetClass)} fillPct={row.actualPct} markerPct={row.targetPct} />
       <View style={styles.lineCaption}>
         <AppText color="secondary" variant="caption">{`Target ${row.targetPct}%`}</AppText>
-        <GapLabel icon={icon} testID={`dashboard-target-gap-${row.assetClass}`} text={gapText(row.gapPts)} />
+        <GapLabel icon={icon} oneLine testID={`dashboard-target-gap-${row.assetClass}`} text={gapText(row.gapPts)} />
       </View>
     </View>
   );

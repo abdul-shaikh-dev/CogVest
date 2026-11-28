@@ -33,8 +33,15 @@ export function TargetBar({ color, fillPct, markerPct, testID }: {
 }
 
 /** A small neutral label with an icon, for a gap or room left beside a TargetBar. */
-export function GapLabel({ icon, testID, text }: {
+export function GapLabel({ icon, oneLine = false, testID, text }: {
   icon: ComponentProps<typeof Ionicons>["name"];
+  /**
+   * Keep a short label on one line. The pill is as wide as React Native
+   * measured the text; when Android draws it a little wider, a wrapped last
+   * word sits on a second line the pill's height hides ("on" for "on target"),
+   * as with buttons in #746. Leave it off for labels that may need to wrap.
+   */
+  oneLine?: boolean;
   testID?: string;
   text: string;
 }) {
@@ -43,7 +50,7 @@ export function GapLabel({ icon, testID, text }: {
   return (
     <View style={styles.gap} testID={testID}>
       <Ionicons accessible={false} color={colors.text.secondary} name={icon} size={14} />
-      <AppText variant="caption" weight="medium">{text}</AppText>
+      <AppText numberOfLines={oneLine ? 1 : undefined} variant="caption" weight="medium">{text}</AppText>
     </View>
   );
 }
