@@ -96,7 +96,8 @@ describe("SectorBreakdownCard", () => {
       />,
     );
     expect(screen.getByTestId("holdings-sector-technology-pct").props.children).toEqual(["40", "%"]);
-    expect(screen.getByTestId("holdings-sector-technology-value").props.children).toBe("₹4,000.00");
+    // Compact on screen, exact when spoken (#868).
+    expect(screen.getByTestId("holdings-sector-technology-value").props.children).toBe("₹4K");
     expect(screen.getByLabelText("Technology 40 percent, ₹4,000.00")).toBeTruthy();
     expect(screen.getByText("Unknown")).toBeTruthy();
     fireEvent.press(screen.getByText("Review 2 sector suggestions"));
