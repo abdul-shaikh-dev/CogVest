@@ -1,38 +1,66 @@
 # CogVest
 
-CogVest is an Android-first React Native portfolio tracker for Indian retail
-investors. V1 is local-first and focused on portfolio tracking, live current
-quotes, Add Holding entry, derived holdings, cash tracking, value masking, and
-lightweight conviction capture.
+CogVest is an Android-first, local-first React Native portfolio tracker for
+Indian retail investors. It replaced the owner's Excel investment tracker and is
+now their only investment record.
 
-The app is built with Expo Router, TypeScript, Zustand, MMKV, Zod, Reanimated,
-and Victory Native on Skia for charts. There is no backend, auth, cloud sync,
-analytics, or push notification dependency in V1.
+What it tracks:
+
+- **Holdings:** stocks, mutual funds, ETFs, debt and crypto, from opening
+  positions, purchases and sales. It also handles splits, bonus shares and
+  demergers.
+- **Quotes:** current quotes with an honest manual fallback and saved provenance.
+  Mutual fund price history comes from AMFI.
+- **Cash:** cash and investing cash, and Futures wallets with linked transfers.
+- **Accounts:** PPF and EPF.
+- **Returns:** dividends and payouts, plus portfolio and holding XIRR with a
+  benchmark comparison.
+- **Plans:** monthly snapshots on Progress, SIP templates, savings goals, target
+  allocation and fund sectors.
+- **Imports:** CSV holdings and transactions, Zerodha tradebook, CAS statements,
+  EPFO passbook PDF and PPF CSV.
+- **Privacy:** value masking, an optional app lock, Minimal Mode and a masked
+  home-screen widget.
+- **Backups:** manual backup and restore, with optional passphrase protection.
+
+The app is built with Expo SDK 58 (React Native 0.88), Expo Router, TypeScript,
+Zustand, MMKV, Zod, Reanimated, and Victory Native on Skia for charts. There is
+no backend, auth, cloud sync, analytics, or push notification dependency.
 
 ## Current Phase
 
 V1, V2 (#137) and V3 (#138) are complete. Current work is stabilization
 (#846): verification, real-shaped fixtures and release safety ahead of new
-features. Minimal Mode, investment-pattern insights, and
-on-demand holding-duration guidance are available. Financial correctness,
-recoverability, and release safety still take priority. See `AGENTS.md` and
-`docs/cogvest-master-spec.md` for scope.
+features. Financial correctness, recoverability, and release safety take
+priority. See `AGENTS.md` and `docs/cogvest-master-spec.md` for scope, and the
+spec's Active Version section for what shipped in each preview.
 
 ### Portfolio Backups
 
-In Settings, choose **Back up portfolio** and select a trusted folder. Backups
-contain sensitive financial data and are **not encrypted**. The selected Android
-document provider may sync the file; CogVest does not upload it.
+In Settings, choose **Back up portfolio** and select a trusted folder.
+- Backups contain sensitive financial data.
+- They are plain JSON unless you set a passphrase, which encrypts the file with
+  AES-256-GCM (#760). CogVest never stores the passphrase, so a forgotten one
+  cannot be recovered.
+- The selected Android document provider may sync the file; CogVest does not
+  upload it.
+- CogVest reminds you when the last backup is getting old (#759).
 
-**Restore backup** validates a CogVest JSON backup, shows current/backup record
-counts, then asks for explicit replacement confirmation. It replaces the complete
-portfolio and preferences, never merges them. Saved quote timestamps and sources
-are preserved, not refreshed. Back up the current portfolio first if needed.
+**Restore backup** validates the backup and asks for the passphrase if the file
+is protected. It shows the record counts of the current portfolio and of the
+backup, then asks you to confirm the replacement.
+- It replaces the complete portfolio and preferences and never merges them.
+- Saved quote timestamps and sources are kept as they were, not refreshed.
+- Back up the current portfolio first if needed.
 
-Backup format 1 supports portfolio schema 9 and files up to 5 MiB. Unsupported or
-corrupt files are rejected without changing the portfolio. Unresolved storage
-recovery blocks the flow. Keep a separate backup before uninstalling or clearing
-app storage; there is no automatic backup or cloud recovery. Details:
+**Compatibility:**
+- Backup format 1 writes portfolio schema 21 and reads schemas 9 to 21.
+- Files can be up to 5 MiB.
+- Unsupported or corrupt files are rejected without changing the portfolio.
+- Unresolved storage recovery blocks backup and restore.
+
+Keep a separate backup before uninstalling or clearing app storage; there is no
+automatic backup or cloud recovery. Details:
 [backup contract](docs/roadmap/backup-restore-contract.md).
 
 ## Required Tools
@@ -65,11 +93,14 @@ Add these folders to `PATH`:
 
 Native Android builds on Windows also need a long-path-aware ninja (1.12 or
 newer) with Windows long paths enabled. The Android SDK's CMake 3.22.1 ships
-ninja 1.10.2, which fails on Gesture Handler's codegen paths. Visual Studio
-Build Tools includes a suitable ninja; point the build at it. The folder is
-`18` for the current Build Tools and `2022` for the older ones:
+ninja 1.10.2, which fails on Gesture Handler's codegen paths. Either install
+the SDK's CMake 3.31.6, which ships ninja 1.12.1, or use the ninja in Visual
+Studio Build Tools (folder `18` for the current Build Tools, `2022` for older
+ones). Point the build at one of them:
 
 ```powershell
+$env:COGVEST_NINJA = "$env:LOCALAPPDATA/Android/Sdk/cmake/3.31.6/bin/ninja.exe"
+# or
 $env:COGVEST_NINJA = "C:/Program Files (x86)/Microsoft Visual Studio/18/BuildTools/Common7/IDE/CommonExtensions/Microsoft/CMake/Ninja/ninja.exe"
 ```
 
@@ -115,12 +146,16 @@ npm run android         # local native Android build/install
 npm run android:doctor  # PC Android tooling readiness check
 npm run android:smoke   # emulator/package smoke check
 npm run test:v1:pc      # checks + emulator/package readiness, not APK freshness
+npm run android:apk     # local debug APK
 npm run android:apk:emulator # local x86_64 APK for the emulator
+npm run android:apk:release  # locally signed release APK
 npm run android:e2e     # local x86_64 E2E-package APK for Maestro
 npm run maestro:check   # optional Maestro readiness check
 npm run maestro:lint    # Maestro selector-policy lint
 npm run maestro:smoke   # Maestro smoke tier
-npm run maestro:test    # optional full Maestro E2E suite
+npm run maestro:test    # full Maestro E2E suite
+npm run visual-qa:android    # seeded screenshots for visual QA
+npm run check:live-providers # live AMFI and Yahoo checks (needs network)
 npm run release:check-harness # release bundle has no QA harness
 ```
 
@@ -204,12 +239,15 @@ worth installing; small fixes can ship as a locally signed APK
    --profile preview`:
 
    ```powershell
-   git tag -a v1.0.31-preview.1 -m "CogVest 1.0.31 Android preview 1"
-   git push origin v1.0.31-preview.1
+   git tag -a v1.0.44-preview.1 -m "CogVest 1.0.44 preview 1"
+   git push origin v1.0.44-preview.1
    ```
 
-4. Publish a GitHub pre-release for the tag with the changes and the
-   verification summary, then link the EAS build once it finishes.
+4. After the EAS build, the workflow publishes the GitHub pre-release. The
+   notes include the APK link, each merged PR's `## Release note` and the
+   release PR's `## Release verification` section.
+5. Install the published APK on the test phone and smoke-test it before
+   sharing the release (#844). Use the test phone only, never a personal one.
 
 Preview APKs are built for 64-bit ARM phones only (`arm64-v8a`), which keeps
 the build inside the 45-minute EAS limit. They do not install on x86 emulators;
@@ -228,7 +266,15 @@ Check readiness:
 npm run maestro:check
 ```
 
-Run the full suite:
+Run the smoke tier (15 flows, at most 15 minutes) for any UI or `e2e/`
+change:
+
+```powershell
+npm run maestro:smoke
+```
+
+Run the full tier (every top-level `e2e/*.yaml`) weekly and before a release
+gate, and log it in `docs/testing/e2e-runs.md`:
 
 ```powershell
 npm run maestro:test
@@ -240,14 +286,10 @@ Run one flow:
 npm run maestro:test -- e2e/smoke-launch.yaml
 ```
 
-The full local suite covers:
-
-- App cold launch.
-- Add Holding.
-- Holdings from trade entry.
-- Cash entry.
-- Value masking through Settings.
-- Persistence across close/reopen.
+The runner targets the debug package by default. To run against an E2E build
+(`npm run android:e2e`) without Metro, set
+`$env:COGVEST_APP_ID = "com.abdulshaikh.cogvest.e2e"` first. With several
+devices attached, set `$env:ANDROID_SERIAL` as well.
 
 Maestro flows can clear app state and create test data. Keep them out of
 default PR CI unless requested.
@@ -267,15 +309,22 @@ checks. Full release criteria live in
 ## Repository Map
 
 ```text
-app/                 Expo Router routes and navigation
+app/                 Expo Router routes and navigation (plus *-qa seed routes)
 src/components/      Shared UI components
 src/domain/          Pure domain calculations, validators, formatters
 src/features/        Feature screens, hooks, and feature tests
-src/services/        Storage and quote services
+src/hooks/           Shared React hooks
+src/services/        Storage, quote, import and backup services
 src/store/           Zustand store and selectors
+src/testing/         Test helpers and synthetic fixtures
 src/theme/           Colors, spacing, typography, theme tests
-scripts/             Local verification helpers
-e2e/                 Optional Maestro Android E2E flows
+src/types/           Shared record types
+src/utils/           Small shared helpers
+modules/             Local Expo native modules (PBKDF2, screen security,
+                     share intent, home-screen widget)
+plugins/             Expo config plugins for the Android build
+scripts/             Build, verification and release helpers
+e2e/                 Maestro Android E2E flows
 docs/                Specs, roadmap, release, testing, and design docs
 ```
 
@@ -300,7 +349,11 @@ Domain rules:
 - Excel parity gate: `docs/testing/excel-parity-checklist.md`
 - Android PC harness: `docs/testing/android-pc-test-harness.md`
 - Maestro E2E: `docs/testing/maestro-e2e.md`
+- Maestro tier run log: `docs/testing/e2e-runs.md`
 - Seeded visual QA: `docs/testing/seeded-visual-qa.md`
+- Real-shaped fixture performance: `docs/testing/2026-11-28-real-shaped-fixture-performance.md`
+- Financial label and format contract: `docs/design/financial-label-format-contract.md`
+- Backup and restore contract: `docs/roadmap/backup-restore-contract.md`
 - Android release process: `docs/release/android-release-process.md`
 - V1 release checklist: `docs/release/v1-release-checklist.md`
 - V1 screen baseline: `docs/design/v1-screen-baseline.md`

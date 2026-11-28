@@ -40,12 +40,12 @@ appropriate. Preserve Android's existing backup and storage-permission policy.
 
 ## Inventory Verified Against Current Code
 
-The current portfolio schema is version 15. A portable backup must be an explicit
+The current portfolio schema is version 21. A portable backup must be an explicit
 versioned format, not a dump of all MMKV keys or a copy of the database file.
 
 | Source | Backup treatment |
 | --- | --- |
-| `cogvest:v1:portfolio` | Include all assets, opening positions, trades, cash entries, monthly snapshots, PPF accounts, PPF ledger entries, and preferences. |
+| `cogvest:v1:portfolio` | Include all assets, opening positions, trades, cash entries, Futures accounts, monthly snapshots, PPF accounts and ledger entries, EPF accounts and entries, distributions, the measurement basis, savings goals, SIP templates, and preferences. |
 | Nested record fields | Preserve identities, native currencies, manual valuations, notes, conviction, planned duration, acquisition dates, cash links, quote provenance, and transaction import provenance. |
 | Preferences | Include display mode, masking, default chart range, onboarding state, and dismissed nudge versions. |
 | `cogvest:v1:preferences` | Since #665, preference changes are saved here, `{ "version": 1, "preferences": … }`, without rewriting the portfolio record; when present it replaces the portfolio record's copy on load. Not a separate backup field: a backup carries the current preferences inside its portfolio record, and a restore clears this key so they apply. A restore journal from an earlier version, which lacks this key, recovers it as absent. |
@@ -65,13 +65,22 @@ silently generating a different salt is not a valid full-fidelity backup.
 ## File and Validation Boundary
 
 Initial format: JSON envelope `cogvest-portfolio-backup`, format version 1,
-portfolio schema 15, creation timestamp, app version, payload, and SHA-256 checksum.
-Signed schema 9-14 payloads remain readable: verify the original checksum before
+portfolio schema 21, creation timestamp, app version, payload, and SHA-256 checksum.
+Signed schema 9-20 payloads remain readable: verify the original checksum before
 migrating to the current schema. Schema 13 preserves strict demerger links and
 validates both linked holdings and their reconstructed acquisition cost.
 Schema 14 adds Futures accounts and linked Cash transfers. Schema 15 retires
 household income: old Cash `income` additions become `capitalContribution`, and
 snapshot `salary`/`monthlyExpense` fields are removed after legacy validation.
+Later schemas add records:
+- Schema 16: EPF accounts with linked Cash entries (#550).
+- Schema 17: dividends and payouts.
+- Schema 18: the portfolio measurement basis and funding sources.
+- Schema 20: savings goals (#767).
+- Schema 21: SIP templates (#766).
+
+Schema 19 adds no records: it corrects monthly market change saved before #647,
+and restoring an older backup applies that correction.
 All other records, links, financial values, quote evidence, array ordering,
 preferences, and CAS salt are preserved. Current-schema backups reject retired
 fields. Older exported files are not modified; free-text notes/labels are retained
