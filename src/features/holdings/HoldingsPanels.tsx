@@ -319,17 +319,6 @@ export function PortfolioInsightsPanel({
   const styles = useStyles();
   return (
     <>
-      {onOpenDuration ? (
-        <AppButton
-          title="Holding duration"
-          variant="secondary"
-          testID="holdings-duration-button"
-          onPress={() => {
-            onClose();
-            onOpenDuration();
-          }}
-        />
-      ) : null}
       <AppText color="secondary" variant="caption">
         Position allocation excludes cash and PPF accounts. Asset
         mix compares market holdings only.
@@ -390,6 +379,19 @@ export function PortfolioInsightsPanel({
             : "Unavailable while a market holding needs a price."}
         </AppText>
       </PremiumCard>
+      {onOpenDuration ? (
+        <GroupedListRow
+          icon="time-outline"
+          meta="How long each holding has been held"
+          showChevron
+          testID="holdings-duration-button"
+          title="Holding duration"
+          onPress={() => {
+            onClose();
+            onOpenDuration();
+          }}
+        />
+      ) : null}
     </>
   );
 }

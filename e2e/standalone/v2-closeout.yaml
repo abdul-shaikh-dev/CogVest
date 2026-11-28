@@ -28,6 +28,10 @@ appId: ${APP_ID}
     id: holding-detail-back
 - tapOn:
     id: holdings-insights-button
+- scrollUntilVisible:
+    element:
+      id: holdings-duration-button
+    direction: DOWN
 - tapOn:
     id: holdings-duration-button
 - assertVisible:

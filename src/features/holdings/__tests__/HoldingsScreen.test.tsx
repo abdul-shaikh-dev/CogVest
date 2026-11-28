@@ -296,6 +296,36 @@ describe("HoldingsScreen", () => {
     expect(queryByText("Dominant position")).toBeNull();
   });
 
+  it("ends the insights sheet with the holding duration row", async () => {
+    const store = seedMixedHoldings();
+    const onOpenDuration = jest.fn();
+    const { container, getByTestId, queryByText } = await render(
+      <HoldingsScreen onOpenDuration={onOpenDuration} store={store} />,
+    );
+
+    await fireEvent.press(getByTestId("holdings-insights-button"));
+    // Document order of text and testIDs: insight content leads, and the
+    // duration link sits after the last insight.
+    const order: string[] = [];
+    const walk = (node: unknown) => {
+      if (typeof node === "string") {
+        order.push(node);
+        return;
+      }
+      const instance = node as { children: unknown[]; props: { testID?: string } };
+      if (typeof instance.props?.testID === "string") order.push(instance.props.testID);
+      instance.children.forEach(walk);
+    };
+    walk(container);
+    const duration = order.lastIndexOf("holdings-duration-button");
+    expect(order.indexOf("Dominant position")).toBeLessThan(duration);
+    expect(order.indexOf("Top three concentration")).toBeGreaterThan(-1);
+    expect(order.indexOf("Top three concentration")).toBeLessThan(duration);
+    await fireEvent.press(getByTestId("holdings-duration-button"));
+    expect(onOpenDuration).toHaveBeenCalledTimes(1);
+    expect(queryByText("Dominant position")).toBeNull();
+  });
+
   it("uses counted market and PPF destinations for mixed accounts", async () => {
     const { getByTestId, getByText, queryByText } = await render(
       <HoldingsScreen store={seedMarketAndPpf()} />,
