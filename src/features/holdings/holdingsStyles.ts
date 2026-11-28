@@ -442,13 +442,6 @@ export const useStyles = createThemedStyles((colors) => StyleSheet.create({
     alignItems: "flex-end",
     minWidth: 72,
   },
-  valueQuoteContext: {
-    borderColor: colors.border.subtle,
-    borderRadius: radii.sm,
-    borderWidth: 1,
-    paddingHorizontal: spacing.sm,
-    paddingVertical: spacing.xs,
-  },
   warningText: {
     color: colors.warning,
   },
