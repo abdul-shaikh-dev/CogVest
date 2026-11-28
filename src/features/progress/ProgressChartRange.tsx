@@ -5,8 +5,8 @@ import {
   AppButton,
   AppText,
   BottomSheet,
+  RangeSelector,
   SectionHeader,
-  androidRipple,
   getPressedStateStyle,
   minimumTouchTargetStyle,
 } from "@/src/components/common";
@@ -16,7 +16,6 @@ import {
   type MonthlyChartRange,
 } from "@/src/domain/calculations";
 import { useSingleBackRequest } from "@/src/hooks";
-import { interaction } from "@/src/theme";
 
 import { useStyles } from "./progressStyles";
 import { formatMonth, formatShortMonth } from "./progressViewModel";
@@ -32,48 +31,22 @@ export function ChartRangeSelector({
   selectedRange: MonthlyChartRange;
   testIDPrefix: string;
 }) {
-  const styles = useStyles();
+  const chartName = testIDPrefix.startsWith("portfolio")
+    ? "Portfolio Growth"
+    : "Value by asset class";
   return (
-    <View style={styles.rangeSelector}>
-      {MONTHLY_CHART_RANGES.map((range) => {
-        const isSelected = selectedRange === range;
-        const chartName = testIDPrefix.startsWith("portfolio")
-          ? "Portfolio Growth"
-          : "Value by asset class";
-
-        return (
-          <Pressable
-            accessibilityLabel={range === "Custom"
-              ? `${chartName}: edit custom range`
-              : `${chartName}: show ${range}`}
-            accessibilityRole="button"
-            accessibilityState={{ selected: isSelected }}
-            android_ripple={androidRipple(
-              isSelected
-                ? interaction.primaryRippleColor
-                : interaction.rippleColor,
-            )}
-            key={range}
-            onPress={() => range === "Custom" ? onOpenCustom() : onChange(range)}
-            style={({ pressed }) => [
-              styles.rangeChip,
-              minimumTouchTargetStyle,
-              isSelected ? styles.rangeChipSelected : null,
-              getPressedStateStyle({ pressed }),
-            ]}
-            testID={`${testIDPrefix}-${range}`}
-          >
-            <AppText
-              color={isSelected ? "inverse" : "secondary"}
-              variant="caption"
-              weight="bold"
-            >
-              {range}
-            </AppText>
-          </Pressable>
-        );
-      })}
-    </View>
+    <RangeSelector
+      onSelect={(range) => range === "Custom" ? onOpenCustom() : onChange(range)}
+      options={MONTHLY_CHART_RANGES.map((range) => ({
+        accessibilityLabel: range === "Custom"
+          ? `${chartName}: edit custom range`
+          : `${chartName}: show ${range}`,
+        label: range,
+        testID: `${testIDPrefix}-${range}`,
+        value: range,
+      }))}
+      selected={selectedRange}
+    />
   );
 }
 
