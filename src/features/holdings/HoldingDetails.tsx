@@ -282,7 +282,7 @@ export function HoldingDetails({
           ) : <AppText color="secondary">Unavailable</AppText>}
           </View>
         </View>
-        <AppText color="secondary" variant="caption">Unrealized on remaining units</AppText>
+        <AppText color="secondary" variant="caption">Unrealised on remaining units</AppText>
         <View style={styles.detailInvested}>
           <AppText color="secondary" variant="caption">
             Invested in remaining units

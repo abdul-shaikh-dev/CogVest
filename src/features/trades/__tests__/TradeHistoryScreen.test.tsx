@@ -105,7 +105,7 @@ describe("TradeHistoryScreen", () => {
     store.getState().addTrade({ ...trade, id: "sale", date: "2026-04-11", type: "sell", pricePerUnit: 150, fees: 5, totalValue: 295 });
     const screen = await render(<TradeHistoryScreen assetId="" onBack={jest.fn()} onReviewTrade={jest.fn()} store={store} />);
     expect(screen.getByText("Net ₹295.00")).toBeTruthy();
-    expect(screen.getByText(/Realized gain \+₹95.00 · after fees/)).toBeTruthy();
+    expect(screen.getByText(/Realised gain +\+₹95.00 · after fees/)).toBeTruthy();
     await act(() => store.getState().updatePreferences({ maskWealthValues: true }));
     await screen.rerender(<TradeHistoryScreen assetId="" onBack={jest.fn()} onReviewTrade={jest.fn()} store={store} />);
     expect(screen.queryByText(/₹95.00/)).toBeNull();

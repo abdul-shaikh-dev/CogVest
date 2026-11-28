@@ -228,7 +228,7 @@ export function ReviewCashEntryScreen({
     initialEntry?.purpose === "legacyUncategorized"
       ? [
           ...standardManualPurposes,
-          { label: "Uncategorized", value: "legacyUncategorized" as const },
+          { label: "Uncategorised", value: "legacyUncategorized" as const },
         ]
       : standardManualPurposes;
 
@@ -396,7 +396,7 @@ export function ReviewCashEntryScreen({
               </View>
               {purpose === "legacyUncategorized" ? (
                 <AppText color="secondary" variant="caption">
-                  Confirm whether this was money added for investing. Uncategorized
+                  Confirm whether this was money added for investing. Uncategorised
                   deposits keep monthly performance unavailable.
                 </AppText>
               ) : null}

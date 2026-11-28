@@ -32,7 +32,7 @@ appId: ${APP_ID}
 - tapOn:
     id: sell-redeem-save-button
 - assertVisible: "Units 16; basis 1208; cash 595"
-- assertVisible: ".*Realized gain.*293.00.*after fees.*"
+- assertVisible: ".*Realised gain.*293.00.*after fees.*"
 - takeScreenshot: .expo/issue317-transactions
 - tapOn:
     id: accounting-qa-mask
@@ -64,7 +64,7 @@ appId: ${APP_ID}
 - assertVisible: "Units 0; basis 0; cash 2990"
 - scrollUntilVisible:
     element:
-      text: ".*Realized gain.*1,187.00.*after fees.*"
+      text: ".*Realised gain.*1,187.00.*after fees.*"
     direction: DOWN
-- assertVisible: ".*Realized gain.*1,187.00.*after fees.*"
+- assertVisible: ".*Realised gain.*1,187.00.*after fees.*"
 - takeScreenshot: .expo/issue317-full-exit

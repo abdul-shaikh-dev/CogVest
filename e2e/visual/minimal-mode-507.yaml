@@ -48,7 +48,7 @@ appId: ${APP_ID}
 - scrollUntilVisible:
     element: "Invested in remaining units"
     direction: DOWN
-- assertVisible: "Unrealized on remaining units"
+- assertVisible: "Unrealised on remaining units"
 - back
 - openLink: "${SCHEME}:///progress"
 - assertVisible:

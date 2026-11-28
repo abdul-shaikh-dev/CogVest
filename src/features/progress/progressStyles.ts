@@ -8,7 +8,6 @@ export const useStyles = createThemedStyles((colors) => StyleSheet.create({
 
   monthlyAnswer: { gap: spacing.sm },
   summaryActions: { flexDirection: "row", alignItems: "flex-end", gap: spacing.sm },
-  heroValue: { fontSize: 40, lineHeight: 48 },
   answerMetrics: { flexDirection: "row", flexWrap: "wrap", gap: spacing.md },
   answerMetric: { flex: 1, minWidth: 120, gap: spacing.xs },
   assetSelectionStack: { flexDirection: "column" },

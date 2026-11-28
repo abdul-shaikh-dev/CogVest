@@ -1,7 +1,7 @@
 import { useCallback, useMemo, useRef, useState } from "react";
 import { StyleSheet, View } from "react-native";
 
-import { AppButton, AppText, FadeInView, SectionHeader, Skeleton } from "@/src/components/common";
+import { AppButton, AppText, FadeInView, RangeSelector, SectionHeader, Skeleton } from "@/src/components/common";
 import { buildAssetHistory } from "@/src/domain/calculations/assetHistory";
 import { formatCompactAxisValue, formatDate, formatPrice } from "@/src/domain/formatters";
 import { assetHistoryMaxMonths } from "@/src/services/quotes/assetHistoryProvider";
@@ -181,22 +181,20 @@ export function AssetHistoryPanel({
         ))}
       </View>
 
-      <View style={styles.controls}>
-        {ranges.filter((range) => range.months <= maxMonths).map((range) => (
-          <AppButton
-            accessibilityState={{ selected: months === range.months }}
-            key={range.label}
-            onPress={() => {
-              setMonths(range.months);
-              setSelection(null);
-            }}
-            style={styles.range}
-            testID={`asset-history-range-${range.label}`}
-            title={range.label}
-            variant={months === range.months ? "primary" : "secondary"}
-          />
-        ))}
-      </View>
+      <RangeSelector
+        accessibilityLabel="History range"
+        onSelect={(label) => {
+          setMonths(ranges.find((range) => range.label === label)?.months ?? months);
+          setSelection(null);
+        }}
+        options={ranges.filter((range) => range.months <= maxMonths).map((range) => ({
+          accessibilityLabel: `Show ${range.label} of history`,
+          label: range.label,
+          testID: `asset-history-range-${range.label}`,
+          value: range.label,
+        }))}
+        selected={ranges.find((range) => range.months === months)?.label ?? ""}
+      />
 
       <AppText color="secondary" variant="caption">
         {asset.currency} · Daily observations
@@ -365,7 +363,6 @@ const useStyles = createThemedStyles((colors) => StyleSheet.create({
   section: { gap: spacing.md, paddingBottom: spacing.md },
   chartSkeleton: { borderRadius: 18 },
   controls: { flexDirection: "row", flexWrap: "wrap", gap: spacing.sm },
-  range: { paddingHorizontal: 12 },
   readout: { gap: spacing.xs },
   navigation: {
     flexDirection: "row",
