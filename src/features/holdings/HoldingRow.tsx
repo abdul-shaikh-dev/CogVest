@@ -37,9 +37,7 @@ export function HoldingRow({
   const styles = useStyles();
   const { holding } = item;
   const pending = holding.currentValue === null;
-  const pnlAvailable = holding.unrealisedPnL !== null;
   const { width, fontScale } = useWindowDimensions();
-  const metricStyle = [styles.holdingMetric, (width < 400 || fontScale > 1.15) && styles.holdingMetricHalf];
   const weightAvailable = allocationAvailable && !pending;
   const identity = getHoldingRowIdentity(holding.asset);
   const stackIdentity = (width < 400 || fontScale > 1.15) &&
@@ -64,95 +62,25 @@ export function HoldingRow({
       ]}
       testID={`holding-row-${holding.asset.id}`}
     >
-      <View style={[styles.compactRow, stackIdentity && styles.stackedContent]}>
-        <View style={styles.assetCopy}>
-          <AppText weight="medium">{holding.asset.name}</AppText>
-          <AppText color="secondary" variant="caption">
-            {identity}
-            {holding.quoteSource === "manual" ? " · Manual" : ""}
-          </AppText>
-        </View>
-        <View style={[styles.valueColumn, stackIdentity && styles.stackedValue]}>
-          {pending && loadingPrice ? (
-            <Skeleton height={20} width={88} />
-          ) : <MaskedValue
-            style={styles.holdingNumber}
-            variant={pending ? "body" : "section"}
-            exactValue={
-              pending ? undefined : formatINR(holding.currentValue!)
-            }
-            masked={masked && !pending}
-            value={
-              pending
-                ? "Valuation pending"
-                : formatCompactINR(holding.currentValue!)
-            }
-            weight="bold"
-          />}
-        </View>
-      </View>
-      <View style={styles.holdingMetrics}>
-        {!minimal ? <>
-        <View
-          style={metricStyle}
-          testID={`holding-pnl-${holding.asset.id}`}
-        >
-          <AppText color="secondary" variant="caption">
-            Holding P&amp;L
-          </AppText>
-          {pnlAvailable ? (
-              <MaskedValue
-                exactValue={formatINR(holding.unrealisedPnL!)}
-                masked={masked}
-                value={formatSignedCompactINR(holding.unrealisedPnL!)}
-                style={[
-                  styles.holdingNumber,
-                  holding.unrealisedPnL! >= 0 ? styles.positiveText : styles.negativeText,
-                ]}
-                weight="bold"
-              />
-          ) : loadingPrice ? <Skeleton height={18} width={64} /> : (
-            <AppText color="secondary" weight="bold">—</AppText>
-          )}
-        </View>
-        <View style={metricStyle} testID={`holding-pnl-percent-${holding.asset.id}`}>
-          <AppText color="secondary" variant="caption">Holding P&amp;L %</AppText>
-          {holding.unrealisedPnLPct !== null ? (
-              <AppText
-                weight="bold"
-                style={[
-                  styles.holdingNumber,
-                  holding.unrealisedPnLPct >= 0
-                    ? styles.positiveText
-                    : styles.negativeText,
-                ]}
-              >
-                {formatPercentage(holding.unrealisedPnLPct)}
-              </AppText>
-          ) : loadingPrice ? <Skeleton height={18} width={48} /> : (
-            <AppText color="secondary" weight="bold">
-              —
-            </AppText>
-          )}
-        </View>
-        <View style={metricStyle} testID={`holding-invested-${holding.asset.id}`}>
-          <AppText color="secondary" variant="caption">Invested</AppText>
-          <MaskedValue exactValue={formatINR(holding.totalInvested)} masked={masked}
-            value={formatCompactINR(holding.totalInvested)} style={styles.holdingNumber} weight="medium" />
-        </View>
-        </> : null}
-        <View
-          style={[minimal ? styles.holdingMetric : metricStyle, styles.holdingWeightMetric, minimal && styles.minimalWeightMetric]}
-          testID={`holding-weight-${holding.asset.id}`}
-        >
-          <AppText color="secondary" variant="caption">
-            Weight
-          </AppText>
-          <AppText color={weightAvailable ? "primary" : "secondary"} style={styles.holdingNumber} weight="medium">
-            {weightAvailable ? formatHoldingWeight(item.allocationPct) : "—"}
-          </AppText>
-        </View>
-      </View>
+      {minimal ? (
+        <MinimalRowBody
+          identity={identity}
+          item={item}
+          loadingPrice={loadingPrice}
+          masked={masked}
+          stackIdentity={stackIdentity}
+          weightAvailable={weightAvailable}
+        />
+      ) : (
+        <StandardRowBody
+          identity={identity}
+          item={item}
+          loadingPrice={loadingPrice}
+          masked={masked}
+          stackIdentity={stackIdentity}
+          weightAvailable={weightAvailable}
+        />
+      )}
       {weightAvailable ? (
         <View
           accessible={false}
@@ -169,6 +97,145 @@ export function HoldingRow({
         </View>
       ) : null}
     </Pressable>
+  );
+}
+
+type RowBodyProps = Pick<HoldingDetailsProps, "item" | "masked"> & {
+  identity: string;
+  loadingPrice: boolean;
+  stackIdentity: boolean;
+  weightAvailable: boolean;
+};
+
+function CurrentValue({ item, loadingPrice, masked, variant }: Pick<RowBodyProps, "item" | "loadingPrice" | "masked"> & {
+  variant: "body" | "section";
+}) {
+  const styles = useStyles();
+  const { holding } = item;
+  const pending = holding.currentValue === null;
+  if (pending && loadingPrice) return <Skeleton height={20} width={88} />;
+  return (
+    <MaskedValue
+      style={styles.holdingNumber}
+      variant={pending ? "body" : variant}
+      exactValue={pending ? undefined : formatINR(holding.currentValue!)}
+      masked={masked && !pending}
+      value={pending ? "Valuation pending" : formatCompactINR(holding.currentValue!)}
+      weight="bold"
+    />
+  );
+}
+
+/**
+ * Standard row (#873): two lines, no repeated labels. Line one is the holding
+ * and its current value; line two is identity and weight, then signed P&L.
+ * Invested lives in the holding detail sheet.
+ */
+function StandardRowBody({ identity, item, loadingPrice, masked, stackIdentity, weightAvailable }: RowBodyProps) {
+  const styles = useStyles();
+  const { holding } = item;
+  const pnl = holding.unrealisedPnL;
+  const pnlPct = holding.unrealisedPnLPct;
+  const toneStyle = (value: number) => (value >= 0 ? styles.positiveText : styles.negativeText);
+  return (
+    <View style={styles.holdingLines}>
+      <View style={[styles.compactRow, stackIdentity && styles.stackedContent]}>
+        <AppText style={styles.flex} weight="medium">{holding.asset.name}</AppText>
+        <View style={[styles.valueColumn, stackIdentity && styles.stackedValue]}>
+          <CurrentValue item={item} loadingPrice={loadingPrice} masked={masked} variant="section" />
+        </View>
+      </View>
+      <View style={styles.holdingSubline}>
+        <View style={styles.holdingSublineStart}>
+          <AppText color="secondary" style={styles.holdingSublineIdentity} variant="caption">
+            {identity}
+            {holding.quoteSource === "manual" ? " · Manual" : ""}
+          </AppText>
+          <AppText color="secondary" variant="caption">{" · "}</AppText>
+          <View testID={`holding-weight-${holding.asset.id}`}>
+            <AppText color="secondary" style={styles.holdingNumber} variant="caption">
+              {weightAvailable ? formatHoldingWeight(item.allocationPct) : "—"}
+            </AppText>
+          </View>
+        </View>
+        {holding.currentValue === null && !loadingPrice ? (
+          // No price yet: P&L is unknown, so keep the invested basis visible instead.
+          <View style={styles.holdingSublineEnd} testID={`holding-invested-${holding.asset.id}`}>
+            <AppText color="secondary" variant="caption">Invested </AppText>
+            <MaskedValue
+              exactValue={formatINR(holding.totalInvested)}
+              masked={masked}
+              style={styles.holdingNumber}
+              value={formatCompactINR(holding.totalInvested)}
+              variant="caption"
+              weight="medium"
+            />
+          </View>
+        ) : (
+        <View style={styles.holdingSublineEnd}>
+          <View testID={`holding-pnl-${holding.asset.id}`}>
+            {pnl !== null ? (
+              <MaskedValue
+                exactValue={formatINR(pnl)}
+                masked={masked}
+                style={[styles.holdingNumber, toneStyle(pnl)]}
+                value={formatSignedCompactINR(pnl)}
+                variant="caption"
+                weight="medium"
+              />
+            ) : loadingPrice ? <Skeleton height={14} width={56} /> : (
+              <AppText color="secondary" variant="caption" weight="medium">—</AppText>
+            )}
+          </View>
+          <AppText color="secondary" variant="caption"> · </AppText>
+          <View testID={`holding-pnl-percent-${holding.asset.id}`}>
+            {pnlPct !== null ? (
+              <AppText style={[styles.holdingNumber, toneStyle(pnlPct)]} variant="caption" weight="medium">
+                {formatPercentage(pnlPct)}
+              </AppText>
+            ) : loadingPrice ? <Skeleton height={14} width={40} /> : (
+              <AppText color="secondary" variant="caption" weight="medium">—</AppText>
+            )}
+          </View>
+        </View>
+        )}
+      </View>
+    </View>
+  );
+}
+
+/** Minimal row: unchanged by #873. */
+function MinimalRowBody({ identity, item, loadingPrice, masked, stackIdentity, weightAvailable }: RowBodyProps) {
+  const styles = useStyles();
+  const { holding } = item;
+  return (
+    <>
+      <View style={[styles.compactRow, stackIdentity && styles.stackedContent]}>
+        <View style={styles.assetCopy}>
+          <AppText weight="medium">{holding.asset.name}</AppText>
+          <AppText color="secondary" variant="caption">
+            {identity}
+            {holding.quoteSource === "manual" ? " · Manual" : ""}
+          </AppText>
+        </View>
+        <View style={[styles.valueColumn, stackIdentity && styles.stackedValue]}>
+          <CurrentValue item={item} loadingPrice={loadingPrice} masked={masked} variant="section" />
+        </View>
+      </View>
+      <View style={styles.holdingMetrics}>
+        <View
+          style={[styles.holdingMetric, styles.holdingWeightMetric, styles.minimalWeightMetric]}
+          testID={`holding-weight-${holding.asset.id}`}
+        >
+          <AppText color="secondary" variant="caption">
+            Weight
+          </AppText>
+          <AppText color={weightAvailable ? "primary" : "secondary"} style={styles.holdingNumber} weight="medium">
+            {weightAvailable ? formatHoldingWeight(item.allocationPct) : "—"}
+          </AppText>
+        </View>
+      </View>
+    </>
   );
 }
 

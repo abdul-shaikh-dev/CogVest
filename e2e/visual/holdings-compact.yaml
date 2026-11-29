@@ -18,16 +18,18 @@ appId: ${APP_ID}
     when:
       true: ${MODE == 'standard'}
     commands:
-      - assertVisible: "Invested"
-      - assertVisible: "Holding P&L"
-      - assertVisible: "Holding P&L %"
+      - assertVisible:
+          id: holding-pnl-visual-qa-asset-bitcoin
+      - assertVisible:
+          id: holding-pnl-percent-visual-qa-asset-bitcoin
+      - assertNotVisible: "Holding P&L"
 - runFlow:
     when:
       true: ${MODE == 'minimal'}
     commands:
-      - assertNotVisible: "Invested"
+      - assertNotVisible:
+          id: holding-pnl-visual-qa-asset-bitcoin
       - assertNotVisible: "Holding P&L"
-      - assertNotVisible: "Holding P&L %"
 - tapOn:
     id: holding-row-visual-qa-asset-bitcoin
 - assertVisible: "Holding details"

@@ -33,7 +33,7 @@ appId: ${APP_ID}
 - hideKeyboard
 - assertVisible: "HDFC Bank"
 - assertVisible:
-    id: holding-invested-visual-qa-asset-hdfc
+    id: holding-pnl-visual-qa-asset-hdfc
 - assertVisible:
     id: holding-weight-visual-qa-asset-hdfc
 - assertNotVisible: "Nifty 50 ETF"
@@ -48,7 +48,7 @@ appId: ${APP_ID}
     id: holding-detail-back
 - assertVisible: "HDFC"
 - assertVisible:
-    id: holding-invested-visual-qa-asset-hdfc
+    id: holding-pnl-visual-qa-asset-hdfc
 - tapOn:
     id: holding-row-visual-qa-asset-hdfc
 - back
