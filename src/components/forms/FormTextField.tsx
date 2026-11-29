@@ -1,6 +1,8 @@
+import { Ionicons } from "@expo/vector-icons";
 import type { Ref } from "react";
+import { useState } from "react";
 import type { KeyboardTypeOptions, ReturnKeyTypeOptions, TextInputInstance } from "react-native";
-import { StyleSheet, TextInput, View } from "react-native";
+import { Platform, Pressable, StyleSheet, TextInput, View } from "react-native";
 
 import { AppText } from "@/src/components/common";
 import { radii, spacing, useTheme, createThemedStyles } from "@/src/theme";
@@ -21,7 +23,13 @@ type FormTextFieldProps = {
   /** Shown inside the field before the value, for example a currency symbol. */
   prefix?: string;
   returnKeyType?: ReturnKeyTypeOptions;
+  /**
+   * Hides the value. The field then gets a show/hide button at its end, the
+   * Material password-toggle pattern.
+   */
   secureTextEntry?: boolean;
+  /** What a hidden value is called in the toggle's spoken label: "Show passphrase". */
+  secretName?: string;
   testID?: string;
   value: string;
 };
@@ -49,11 +57,18 @@ export function FormTextField({
   prefix,
   returnKeyType,
   secureTextEntry = false,
+  secretName = "password",
   testID,
   value,
 }: FormTextFieldProps) {
   const { colors } = useTheme();
   const styles = useStyles();
+  const [revealed, setRevealed] = useState(false);
+  const hidden = secureTextEntry && !revealed;
+  // A shown secret uses Android's visible-password keyboard, which keeps it
+  // out of suggestions and the keyboard's learned words.
+  const shownSecretKeyboard: KeyboardTypeOptions | undefined =
+    secureTextEntry && revealed && Platform.OS === "android" ? "visible-password" : undefined;
   return (
     <View style={styles.container}>
       <AppText color="secondary" variant="caption" weight="medium">
@@ -74,7 +89,9 @@ export function FormTextField({
         ) : null}
         <TextInput
           accessibilityLabel={fieldAccessibilityLabel(label, accessibilityLabelSuffix, error)}
-          keyboardType={keyboardType}
+          autoCapitalize={secureTextEntry ? "none" : undefined}
+          autoCorrect={secureTextEntry ? false : undefined}
+          keyboardType={shownSecretKeyboard ?? keyboardType}
           multiline={multiline}
           onBlur={onBlur}
           onChangeText={onChangeText}
@@ -84,11 +101,29 @@ export function FormTextField({
           placeholderTextColor={colors.text.secondary}
           ref={inputRef}
           returnKeyType={returnKeyType}
-          secureTextEntry={secureTextEntry}
+          secureTextEntry={hidden}
           style={[styles.input, multiline && styles.multilineInput]}
           testID={testID}
           value={value}
         />
+        {secureTextEntry ? (
+          <Pressable
+            accessibilityLabel={`${revealed ? "Hide" : "Show"} ${secretName}`}
+            accessibilityRole="button"
+            hitSlop={4}
+            onPress={() => setRevealed((current) => !current)}
+            style={styles.reveal}
+            testID={testID ? `${testID}-reveal` : undefined}
+          >
+            <Ionicons
+              accessible={false}
+              color={colors.text.secondary}
+              importantForAccessibility="no-hide-descendants"
+              name={revealed ? "eye-off-outline" : "eye-outline"}
+              size={22}
+            />
+          </Pressable>
+        ) : null}
       </View>
       {error ? (
         <AppText
@@ -144,5 +179,13 @@ const useStyles = createThemedStyles((colors) => StyleSheet.create({
   },
   prefix: {
     marginRight: spacing.xs,
+  },
+  // A 48 dp target at the field's end; the field's own padding sits outside it.
+  reveal: {
+    alignItems: "center",
+    height: 48,
+    justifyContent: "center",
+    marginRight: -spacing.md + spacing.xs,
+    width: 48,
   },
 }));

@@ -249,6 +249,7 @@ export function AutoBackupScreen({ onBack, store }: { onBack: () => void; store:
                 setPassphrase(value);
                 setProblem(undefined);
               }}
+              secretName="passphrase"
               secureTextEntry
               testID="auto-backup-passphrase"
               value={passphrase}
@@ -259,6 +260,7 @@ export function AutoBackupScreen({ onBack, store }: { onBack: () => void; store:
                 setConfirmation(value);
                 setProblem(undefined);
               }}
+              secretName="passphrase"
               secureTextEntry
               testID="auto-backup-passphrase-confirm"
               value={confirmation}
