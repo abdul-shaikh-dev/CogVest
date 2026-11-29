@@ -26,8 +26,10 @@ appId: ${APP_ID}
     text: "\\+10.00% a year"
 # The note sits with the XIRR working, below the position (#877).
 - scrollUntilVisible:
-    element: "Dividends aren't recorded for 1 holding, so the return may be understated."
+    element:
+      id: holding-xirr-period
     direction: DOWN
+- assertVisible: "Dividends aren't recorded for 1 holding, so the return may be understated."
 - takeScreenshot: .expo/xirr-${SHOT}-payouts-note
 - scrollUntilVisible:
     element:
