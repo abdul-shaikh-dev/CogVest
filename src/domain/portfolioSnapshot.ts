@@ -8,6 +8,7 @@ import type {
   MeasurementBasis,
   MonthlySnapshot,
   OpeningPosition,
+  FixedDeposit,
   PpfAccount,
   PpfLedgerEntry,
   Preferences,
@@ -16,7 +17,7 @@ import type {
   Trade,
 } from "@/src/types";
 
-export const portfolioSchemaVersion = 21;
+export const portfolioSchemaVersion = 22;
 
 /** The raw saved portfolio records, shared by the store and backup (#666). */
 export type RawPortfolioSnapshot = {
@@ -30,6 +31,8 @@ export type RawPortfolioSnapshot = {
   measurementBasis: MeasurementBasis | null;
   monthlySnapshots: MonthlySnapshot[];
   openingPositions: OpeningPosition[];
+  /** Cumulative fixed deposits (#763); V22 and later. */
+  fixedDeposits: FixedDeposit[];
   ppfAccounts: PpfAccount[];
   ppfLedgerEntries: PpfLedgerEntry[];
   preferences: Preferences;

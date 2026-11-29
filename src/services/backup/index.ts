@@ -56,7 +56,7 @@ const countCollections = [
   ["trades", "Investment records"], ["cashEntries", "Cash entries"],
   ["futuresAccounts", "Futures accounts"],
   ["monthlySnapshots", "Monthly snapshots"], ["ppfAccounts", "PPF accounts"],
-  ["ppfLedgerEntries", "PPF entries"],
+  ["ppfLedgerEntries", "PPF entries"], ["fixedDeposits", "Fixed deposits"],
 ] as const;
 
 function isCancellation(error: unknown) {

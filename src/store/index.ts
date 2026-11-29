@@ -24,6 +24,7 @@ import { createOpeningPositionBatchActions } from "./openingPositionBatchActions
 import { createTransactionImportActions } from "./transactionImportActions";
 import { createReturnActions } from "./returnActions";
 import { createGoalActions } from "./goalActions";
+import { createFixedDepositActions } from "./fixedDepositActions";
 import { createSipActions } from "./sipActions";
 import { createPreferenceActions } from "./preferenceActions";
 import {
@@ -87,6 +88,7 @@ export {
   type SipConfirmationResult,
   type SipTemplateChangeResult,
   type SipTemplateInput,
+  type FixedDepositInput,
   type SipTemplateResult,
   type OpeningPositionBatchCommandInput,
   type OpeningPositionBatchCommandResult,
@@ -212,6 +214,7 @@ export function createPortfolioStore({
       ...createReturnActions(context),
       ...createGoalActions(context),
       ...createSipActions(context),
+      ...createFixedDepositActions(context),
       ...createPreferenceActions(context),
       historicalQuoteCache,
       quoteCache,

@@ -48,7 +48,7 @@ const standardManualPurposes: { label: string; value: ManualCashPurpose }[] = [
 ];
 
 function usePortfolioSnapshot(store: StoreApi<PortfolioStoreState>) {
-  return usePortfolioFields(store, ["assets", "cashEntries", "futuresAccounts", "preferences", "trades"]);
+  return usePortfolioFields(store, ["assets", "cashEntries", "fixedDeposits", "futuresAccounts", "preferences", "trades"]);
 }
 
 function getInitialPurpose(entry?: CashEntry): ManualCashPurpose {
@@ -132,6 +132,22 @@ export function ReviewCashEntryScreen({
         <ScreenHeader title="Review Cash Entry" subtitle="Linked EPF movement" />
         <PremiumCard>
           <AppText color="secondary">This Cash movement is paired with an EPF record. It cannot be edited separately. EPF account editing will be available with the EPF account screens.</AppText>
+        </PremiumCard>
+        <AppButton title="Back to Cash" variant="secondary" onPress={onCancel} />
+      </View></ScreenContainer>;
+    }
+    if (entry.linkedFixedDeposit) {
+      const deposit = snapshot.fixedDeposits.find((item) => item.id === entry.linkedFixedDeposit?.depositId);
+      return <ScreenContainer testID="review-cash-entry-screen"><View style={styles.content}>
+        <ScreenHeader title="Review Cash Entry" subtitle="Linked fixed deposit" />
+        <PremiumCard>
+          <SectionHeader title={entry.label} />
+          <AppText color="secondary" testID="linked-cash-fixed-deposit">
+            {deposit
+              ? `This Cash movement belongs to the fixed deposit ${deposit.nickname}. Change or delete it with the deposit so both records stay in sync.`
+              : "The linked fixed deposit is unavailable. Restore a complete backup before changing this Cash movement."}
+          </AppText>
+          <AppText color="secondary" variant="caption">{formatDate(entry.date)}</AppText>
         </PremiumCard>
         <AppButton title="Back to Cash" variant="secondary" onPress={onCancel} />
       </View></ScreenContainer>;

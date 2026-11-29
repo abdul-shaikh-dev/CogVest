@@ -2540,6 +2540,7 @@ describe("portfolio store", () => {
       preferences: createDefaultPreferences(),
       savingsGoals: [],
       sipTemplates: [],
+      fixedDeposits: [],
       schemaVersion: portfolioSchemaVersion,
       trades: [trade],
     });

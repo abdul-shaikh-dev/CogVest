@@ -38,6 +38,7 @@ describe("measurement basis (D9)", () => {
     delete legacy.measurementBasis;
     delete legacy.savingsGoals;
     delete legacy.sipTemplates;
+    delete legacy.fixedDeposits;
     storage.setRawItem(portfolioStorageKey, JSON.stringify(legacy));
     const migrated = createPortfolioStore({ storage, now });
     expect(migrated.getState().measurementBasis).toBeNull();
@@ -50,6 +51,7 @@ describe("measurement basis (D9)", () => {
     delete current.measurementBasis;
     delete current.savingsGoals;
     delete current.sipTemplates;
+    delete current.fixedDeposits;
     current.schemaVersion = 17;
     current.trades[0].fundingSource = "external";
     storage.setRawItem(portfolioStorageKey, JSON.stringify(current));

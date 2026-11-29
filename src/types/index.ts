@@ -60,3 +60,4 @@ export type {
   TransferInTrade,
   TransferOutTrade,
 } from "./trade";
+export type { FixedDeposit, FixedDepositClosure } from "./fixedDeposit";

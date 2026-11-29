@@ -1,6 +1,6 @@
 import { formatLocalCalendarDate, getCalendarDatePart } from "@/src/domain/dates";
 import { epfStateSchema } from "@/src/domain/epf/persistence";
-import type { PpfAccount, PpfLedgerEntry } from "@/src/types";
+import type { FixedDeposit, PpfAccount, PpfLedgerEntry } from "@/src/types";
 
 /**
  * The date that already-saved records are checked against (#646).
@@ -23,6 +23,7 @@ export type RecordValidationReference = {
 
 type SavedDatedRecords = {
   epf?: unknown;
+  fixedDeposits?: readonly unknown[];
   ppfAccounts?: readonly unknown[];
   ppfLedgerEntries?: readonly unknown[];
 };
@@ -59,6 +60,11 @@ function ppfRecordDates(
   return dates;
 }
 
+function fixedDepositRecordDates(deposits: readonly unknown[] = []): unknown[] {
+  // Start and closure dates are checked against "today"; the maturity date may be in the future.
+  return (deposits as Partial<FixedDeposit>[]).flatMap((deposit) => [deposit?.startDate, deposit?.closure?.date]);
+}
+
 export function getRecordValidationReference(
   records: SavedDatedRecords,
   deviceNow: Date = new Date(),
@@ -67,6 +73,7 @@ export function getRecordValidationReference(
   for (const date of [
     ...epfRecordDates(records.epf),
     ...ppfRecordDates(records.ppfAccounts, records.ppfLedgerEntries),
+    ...fixedDepositRecordDates(records.fixedDeposits),
   ]) {
     if (isCalendarDate(date) && date > today) today = date;
   }

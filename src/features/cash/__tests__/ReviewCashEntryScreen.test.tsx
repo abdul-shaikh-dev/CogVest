@@ -51,6 +51,18 @@ describe("ReviewCashEntryScreen", () => {
     expect(screen.queryByTestId("save-cash-correction-button")).toBeNull();
     expect(screen.queryByText("Linked transaction unavailable")).toBeNull();
   });
+  it("names the fixed deposit that owns a Cash leg and offers no edit (#763)", async () => {
+    const { store } = createStore({ ...manualEntry, amount: 5000, date: "2026-07-01" });
+    store.getState().saveFixedDeposit({
+      id: "fd-1", nickname: "Synthetic FD", institution: "Synthetic Bank", principal: 1000, maturityAmount: 1100,
+      startDate: "2026-07-20", maturityDate: "2027-07-20", fundedFromCash: true,
+    });
+    const screen = await render(<ReviewCashEntryScreen entryId="fd:fd-1:open" onCancel={jest.fn()} onComplete={jest.fn()} store={store} />);
+    expect(screen.getByText("Linked fixed deposit")).toBeTruthy();
+    expect(screen.getByTestId("linked-cash-fixed-deposit").props.children).toMatch(/fixed deposit Synthetic FD/u);
+    expect(screen.queryByTestId("save-cash-correction-button")).toBeNull();
+    expect(screen.queryByText("Linked transaction unavailable")).toBeNull();
+  });
   it("keeps existing notes visible and saves them when the editor is collapsed", async () => {
     const { store } = createStore();
     const onComplete = jest.fn();

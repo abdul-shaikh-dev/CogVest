@@ -9,6 +9,7 @@ export type CashEntryPurpose =
   | "epfTransfer"
   | "distribution"
   | "ppfTransfer"
+  | "fixedDepositTransfer"
   | "withdrawal";
 
 export type CashEntry = {
@@ -24,6 +25,8 @@ export type CashEntry = {
   linkedDistributionId?: string;
   /** Set on the Cash leg owned by a PPF entry paid from or into Cash. */
   linkedPpf?: { accountId: string; entryId: string };
+  /** Set on the Cash leg owned by a fixed deposit: its funding or its proceeds (#763). */
+  linkedFixedDeposit?: { depositId: string; leg: "open" | "close" };
   notes?: string;
   purpose: CashEntryPurpose;
   type: CashEntryType;
