@@ -58,7 +58,9 @@ appId: ${APP_ID}
       id: backup-reminder-row
     direction: DOWN
 # selector: the chosen interval shown on the row is under test
-- assertVisible: "After 7 days"
+- assertVisible:
+    id: backup-reminder-row
+    text: "Backup reminder, After 7 days"
 - tapOn:
     id: backup-reminder-row
 - assertVisible:
