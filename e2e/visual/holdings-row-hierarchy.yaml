@@ -52,7 +52,7 @@ appId: ${APP_ID}
 - inputText: "Long Horizon"
 - hideKeyboard
 - assertVisible: "Long Horizon Quality Compounders Portfolio Holding 24"
-- assertVisible: "Invested"
-- assertVisible: "Holding P&L"
-- assertVisible: "Weight"
+# Two-line rows (#873): no repeated labels; the long name still keeps its figures.
+- assertNotVisible: "Holding P&L"
+- assertNotVisible: "Weight"
 - takeScreenshot: .expo/issue398-long-name-holdings
