@@ -725,9 +725,12 @@ describe("DashboardScreen", () => {
     expect(screen.getByText("Current 0 · Stale 1 · Manual 0 · Missing 0")).toBeTruthy();
     expect(screen.getByText("Month-end snapshot")).toBeTruthy();
     expect(screen.getByText("Stored values, not current prices")).toBeTruthy();
-    // This month is a quiet tile beside the return (#782).
+    // This month is a tile beside the return about money put in (#782, #875).
     expect(screen.getByLabelText("September 2026 activity")).toBeTruthy();
-    expect(within(screen.getByTestId("dashboard-monthly-context")).getByText("No change")).toBeTruthy();
+    const month = within(screen.getByTestId("dashboard-monthly-context"));
+    expect(month.getByText("Put in · September 2026")).toBeTruthy();
+    expect(month.getByText("Nothing yet")).toBeTruthy();
+    expect(month.getByText("No purchases or Cash moves")).toBeTruthy();
     expect(screen.queryByText("Investment rate")).toBeNull();
     expect(screen.queryByText("Cash balance")).toBeNull();
     expect(screen.queryByText("Holdings")).toBeNull();
@@ -785,12 +788,15 @@ describe("DashboardScreen", () => {
     expect(screen.queryByText("Holdings P&L")).toBeNull();
     expect(screen.getByText("Using older saved prices")).toBeTruthy();
     await fireEvent.press(screen.getByTestId("dashboard-performance-toggle"));
-    // Gain and invested read as one line under the value (#782).
+    // Invested and P&L are a labelled pair under the value (#875).
     expect(screen.getByTestId("dashboard-pnl")).toHaveTextContent("+₹100");
-    expect(screen.getByTestId("dashboard-pnl-percent")).toHaveTextContent("(+50.00%)");
+    expect(screen.getByTestId("dashboard-pnl-percent")).toHaveTextContent("+50.00%");
     expect(screen.getByTestId("dashboard-pnl-percent")).toHaveStyle({ color: colors.profit });
     expect(screen.getByTestId("dashboard-pnl-percent").props.accessibilityLabel).toBe("Holdings P&L percentage +50.00%");
-    expect(screen.getByTestId("dashboard-invested-context")).toHaveTextContent("Holdings P&L on ₹200 invested");
+    const pair = within(screen.getByTestId("dashboard-top-metrics"));
+    expect(pair.getByText("Invested in holdings")).toBeTruthy();
+    expect(pair.getByText("Holdings P&L")).toBeTruthy();
+    expect(screen.getByTestId("dashboard-invested")).toHaveTextContent("₹200");
     expect(screen.getByText("Allocation")).toBeTruthy();
     expect(screen.getByText("Month-end snapshot")).toBeTruthy();
     expect(screen.queryByText("This Month")).toBeNull();
@@ -1064,7 +1070,8 @@ describe("DashboardScreen", () => {
     expect(queryByText("₹300.00")).toBeNull();
     expect(queryByText("+₹100.00")).toBeNull();
     expect(queryByTestId("dashboard-exact-values")).toBeNull();
-    expect(getByTestId("dashboard-pnl-percent")).toHaveTextContent("(+50.00%)");
+    expect(getByTestId("dashboard-invested")).toHaveTextContent(MASKED_INR_VALUE);
+    expect(getByTestId("dashboard-pnl-percent")).toHaveTextContent("+50.00%");
   });
 
   it("keeps allocation percentages visible while masking allocation values", async () => {

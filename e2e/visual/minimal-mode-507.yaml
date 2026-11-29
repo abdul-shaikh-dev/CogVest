@@ -18,10 +18,12 @@ appId: ${APP_ID}
     when:
       true: ${MODE == 'minimal'}
     commands:
-      - assertNotVisible: "Holdings P&L on .*"
+      - assertNotVisible:
+          id: dashboard-top-metrics
       - tapOn:
           id: dashboard-performance-toggle
-      - assertVisible: "Holdings P&L on .*"
+      - assertVisible:
+          id: dashboard-top-metrics
       - takeScreenshot: .expo/ux507/${SIZE}/${MODE}/dashboard-expanded
       - tapOn:
           id: dashboard-mask-toggle
@@ -48,7 +50,7 @@ appId: ${APP_ID}
 - scrollUntilVisible:
     element: "Invested in remaining units"
     direction: DOWN
-- assertVisible: "Unrealised on remaining units"
+- assertVisible: "Unrealised P&L"
 - back
 - openLink: "${SCHEME}:///progress"
 - assertVisible:
@@ -121,7 +123,8 @@ appId: ${APP_ID}
     commands:
       - assertVisible:
           id: dashboard-performance-toggle
-      - assertNotVisible: "Holdings P&L on .*"
+      - assertNotVisible:
+          id: dashboard-top-metrics
 - openLink: "${SCHEME}:///cash"
 - assertVisible: "₹50,000.00"
 - stopApp

@@ -104,8 +104,12 @@ Dashboard refinement:
   secondary card.
 - Allocation must be visual and compact rather than row-heavy.
 - Put a proportional track directly below each asset-class row, with shared
-  category icons, emphasized percentages and aligned INR values. Group the
-  hero's P&L amount and percentage under one label. Preserve value masking and
+  category icons, emphasized percentages and aligned INR values. Under the
+  hero value, invested and P&L sit side by side as a labelled pair, each label
+  above its figure (#875). Below it, the yearly return (XIRR) tile says it
+  covers everything including Cash, and the month tile shows money put in this
+  month (`Nothing yet` when quiet). When P&L and XIRR point different ways, one
+  line says what each measures. Preserve value masking and
   signed-exposure explanations; omit allocation tracks for negative cash.
   At enlarged text sizes, stack row labels above values rather than compressing
   financial text.
@@ -141,7 +145,8 @@ Holdings rows show the P&L amount and percentage as one signed pair without
 labels; the list footnote explains they are since investment. On narrow or
 enlarged-text layouts the pair wraps below identity and weight rather than
 clipping. A row whose valuation is pending shows its invested value in place of
-P&L. Holding details, Dashboard and Add Holding review keep separate labelled
+P&L. Holding details and the Dashboard show invested and P&L as one labelled
+pair (the shared `ValuePair`, #875); Add Holding review keeps separate labelled
 `Holding P&L` and `Holding P&L %` metrics. Progress labels its pair Difference and Difference %, not P&L, because
 the stored investment comparison is not lifetime profit. Minimal Mode keeps
 its existing disclosures; this pattern applies when metrics are shown.
@@ -150,8 +155,8 @@ A row opens a separate full-height detail panel, not an inline expansion.
 Explicit Back and Android Back return to the same list/search/filter/scroll
 state. The panel follows answer, evidence, actions (#877). The answer is current
 value with its compact Fresh, Stale, Manual, or Unavailable quote provenance, the
-signed P&L amount and percentage on one line at least as strong as in the list,
-and a strip with invested value and the XIRR rate. Evidence follows: price
+invested in remaining units beside the unrealised P&L amount and percentage as
+a labelled pair (#875), and the annualised (XIRR) rate on its own line. Evidence follows: price
 history, then the position (quantity, exact per-unit prices, allocation and first
 recorded purchase, Unknown when history is incomplete), then how the XIRR was
 worked out. One Actions group comes last: Enter manual price when valuation is

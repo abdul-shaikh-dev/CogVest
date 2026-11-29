@@ -42,3 +42,4 @@ export { LinkLabel } from "./LinkLabel";
 export { RowChevron } from "./RowChevron";
 export { RangeSelector, type RangeOption } from "./RangeSelector";
 export { SegmentedControl, type SegmentedOption } from "./SegmentedControl";
+export { ValuePair, type ValuePairCell } from "./ValuePair";

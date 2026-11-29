@@ -7,6 +7,7 @@ import {
   DisclosureButton,
   MaskedValue,
   PremiumCard,
+  ValuePair,
   type AdaptiveLayoutMode,
 } from "@/src/components/common";
 import { formatMonthYear } from "@/src/domain/dates";
@@ -25,6 +26,7 @@ import {
   formatSignedINR,
   getMonthlyActivitySummary,
   getQuoteStatus,
+  returnsPointDifferentWays,
 } from "./dashboardViewModel";
 import type { DashboardState } from "./useDashboard";
 
@@ -48,9 +50,10 @@ type DashboardPortfolioHeroProps = {
 };
 
 /**
- * The Dashboard's answer at a glance (#782): the portfolio value with its gain
- * on one line, return and this month as two tiles, and price status as a chip.
- * Explanations sit one tap away.
+ * The Dashboard's answer at a glance (#782, #875): the portfolio value, then
+ * invested and P&L as a labelled pair, return and this month as two tiles, and
+ * price status as a chip. When P&L and XIRR point different ways, one line says
+ * what each measures. Explanations sit one tap away.
  */
 export function DashboardPortfolioHero({
   adaptiveLayoutMode,
@@ -83,6 +86,10 @@ export function DashboardPortfolioHero({
     && dashboard.investedCapitalComplete;
   const showPerformanceArea = !isMinimalMode || showPerformance;
   const stackTiles = adaptiveLayoutMode !== "standard";
+  const investedLabel = pendingFuturesCount > 0 ? "Known invested"
+    : pnlScope === "Holdings" ? "Invested in holdings" : "Invested";
+  const returnsDiffer = showPerformanceArea && !showInvestedHero
+    && returnsPointDifferentWays(totalPnL, dashboard.wholePortfolioXirr);
   const quoteStatus = getQuoteStatus({
     hasFutures: dashboard.futuresContributions.length > 0,
     isRefreshing: dashboard.isRefreshing,
@@ -142,45 +149,55 @@ export function DashboardPortfolioHero({
         />
       ) : null}
       {showPerformanceArea && !showInvestedHero ? (
-        <View style={styles.gainLine} testID="dashboard-top-metrics">
-          {totalPnL !== null ? (
-            <AppText>
-              <MaskedValue
-                exactValue={formatSignedINR(totalPnL)}
-                masked={dashboard.maskWealthValues}
-                style={totalPnL >= 0 ? styles.positiveText : styles.negativeText}
-                testID="dashboard-pnl"
-                value={formatSignedCompactINR(totalPnL)}
-                weight="bold"
-              />
-              {totalPnLPct !== null ? (
-                <AppText
-                  accessibilityLabel={`${pnlScope} P&L percentage ${formatPercentage(totalPnLPct)}`}
-                  style={totalPnLPct >= 0 ? styles.positiveText : styles.negativeText}
-                  testID="dashboard-pnl-percent"
-                  weight="bold"
-                >
-                  {` (${formatPercentage(totalPnLPct)})`}
-                </AppText>
-              ) : null}
-            </AppText>
-          ) : null}
-          <AppText color="secondary" testID="dashboard-invested-context" variant="caption">
-            {totalPnL === null ? `${pnlScope} P&L unavailable · ` : `${pnlScope} P&L on `}
-            {dashboard.investedCapitalComplete ? (
+        // Each figure is labelled before its signed colour (#875, principle 6).
+        <ValuePair
+          end={{
+            label: `${pnlScope} P&L`,
+            children: totalPnL === null ? (
+              <AppText color="secondary" variant="section" weight="bold">Unavailable</AppText>
+            ) : (
               <>
                 <MaskedValue
-                  color="secondary"
-                  exactValue={formatINR(totalInvested)}
+                  exactValue={formatSignedINR(totalPnL)}
                   masked={dashboard.maskWealthValues}
-                  value={formatCompactINR(totalInvested)}
-                  variant="caption"
+                  style={totalPnL >= 0 ? styles.positiveText : styles.negativeText}
+                  testID="dashboard-pnl"
+                  value={formatSignedCompactINR(totalPnL)}
+                  variant="section"
+                  weight="bold"
                 />
-                {pendingFuturesCount > 0 ? " known invested" : " invested"}
+                {totalPnLPct !== null ? (
+                  <AppText
+                    accessibilityLabel={`${pnlScope} P&L percentage ${formatPercentage(totalPnLPct)}`}
+                    style={totalPnLPct >= 0 ? styles.positiveText : styles.negativeText}
+                    testID="dashboard-pnl-percent"
+                    variant="caption"
+                    weight="bold"
+                  >
+                    {formatPercentage(totalPnLPct)}
+                  </AppText>
+                ) : null}
               </>
-            ) : "invested unknown"}
-          </AppText>
-        </View>
+            ),
+          }}
+          start={{
+            label: investedLabel,
+            testID: "dashboard-invested-context",
+            children: dashboard.investedCapitalComplete ? (
+              <MaskedValue
+                exactValue={formatINR(totalInvested)}
+                masked={dashboard.maskWealthValues}
+                testID="dashboard-invested"
+                value={formatCompactINR(totalInvested)}
+                variant="section"
+                weight="bold"
+              />
+            ) : (
+              <AppText color="secondary" testID="dashboard-invested" variant="section" weight="bold">Unknown</AppText>
+            ),
+          }}
+          testID="dashboard-top-metrics"
+        />
       ) : null}
       {showPerformanceArea ? (
         <View style={[styles.glanceTiles, stackTiles && styles.glanceTilesStacked]}>
@@ -192,6 +209,11 @@ export function DashboardPortfolioHero({
           />
           {!isMinimalMode ? <MonthTile currentDate={currentDate} dashboard={dashboard} stacked={stackTiles} /> : null}
         </View>
+      ) : null}
+      {returnsDiffer ? (
+        <AppText color="secondary" testID="dashboard-returns-differ" variant="caption">
+          These differ: P&amp;L compares today&apos;s value with what you paid. XIRR also counts Cash and when each amount moved.
+        </AppText>
       ) : null}
       {showPerformanceArea && showXirrDetails ? (
         <DashboardXirrDetails
@@ -264,7 +286,7 @@ export function DashboardPortfolioHero({
   );
 }
 
-/** This month's investment and Cash change as a tile (#782). */
+/** Money put in this month, as a tile beside the return (#782, #875). */
 function MonthTile({ currentDate, dashboard, stacked }: { currentDate: Date; dashboard: DashboardState; stacked: boolean }) {
   const styles = useStyles();
   const { cashChange, investment } = dashboard.monthlyMetrics;
@@ -276,9 +298,12 @@ function MonthTile({ currentDate, dashboard, stacked }: { currentDate: Date; das
       style={[styles.glanceTile, stacked && styles.glanceTileFull]}
       testID="dashboard-monthly-context"
     >
-      <AppText color="secondary" variant="caption">{formatMonthYear(currentDate)}</AppText>
+      <AppText color="secondary" variant="caption">{`Put in · ${formatMonthYear(currentDate)}`}</AppText>
       {quiet && !dashboard.maskWealthValues ? (
-        <AppText color="secondary" weight="bold">No change</AppText>
+        <>
+          <AppText color="secondary" weight="bold">Nothing yet</AppText>
+          <AppText color="secondary" variant="caption">No purchases or Cash moves</AppText>
+        </>
       ) : null}
       {summary.invested !== null || dashboard.maskWealthValues ? (
         <AppText testID="dashboard-month-invested">
