@@ -16,7 +16,9 @@ import type {
 import { useDashboardWidgetSync } from "@/src/features/widget/useWidgetSync";
 import type { AppLockState } from "@/src/services/security/appLock";
 import { getPortfolioStore, type PortfolioStoreState } from "@/src/store";
+import { AutoBackupFailureNote } from "@/src/features/backup/AutoBackupSettings";
 import { BackupReminderNote } from "@/src/features/backup/BackupReminderNote";
+import type { AutoBackupStoreState } from "@/src/services/backup/autoBackup";
 import type { BackupStatusState } from "@/src/services/backup/backupStatus";
 import { useTheme } from "@/src/theme";
 
@@ -61,6 +63,8 @@ type DashboardScreenProps = {
   backupStatusStore?: StoreApi<BackupStatusState>;
   /** App lock state for the home-screen widget; without it the widget stays hidden (#786). */
   appLockStore?: StoreApi<AppLockState>;
+  /** A failing automatic backup shows a note only when this is given (#899). */
+  autoBackupStore?: StoreApi<AutoBackupStoreState>;
 };
 
 export function DashboardScreen({
@@ -80,6 +84,7 @@ export function DashboardScreen({
   store = getPortfolioStore(),
   backupStatusStore,
   appLockStore,
+  autoBackupStore,
 }: DashboardScreenProps) {
   const styles = useStyles();
   const { colors } = useTheme();
@@ -186,6 +191,8 @@ export function DashboardScreen({
           showPerformance={showPerformance}
           showPriceDetails={showPriceDetails}
         />
+
+        {autoBackupStore ? <AutoBackupFailureNote store={autoBackupStore} /> : null}
 
         {backupStatusStore ? (
           <BackupReminderNote

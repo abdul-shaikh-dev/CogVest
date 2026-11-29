@@ -93,6 +93,11 @@ function decodeBase64(value: unknown, label: string, exactLength?: number) {
   return Uint8Array.from(binary, (character) => character.charCodeAt(0));
 }
 
+/** Strict base64 decode for stored key material; throws on anything malformed. */
+export function decodeBase64Bytes(value: unknown, exactLength?: number) {
+  return decodeBase64(value, "value", exactLength);
+}
+
 function invalidFile(reason: string) {
   return new EncryptedBackupError("invalid-file", `Invalid protected backup: ${reason}.`);
 }
@@ -177,6 +182,59 @@ export async function encryptBackupText(
   };
   const sealed = await deps.cipher.seal(key, nonce, encoder.encode(plainText), additionalData(header));
   return { key, text: JSON.stringify({ ...header, ciphertext: encodeBase64(sealed) }) };
+}
+
+/**
+ * A key derived once from the passphrase, for automatic backups (#899). The
+ * salt and iteration count go into every file it seals, so the passphrase
+ * alone still opens each file. The passphrase itself is never kept.
+ */
+export type DerivedBackupKey = { key: Uint8Array; salt: string; iterations: number };
+
+export async function deriveBackupKey(
+  passphrase: string,
+  deps: EncryptedBackupDeps,
+  iterations = encryptedBackupDefaultIterations,
+): Promise<DerivedBackupKey> {
+  const problem = backupPassphraseProblem(passphrase);
+  if (problem) throw new EncryptedBackupError("invalid-passphrase", problem);
+  if (!Number.isInteger(iterations) || iterations < encryptedBackupMinIterations || iterations > encryptedBackupMaxIterations) {
+    throw new Error("Unsupported key iteration count.");
+  }
+  const salt = deps.randomBytes(saltBytes);
+  if (salt.length !== saltBytes) throw new Error("Random bytes unavailable.");
+  const key = await deriveKey(deps, passphrase, salt, iterations);
+  return { key, salt: encodeBase64(salt), iterations };
+}
+
+/** Checks a stored derived key before use: a damaged one must never seal a file. */
+export function isUsableDerivedBackupKey(value: DerivedBackupKey) {
+  try {
+    decodeBase64(value.salt, "salt", saltBytes);
+  } catch {
+    return false;
+  }
+  return value.key.length === keyBytes && Number.isInteger(value.iterations)
+    && value.iterations >= encryptedBackupMinIterations && value.iterations <= encryptedBackupMaxIterations;
+}
+
+/** Seals backup text with a derived key and a fresh nonce, in the same format as `encryptBackupText`. */
+export async function encryptBackupTextWithDerivedKey(
+  plainText: string,
+  derived: DerivedBackupKey,
+  deps: EncryptedBackupDeps,
+): Promise<string> {
+  if (!isUsableDerivedBackupKey(derived)) throw new Error("The automatic backup key is damaged.");
+  const nonce = deps.randomBytes(nonceBytes);
+  if (nonce.length !== nonceBytes) throw new Error("Random bytes unavailable.");
+  const header: Header = {
+    format: encryptedBackupFormat,
+    formatVersion: encryptedBackupFormatVersion,
+    kdf: { name: encryptedBackupKdfName, iterations: derived.iterations, salt: derived.salt },
+    cipher: { name: encryptedBackupCipherName, nonce: encodeBase64(nonce) },
+  };
+  const sealed = await deps.cipher.seal(derived.key, nonce, encoder.encode(plainText), additionalData(header));
+  return JSON.stringify({ ...header, ciphertext: encodeBase64(sealed) });
 }
 
 type ParsedEncryptedBackup = { header: Header; salt: Uint8Array; nonce: Uint8Array; sealed: Uint8Array };

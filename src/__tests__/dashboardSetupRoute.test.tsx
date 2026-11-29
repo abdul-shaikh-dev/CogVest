@@ -5,6 +5,7 @@ jest.mock("@/src/features/quickSetup", () => ({
 }));
 // The real status store needs native MMKV (#759).
 jest.mock("@/src/services/backup/backupStatus", () => ({ getBackupStatusStore: () => undefined }));
+jest.mock("@/src/services/backup/autoBackupRuntime", () => ({ getAutoBackupStore: () => undefined }));
 // App lock's store needs native MMKV too (#786).
 jest.mock("@/src/services/security/appLock", () => ({ getAppLockStore: () => undefined }));
 

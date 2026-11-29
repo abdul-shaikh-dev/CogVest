@@ -678,6 +678,12 @@ Baseline groups:
   switch row with its amount-only scope visible, not a separate oversized card.
 - The backup reminder is one row showing the current interval; it opens a short
   sheet with the four choices.
+- Automatic backup (#899) is one row in the backup card: Off, On with the last
+  backup time, or Needs attention. It opens its own screen: set-up (folder,
+  passphrase twice) while off; status, Back up now, kept days, another folder
+  and an inline-confirmed Turn off while on. A failure shows its message in the
+  loss color with exactly one fix button, and a Dashboard note until a backup
+  succeeds.
 - Put backup/restore ahead of the App information group. Keep the
   unencrypted-backup and replacement warnings on their rows. Privacy, price
   disclosures and noninteractive About values follow together.

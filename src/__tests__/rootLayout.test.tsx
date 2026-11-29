@@ -31,6 +31,9 @@ jest.mock("expo-local-authentication", () => ({
   getEnrolledLevelAsync: jest.fn(),
 }));
 
+// Automatic backup (#899) is covered by its own tests.
+jest.mock("@/src/services/backup/autoBackupRuntime", () => ({ getAutoBackupStore: () => undefined }));
+jest.mock("@/src/features/backup/useAutoBackupScheduler", () => ({ useAutoBackupScheduler: () => undefined }));
 jest.mock("@/src/features/progress", () => ({
   useMonthEndSnapshotAutomation: jest.fn(),
 }));

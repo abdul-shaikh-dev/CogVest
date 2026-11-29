@@ -82,6 +82,9 @@ jest.mock("react-native-safe-area-context", () => {
   };
 });
 
+// Automatic backup (#899) is covered by its own tests.
+jest.mock("@/src/services/backup/autoBackupRuntime", () => ({ getAutoBackupStore: () => undefined }));
+jest.mock("@/src/features/backup/useAutoBackupScheduler", () => ({ useAutoBackupScheduler: () => undefined }));
 jest.mock("@/src/features/progress", () => ({
   useMonthEndSnapshotAutomation: (options: unknown) =>
     mockUseMonthEndSnapshotAutomation(options),
