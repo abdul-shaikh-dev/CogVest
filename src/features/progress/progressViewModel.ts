@@ -235,3 +235,30 @@ export function snapshotStatusMessage(status: ProgressSnapshotAutomationStatus) 
 export function getSingleEpfAccountId(state: PortfolioStoreState) {
   return state.epf.accounts.length === 1 ? state.epf.accounts[0].id : undefined;
 }
+
+/**
+ * Routine snapshot states read as a quiet chip (#878); anything that needs the
+ * user's attention keeps its card (DESIGN.md principle 2).
+ */
+export function isRoutineSnapshotStatus(kind: ProgressSnapshotAutomationStatus["kind"]) {
+  return kind === "not-checked" || kind === "complete" || kind === "checking"
+    || kind === "generating" || kind === "waiting-for-first-month";
+}
+
+/**
+ * One month drives the Progress answer and both charts (#878). After the
+ * range changes, a month that fell outside it moves to the range's latest
+ * month; null keeps the current month.
+ */
+export function getMonthAfterRangeChange(current: string | undefined, chartMonths: readonly string[]) {
+  if (!current || chartMonths.length === 0 || chartMonths.includes(current)) return null;
+  return chartMonths[chartMonths.length - 1];
+}
+
+/**
+ * Picking a stored month outside the charted range widens the range to All,
+ * so the charts can show it; a month the charts never cover changes nothing.
+ */
+export function needsWiderRange(month: string, chartMonths: readonly string[], availableMonths: readonly string[]) {
+  return !chartMonths.includes(month) && availableMonths.includes(month);
+}

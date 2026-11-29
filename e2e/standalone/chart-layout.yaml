@@ -26,12 +26,6 @@ appId: ${APP_ID}
 - takeScreenshot: .expo/longchart-narrow-portfolio
 - scrollUntilVisible:
     element:
-      id: asset-monthly-chart-range-All
-    direction: DOWN
-- tapOn:
-    id: asset-monthly-chart-range-All
-- scrollUntilVisible:
-    element:
       id: asset-trend-plot-region
     direction: DOWN
 - waitForAnimationToEnd

@@ -126,18 +126,11 @@ export function useProgress({
     }, monthEndCheckStallMs);
     return () => clearTimeout(timer);
   }, [activeAutomationProgress, checkPending]);
-  const [portfolioChartRange, setPortfolioChartRange] =
-    useState<MonthlyChartRange>(() =>
-      getDefaultMonthlyChartRange(chartSnapshots.length),
-    );
-  const [assetChartRange, setAssetChartRange] = useState<MonthlyChartRange>(() =>
+  // One range for both Progress charts (#878).
+  const [chartRange, setChartRange] = useState<MonthlyChartRange>(() =>
     getDefaultMonthlyChartRange(chartSnapshots.length),
   );
-  const [portfolioChartCustomRange, setPortfolioChartCustomRange] =
-    useState<MonthlyChartCustomRange>(() =>
-      getDefaultCustomChartRange(chartSnapshots),
-    );
-  const [assetChartCustomRange, setAssetChartCustomRange] =
+  const [chartCustomRange, setChartCustomRange] =
     useState<MonthlyChartCustomRange>(() =>
       getDefaultCustomChartRange(chartSnapshots),
     );
@@ -145,10 +138,7 @@ export function useProgress({
   const [customRangeSnapshots, setCustomRangeSnapshots] = useState(chartSnapshots);
   if (customRangeSnapshots !== chartSnapshots) {
     setCustomRangeSnapshots(chartSnapshots);
-    setPortfolioChartCustomRange((current) =>
-      normalizeCustomChartRange(current, chartSnapshots),
-    );
-    setAssetChartCustomRange((current) =>
+    setChartCustomRange((current) =>
       normalizeCustomChartRange(current, chartSnapshots),
     );
   }
@@ -230,13 +220,13 @@ export function useProgress({
   const latestSummary = monthlySummaries[0];
   const portfolioChartData = buildMonthlyProgressChartData(
     chartSnapshots,
-    portfolioChartRange,
-    portfolioChartCustomRange,
+    chartRange,
+    chartCustomRange,
   );
   const assetChartData = buildMonthlyProgressChartData(
     chartSnapshots,
-    assetChartRange,
-    assetChartCustomRange,
+    chartRange,
+    chartCustomRange,
   );
 
   function setField(field: keyof ProgressFormValues, value: string) {
@@ -350,8 +340,8 @@ export function useProgress({
     allocation,
     cashBalance,
     assetChartData,
-    assetChartCustomRange,
-    assetChartRange,
+    chartCustomRange,
+    chartRange,
     ensureMonthEndSnapshot,
     errors,
     formValues,
@@ -361,18 +351,14 @@ export function useProgress({
     monthlySummaries,
     portfolioChartData,
     ppfExcludedHistory,
-    portfolioChartCustomRange,
-    portfolioChartRange,
     portfolioValue,
     preferences: snapshot.preferences,
     monthRecalculation,
     saveSnapshot,
     saveSnapshotEdits: saveSnapshot,
-    setAssetChartRange,
-    setAssetChartCustomRange,
+    setChartCustomRange,
+    setChartRange,
     setField,
-    setPortfolioChartRange,
-    setPortfolioChartCustomRange,
     skipMonthEndSnapshotCheck,
     snapshotAutomationStatus: progressSnapshotAutomationStatus,
     snapshotDrift,

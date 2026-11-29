@@ -7,9 +7,8 @@ export const useStyles = createThemedStyles((colors) => StyleSheet.create({
   monthNavigationLabel: { flex: 1, gap: 2 },
 
   monthlyAnswer: { gap: spacing.sm },
-  summaryActions: { flexDirection: "row", alignItems: "flex-end", gap: spacing.sm },
-  answerMetrics: { flexDirection: "row", flexWrap: "wrap", gap: spacing.md },
-  answerMetric: { flex: 1, minWidth: 120, gap: spacing.xs },
+  answerLabelRow: { alignItems: "center", flexDirection: "row", flexWrap: "wrap", gap: spacing.sm, justifyContent: "space-between" },
+  trendsHeader: { gap: spacing.sm },
   assetSelectionStack: { flexDirection: "column" },
 
   assetSelectionGrid: {
@@ -127,11 +126,20 @@ export const useStyles = createThemedStyles((colors) => StyleSheet.create({
     backgroundColor: colors.surface.elevated,
   },
   legendLine: {
-    borderTopWidth: 2,
+    borderRadius: 1,
+    height: 2,
     width: 14,
   },
-  legendLineDashed: {
-    borderStyle: "dashed",
+  // Two 6px dashes with a 4px gap: the plot's DashPathEffect [6, 4] (#878).
+  legendDashes: {
+    flexDirection: "row",
+    gap: 4,
+    width: 16,
+  },
+  legendDash: {
+    borderRadius: 1,
+    height: 2,
+    width: 6,
   },
   legendItem: {
     alignItems: "center",
@@ -144,6 +152,15 @@ export const useStyles = createThemedStyles((colors) => StyleSheet.create({
   monthPickerContainer: {
     flex: 1,
     gap: spacing.xs,
+  },
+  monthPickerChip: {
+    alignItems: "center",
+    backgroundColor: colors.surface.elevated,
+    borderRadius: 999,
+    flexDirection: "row",
+    gap: spacing.xs,
+    minHeight: interaction.minimumTouchTarget,
+    paddingHorizontal: spacing.md,
   },
   monthPickerField: {
     alignItems: "center",
@@ -258,6 +275,13 @@ export const useStyles = createThemedStyles((colors) => StyleSheet.create({
   },
   snapshotReviewAction: {
     alignSelf: "flex-start",
+  },
+  snapshotStatusChip: {
+    alignItems: "center",
+    alignSelf: "flex-start",
+    flexDirection: "row",
+    gap: spacing.xs,
+    minHeight: interaction.minimumTouchTarget,
   },
   snapshotStatusCard: {
     minHeight: interaction.minimumTouchTarget,

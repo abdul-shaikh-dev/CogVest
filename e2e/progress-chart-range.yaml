@@ -71,20 +71,21 @@ appId: ${APP_ID}
     id: "portfolio-custom-range-panel"
 - assertVisible:
     id: "portfolio-trend-selected-panel"
-- scrollUntilVisible:
-    element:
-      id: "asset-monthly-chart-range-Custom"
-    direction: DOWN
+- assertVisible: "Mar 2026 to May 2026.*"
+# Back cancels the custom range panel and keeps the applied range.
 - tapOn:
-    id: "asset-monthly-chart-range-Custom"
+    id: "portfolio-monthly-chart-range-Custom"
 - assertVisible:
-    id: "asset-custom-range-panel"
+    id: "portfolio-custom-range-panel"
 - back
 - assertNotVisible:
-    id: "asset-custom-range-panel"
-- assertVisible:
-    id: "asset-monthly-chart-range-All"
+    id: "portfolio-custom-range-panel"
+- assertVisible: "Mar 2026 to May 2026.*"
+# The asset chart follows the same range (#878).
 - scrollUntilVisible:
     element:
       id: "asset-trend-selected-panel"
     direction: DOWN
+- assertVisible:
+    id: "asset-trend-selected-panel"
+    text: "May 2026.*versus Apr 2026.*"

@@ -20,42 +20,40 @@ import { TrendChart } from "./ProgressTrendChart";
 const CHART_SKELETON_HEIGHTS = [36, 52, 44, 68, 60, 84];
 
 export function ProgressTrendCards({
-  assetChartCustomRange,
   assetChartData,
-  assetChartRange,
+  chartCustomRange,
+  chartRange,
   isReducedMotionEnabled,
   isHistoryBuilding,
   maskWealthValues,
-  onAssetCustomRangeChange,
-  onAssetRangeChange,
-  onPortfolioCustomRangeChange,
-  onPortfolioRangeChange,
-  portfolioChartCustomRange,
+  onCustomRangeChange,
+  onRangeChange,
+  onSelectMonth,
   portfolioChartData,
-  portfolioChartRange,
   minimal,
   ppfExcludedHistory,
+  selectedMonth,
   showDetails = true,
 }: {
-  assetChartCustomRange: MonthlyChartCustomRange;
   assetChartData: MonthlyProgressChartData;
-  assetChartRange: MonthlyChartRange;
+  chartCustomRange: MonthlyChartCustomRange;
+  chartRange: MonthlyChartRange;
   isReducedMotionEnabled: boolean;
   isHistoryBuilding: boolean;
   maskWealthValues: boolean;
-  onAssetCustomRangeChange: (range: MonthlyChartCustomRange) => void;
-  onAssetRangeChange: (range: MonthlyChartRange) => void;
-  onPortfolioCustomRangeChange: (range: MonthlyChartCustomRange) => void;
-  onPortfolioRangeChange: (range: MonthlyChartRange) => void;
-  portfolioChartCustomRange: MonthlyChartCustomRange;
+  onCustomRangeChange: (range: MonthlyChartCustomRange) => void;
+  onRangeChange: (range: MonthlyChartRange) => void;
+  /** Moves the whole Progress screen to a month (#878). */
+  onSelectMonth: (month: string) => void;
   portfolioChartData: MonthlyProgressChartData;
-  portfolioChartRange: MonthlyChartRange;
   minimal: boolean;
   ppfExcludedHistory: { estimatedMonths: string[]; missingMonths: string[] } | null;
+  selectedMonth: string;
   showDetails?: boolean;
 }) {
   const styles = useStyles();
-  const [customRangeTarget, setCustomRangeTarget] = useState<"asset" | "portfolio" | null>(null);
+  const [customRangeOpen, setCustomRangeOpen] = useState(false);
+  const rangeKey = `${chartRange}:${chartCustomRange.startMonth}:${chartCustomRange.endMonth}`;
 
   if (isHistoryBuilding) {
     return (
@@ -118,15 +116,13 @@ export function ProgressTrendCards({
           ) : null}
         </PremiumCard>
       ) : null}
-      <PremiumCard section>
-        <ChartCardHeader
-          subtitle={ppfExcludedHistory ? "Market holdings + cash · PPF excluded" : showDetails ? "Portfolio and invested capital · not investment return" : "Month-end portfolio value · includes cash"}
-          title={ppfExcludedHistory ? "Tracked Growth" : "Portfolio Growth"}
-        />
+      {/* One range for both charts (#878, principle 4). */}
+      <View style={styles.trendsHeader} testID="progress-trends-range">
+        <SectionHeader title="Trends" />
         <ChartRangeSelector
-          onChange={onPortfolioRangeChange}
-          onOpenCustom={() => setCustomRangeTarget("portfolio")}
-          selectedRange={portfolioChartRange}
+          onChange={onRangeChange}
+          onOpenCustom={() => setCustomRangeOpen(true)}
+          selectedRange={chartRange}
           testIDPrefix="portfolio-monthly-chart-range"
         />
         <ChartRangeContext
@@ -134,11 +130,20 @@ export function ProgressTrendCards({
           hasGaps={portfolioChartData.gapAfterIndices.length > 0}
           testID="portfolio-chart-context"
         />
+      </View>
+      <PremiumCard section>
+        <ChartCardHeader
+          subtitle={ppfExcludedHistory ? "Market holdings + cash · PPF excluded" : showDetails ? "Portfolio and invested capital · not investment return" : "Month-end portfolio value · includes cash"}
+          title={ppfExcludedHistory ? "Tracked Growth" : "Portfolio Growth"}
+        />
         {portfolioChartData.hasEnoughHistory ? (
           <TrendChart
             partialHistory={ppfExcludedHistory !== null}
-            portfolioLabel={ppfExcludedHistory ? "Market + cash" : "Portfolio"}
-            key={`${portfolioChartRange}:${portfolioChartCustomRange.startMonth}:${portfolioChartCustomRange.endMonth}:${portfolioChartData.monthLabels.join("|")}`}
+            portfolioLabel={ppfExcludedHistory ? "Market + cash" : "Portfolio, incl. Cash"}
+            key={`${rangeKey}:${portfolioChartData.monthLabels.join("|")}`}
+            months={portfolioChartData.months}
+            onSelectMonth={onSelectMonth}
+            selectedMonth={selectedMonth}
             isReducedMotionEnabled={isReducedMotionEnabled}
             maskWealthValues={maskWealthValues}
             minimal={minimal}
@@ -163,22 +168,14 @@ export function ProgressTrendCards({
           subtitle={ppfExcludedHistory ? "Cash and PPF excluded · includes money added or withdrawn" : "Cash excluded · includes money added or withdrawn"}
           title="Value by asset class"
         />
-        <ChartRangeSelector
-          onChange={onAssetRangeChange}
-          onOpenCustom={() => setCustomRangeTarget("asset")}
-          selectedRange={assetChartRange}
-          testIDPrefix="asset-monthly-chart-range"
-        />
-        <ChartRangeContext
-          monthLabels={assetChartData.monthLabels}
-          hasGaps={assetChartData.gapAfterIndices.length > 0}
-          testID="asset-chart-context"
-        />
         {assetChartData.hasEnoughHistory ? (
           <>
             <TrendChart
               partialHistory={ppfExcludedHistory !== null}
-              key={`${assetChartRange}:${assetChartCustomRange.startMonth}:${assetChartCustomRange.endMonth}:${assetChartData.monthLabels.join("|")}`}
+              key={`${rangeKey}:${assetChartData.monthLabels.join("|")}`}
+              months={assetChartData.months}
+              onSelectMonth={onSelectMonth}
+              selectedMonth={selectedMonth}
               isReducedMotionEnabled={isReducedMotionEnabled}
               maskWealthValues={maskWealthValues}
               minimal={minimal}
@@ -197,32 +194,18 @@ export function ProgressTrendCards({
           </View>
         )}
       </PremiumCard> : null}
-      {customRangeTarget === "portfolio" ? (
+      {customRangeOpen ? (
         <CustomMonthRangeControls
-          appliedRange={portfolioChartCustomRange}
+          appliedRange={chartCustomRange}
           availableMonths={portfolioChartData.availableMonths}
-          chartTitle="Portfolio Growth"
-          onCancel={() => setCustomRangeTarget(null)}
+          chartTitle="Trends"
+          onCancel={() => setCustomRangeOpen(false)}
           onApply={(range) => {
-            onPortfolioCustomRangeChange(range);
-            onPortfolioRangeChange("Custom");
-            setCustomRangeTarget(null);
+            onCustomRangeChange(range);
+            onRangeChange("Custom");
+            setCustomRangeOpen(false);
           }}
           testIDPrefix="portfolio-custom-range"
-        />
-      ) : null}
-      {customRangeTarget === "asset" ? (
-        <CustomMonthRangeControls
-          appliedRange={assetChartCustomRange}
-          availableMonths={assetChartData.availableMonths}
-          chartTitle="Value by asset class"
-          onCancel={() => setCustomRangeTarget(null)}
-          onApply={(range) => {
-            onAssetCustomRangeChange(range);
-            onAssetRangeChange("Custom");
-            setCustomRangeTarget(null);
-          }}
-          testIDPrefix="asset-custom-range"
         />
       ) : null}
     </FadeInView>

@@ -33,9 +33,8 @@ export function ChartRangeSelector({
   selectedRange: MonthlyChartRange;
   testIDPrefix: string;
 }) {
-  const chartName = testIDPrefix.startsWith("portfolio")
-    ? "Portfolio Growth"
-    : "Value by asset class";
+  // One range for both charts (#878).
+  const chartName = "Charts";
   return (
     <RangeSelector
       onSelect={(range) => range === "Custom" ? onOpenCustom() : onChange(range)}
@@ -53,12 +52,15 @@ export function ChartRangeSelector({
 }
 
 export function MonthPickerField({
+  chip = false,
   label,
   months,
   onChange,
   testID,
   value,
 }: {
+  /** A compact pill without the visible label, for a label line (#878). */
+  chip?: boolean;
   label: string;
   months: string[];
   onChange: (month: string) => void;
@@ -69,22 +71,24 @@ export function MonthPickerField({
   const [isOpen, setIsOpen] = useState(false);
 
   return (
-    <View style={styles.monthPickerContainer}>
-      <AppText color="secondary" variant="caption">
-        {label}
-      </AppText>
+    <View style={chip ? undefined : styles.monthPickerContainer}>
+      {chip ? null : (
+        <AppText color="secondary" variant="caption">
+          {label}
+        </AppText>
+      )}
       <Pressable
         accessibilityLabel={`Choose ${label.toLowerCase()}`}
         accessibilityRole="button"
         accessibilityState={{ expanded: isOpen }}
         onPress={() => setIsOpen(true)}
         style={({ pressed }) => [
-          styles.monthPickerField,
+          chip ? styles.monthPickerChip : styles.monthPickerField,
           getPressedStateStyle({ pressed }),
         ]}
         testID={testID}
       >
-        <AppText style={{ flex: 1 }} variant="caption" weight="bold">
+        <AppText style={chip ? undefined : { flex: 1 }} variant="caption" weight="bold">
           {value ? formatMonth(value) : "Choose month"}
         </AppText>
         <RowChevron direction="down" size={16} />

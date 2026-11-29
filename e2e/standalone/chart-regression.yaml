@@ -56,21 +56,11 @@ appId: ${APP_ID}
     id: portfolio-monthly-chart-range-1Y
 - tapOn:
     id: portfolio-monthly-chart-range-All
+# Every range covers the previous month, so it stays; the asset chart shows
+# the same month (#878).
 - assertVisible:
     id: portfolio-trend-selected-panel
-    text: "${LATEST_MONTH}.*"
-- scrollUntilVisible:
-    element:
-      id: asset-monthly-chart-range-All
-    direction: DOWN
-- tapOn:
-    id: asset-monthly-chart-range-All
-- scrollUntilVisible:
-    element:
-      id: asset-trend-previous-month
-    direction: DOWN
-- tapOn:
-    id: asset-trend-previous-month
+    text: "${PREVIOUS_MONTH}.*"
 - scrollUntilVisible:
     element:
       id: asset-trend-selected-panel

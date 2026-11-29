@@ -17,6 +17,7 @@ import {
   ScreenContainer,
   ScreenHeader,
   SectionHeader,
+  ValuePair,
   assetClassLabel,
 } from "@/src/components/common";
 import { getMonthlySnapshotPriceConfidence } from "@/src/domain/calculations";
@@ -41,8 +42,10 @@ import { useStyles } from "./progressStyles";
 import { ProgressTrendCards } from "./ProgressTrendCards";
 import {
   formatOptionalSignedCompactINR,
+  getMonthAfterRangeChange,
   getMonthLabel,
   getSingleEpfAccountId,
+  needsWiderRange,
 } from "./progressViewModel";
 import { SnapshotStatusCard } from "./SnapshotStatusCard";
 import { useProgress } from "./useProgress";
@@ -102,6 +105,26 @@ export function ProgressScreen({
   }
   const showDetails = !isMinimalMode || detailsExpanded;
   const selectedSummary = progress.monthlySummaries.find(item => item.snapshot.month === summaryMonth) ?? progress.latestSummary;
+  const selectedMonth = selectedSummary?.snapshot.month ?? "";
+  const chartMonths = progress.portfolioChartData.months;
+
+  // One month drives the answer and both charts (#878). A range that no
+  // longer covers the month moves it to the range's latest month.
+  const rangeKey = `${progress.chartRange}:${progress.chartCustomRange.startMonth}:${progress.chartCustomRange.endMonth}`;
+  const [seenRangeKey, setSeenRangeKey] = useState(rangeKey);
+  if (seenRangeKey !== rangeKey) {
+    setSeenRangeKey(rangeKey);
+    const moved = getMonthAfterRangeChange(selectedMonth, chartMonths);
+    if (moved) setSummaryMonth(moved);
+  }
+
+  function selectMonth(month: string) {
+    setSummaryMonth(month);
+    // A stored month the charts do not show widens them to All.
+    if (needsWiderRange(month, chartMonths, progress.portfolioChartData.availableMonths)) {
+      progress.setChartRange("All");
+    }
+  }
 
   useEffect(() => {
     if (hasRunAutomationRef.current) return;
@@ -157,17 +180,17 @@ export function ProgressScreen({
         {selectedSummary ? (
           <>
             <View style={styles.monthlyAnswer} testID="progress-monthly-answer">
-              <View style={styles.summaryActions}>
-              <MonthPickerField label="Stored month-end value"
-                months={progress.monthlySummaries.map(item => item.snapshot.month)}
-                value={selectedSummary.snapshot.month} onChange={setSummaryMonth} testID="progress-summary-month" />
-              <MonthlyHistoryPanel
-                drift={progress.snapshotDrift}
-                maskWealthValues={progress.preferences.maskWealthValues}
-                minimal={isMinimalMode}
-                recalculation={progress.monthRecalculation}
-                summaries={progress.monthlySummaries}
-              />
+              {/* The answer first: which month, its value, then what moved it (#878). */}
+              <View style={styles.answerLabelRow}>
+                <AppText color="secondary" variant="caption">Month-end value</AppText>
+                <MonthPickerField
+                  chip
+                  label="Month-end value"
+                  months={progress.monthlySummaries.map(item => item.snapshot.month)}
+                  onChange={selectMonth}
+                  testID="progress-summary-month"
+                  value={selectedSummary.snapshot.month}
+                />
               </View>
               <MaskedValue
                 exactValue={formatINR(selectedSummary.snapshot.portfolioValue)}
@@ -187,56 +210,66 @@ export function ProgressScreen({
                   title="Comparisons & breakdowns"
                 />
               ) : null}
-              {showDetails ? <View style={styles.answerMetrics}>
-                <View style={styles.answerMetric}>
-                  <AppText color="secondary" variant="caption">Market change</AppText>
-                  <MaskedValue
-                    exactValue={
-                      selectedSummary.performance.marketMovement === null
-                        ? undefined
-                        : formatINR(selectedSummary.performance.marketMovement)
-                    }
-                    masked={progress.preferences.maskWealthValues && selectedSummary.performance.marketMovement !== null}
-                    value={formatOptionalSignedCompactINR(selectedSummary.performance.marketMovement)}
-                    weight="bold"
-                  />
-                </View>
-                <View style={styles.answerMetric}>
-                  <AppText color="secondary" variant="caption">Monthly investment</AppText>
-                  <MaskedValue
-                    exactValue={formatINR(selectedSummary.snapshot.monthlyInvestment)}
-                    masked={progress.preferences.maskWealthValues}
-                    value={formatCompactINR(selectedSummary.snapshot.monthlyInvestment)}
-                    weight="bold"
-                  />
-                </View>
-              </View> : null}
+              {showDetails ? (
+                <ValuePair
+                  end={{
+                    label: "Monthly investment",
+                    children: (
+                      <MaskedValue
+                        exactValue={formatINR(selectedSummary.snapshot.monthlyInvestment)}
+                        masked={progress.preferences.maskWealthValues}
+                        value={formatCompactINR(selectedSummary.snapshot.monthlyInvestment)}
+                        weight="bold"
+                      />
+                    ),
+                  }}
+                  start={{
+                    label: "Market change",
+                    children: (
+                      <MaskedValue
+                        exactValue={
+                          selectedSummary.performance.marketMovement === null
+                            ? undefined
+                            : formatINR(selectedSummary.performance.marketMovement)
+                        }
+                        masked={progress.preferences.maskWealthValues && selectedSummary.performance.marketMovement !== null}
+                        value={formatOptionalSignedCompactINR(selectedSummary.performance.marketMovement)}
+                        weight="bold"
+                      />
+                    ),
+                  }}
+                  testID="progress-answer-metrics"
+                />
+              ) : null}
             {hasInvalidSnapshot ? null : <SnapshotStatusCard
               onOpenHoldings={() => onOpenHoldings?.()}
               onReview={reviewSnapshot}
               onRetry={retrySnapshotAutomation}
               status={progress.snapshotAutomationStatus}
             />}
+              <MonthlyHistoryPanel
+                drift={progress.snapshotDrift}
+                maskWealthValues={progress.preferences.maskWealthValues}
+                minimal={isMinimalMode}
+                recalculation={progress.monthRecalculation}
+                summaries={progress.monthlySummaries}
+              />
             </View>
 
             {hasInvalidSnapshot ? null : <ProgressTrendCards
               ppfExcludedHistory={progress.ppfExcludedHistory}
-              assetChartCustomRange={progress.assetChartCustomRange}
               assetChartData={progress.assetChartData}
-              assetChartRange={progress.assetChartRange}
+              chartCustomRange={progress.chartCustomRange}
+              chartRange={progress.chartRange}
               isReducedMotionEnabled={isReducedMotionEnabled}
               isHistoryBuilding={isHistoryBuilding}
               maskWealthValues={progress.preferences.maskWealthValues}
-              onAssetCustomRangeChange={progress.setAssetChartCustomRange}
-              onAssetRangeChange={progress.setAssetChartRange}
-              onPortfolioCustomRangeChange={
-                progress.setPortfolioChartCustomRange
-              }
-              onPortfolioRangeChange={progress.setPortfolioChartRange}
-              portfolioChartCustomRange={progress.portfolioChartCustomRange}
+              onCustomRangeChange={progress.setChartCustomRange}
+              onRangeChange={progress.setChartRange}
+              onSelectMonth={selectMonth}
               portfolioChartData={progress.portfolioChartData}
-              portfolioChartRange={progress.portfolioChartRange}
               minimal={isMinimalMode}
+              selectedMonth={selectedMonth}
               showDetails={showDetails}
             />}
 
@@ -312,22 +345,18 @@ export function ProgressScreen({
 
             {hasInvalidSnapshot ? null : <ProgressTrendCards
               ppfExcludedHistory={progress.ppfExcludedHistory}
-              assetChartCustomRange={progress.assetChartCustomRange}
               assetChartData={progress.assetChartData}
-              assetChartRange={progress.assetChartRange}
+              chartCustomRange={progress.chartCustomRange}
+              chartRange={progress.chartRange}
               isReducedMotionEnabled={isReducedMotionEnabled}
               isHistoryBuilding={isHistoryBuilding}
               maskWealthValues={progress.preferences.maskWealthValues}
-              onAssetCustomRangeChange={progress.setAssetChartCustomRange}
-              onAssetRangeChange={progress.setAssetChartRange}
-              onPortfolioCustomRangeChange={
-                progress.setPortfolioChartCustomRange
-              }
-              onPortfolioRangeChange={progress.setPortfolioChartRange}
-              portfolioChartCustomRange={progress.portfolioChartCustomRange}
+              onCustomRangeChange={progress.setChartCustomRange}
+              onRangeChange={progress.setChartRange}
+              onSelectMonth={selectMonth}
               portfolioChartData={progress.portfolioChartData}
-              portfolioChartRange={progress.portfolioChartRange}
               minimal={isMinimalMode}
+              selectedMonth={selectedMonth}
               showDetails={showDetails}
             />}
 

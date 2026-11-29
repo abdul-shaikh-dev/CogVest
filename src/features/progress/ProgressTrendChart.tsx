@@ -1,10 +1,11 @@
-import { useCallback, useMemo, useRef, useState } from "react";
+import { useCallback, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { Pressable, View, useWindowDimensions } from "react-native";
 
 import {
   AppText,
   IconButton,
   MaskedValue,
+  ValuePair,
   getPressedStateStyle,
 } from "@/src/components/common";
 import type {
@@ -66,13 +67,15 @@ function TrendLegend({
             ]}
             testID={`${testIDPrefix}-${item.label}`}
           >
-            <View
-              style={[
-                styles.legendLine,
-                item.label === "Invested" ? styles.legendLineDashed : null,
-                { borderColor: getSeriesColor(colors, item.label) },
-              ]}
-            />
+            {/* Drawn like its series: solid, or dashed 6/4 as the plot draws it (#878). */}
+            {item.label === "Invested" ? (
+              <View style={styles.legendDashes} testID={`${testIDPrefix}-${item.label}-dashes`}>
+                <View style={[styles.legendDash, { backgroundColor: getSeriesColor(colors, item.label) }]} />
+                <View style={[styles.legendDash, { backgroundColor: getSeriesColor(colors, item.label) }]} />
+              </View>
+            ) : (
+              <View style={[styles.legendLine, { backgroundColor: getSeriesColor(colors, item.label) }]} />
+            )}
             <AppText color="secondary" variant="caption" weight="medium">
               {item.label === "Portfolio" ? portfolioLabel : item.label}
             </AppText>
@@ -112,7 +115,7 @@ function SelectedMonthPanel({
 }) {
   const styles = useStyles();
   const isPortfolioChart = testIDPrefix === "portfolio-trend";
-  const { fontScale, width } = useWindowDimensions();
+  const { fontScale } = useWindowDimensions();
 
   if (partialHistory || summaryOnly) {
     return (
@@ -136,29 +139,32 @@ function SelectedMonthPanel({
   }
 
   if (isPortfolioChart) {
-    const portfolioValue = getSeriesValue(series, "Portfolio", selectedIndex);
+    // The comparison leaves Cash out, so the panel shows the investments it
+    // compares, not the portfolio value: the figures add up (#878).
     const investedValue = getSeriesValue(series, "Invested", selectedIndex);
+    const investmentValue = investedComparison?.investmentValue ?? null;
     const difference = investedComparison?.difference ?? null;
     const differencePercentage = investedComparison?.percentage ?? null;
     const unavailableReason = investedValue === 0
       ? "Percentage unavailable: invested value is zero"
       : "Comparison unavailable";
     const direction = (difference ?? 0) >= 0 ? "ahead of invested" : "behind invested";
+    const signedStyle = difference === null ? styles.neutralText : difference >= 0 ? styles.gainText : styles.lossText;
 
     return (
       <View
         accessibilityLabel={
           maskWealthValues
-            ? `${monthLabel}. ${portfolioLabel} amounts hidden. ${
+            ? `${monthLabel}. Amounts hidden. ${
                 differencePercentage === null
                   ? unavailableReason
-                  : `${formatPercentage(differencePercentage)} versus invested`
+                  : `${formatPercentage(differencePercentage)} versus invested, excluding Cash`
               }.`
-            : `${monthLabel}. ${portfolioLabel} ${formatCompactINR(
-                portfolioValue,
-              )}. Invested ${formatCompactINR(
+            : `${monthLabel}. Investments excluding Cash ${
+                investmentValue === null ? "unavailable" : formatCompactINR(investmentValue)
+              }. Invested ${formatCompactINR(
                 investedValue,
-              )}. ${difference === null ? "Comparison unavailable" : `${formatSignedCompactINR(difference)} ${direction}, excluding cash`}. ${
+              )}. ${difference === null ? "Comparison unavailable" : `${formatSignedCompactINR(difference)} ${direction}`}. ${
                 differencePercentage === null
                   ? unavailableReason
                   : `${formatPercentage(differencePercentage)} versus invested`
@@ -169,55 +175,47 @@ function SelectedMonthPanel({
         style={styles.selectedPanel}
         testID={`${testIDPrefix}-selected-panel`}
       >
-        <View testID="portfolio-comparison-layout" style={[
-          styles.portfolioSelectionContent,
-          fontScale > 1.15 || width < 440 ? { flexDirection: "column", alignItems: "stretch" } : null,
-        ]}>
-            <View style={styles.gapOutcome}>
-              <AppText color="secondary" variant="caption">Vs invested · excludes cash</AppText>
-              <View style={styles.comparisonMetricPair}>
-              <View style={styles.comparisonMetric} testID="progress-difference-amount">
-                <AppText color="secondary" variant="caption">Difference</AppText>
-                <MaskedValue
-                  exactValue={difference === null ? undefined : formatINR(difference)}
-                  masked={maskWealthValues && difference !== null}
-                  value={difference === null ? "—" : formatSignedCompactINR(difference)}
-                  style={difference === null ? styles.neutralText : difference >= 0 ? styles.gainText : styles.lossText}
-                  weight={minimal ? "medium" : "bold"}
-                />
-              </View>
-              <View style={styles.comparisonMetric} testID="progress-difference-percent">
-              <AppText color="secondary" variant="caption">Difference %</AppText>
-              <AppText
-                style={
-                  difference === null ? styles.neutralText : difference >= 0
-                    ? styles.gainText
-                    : styles.lossText
-                }
+        <AppText color="secondary" variant="caption">Vs invested · excludes Cash</AppText>
+        <ValuePair
+          end={{
+            label: "Vs invested",
+            children: (
+              <>
+                <View testID="progress-difference-amount">
+                  <MaskedValue
+                    exactValue={difference === null ? undefined : formatINR(difference)}
+                    masked={maskWealthValues && difference !== null}
+                    style={signedStyle}
+                    value={difference === null ? "—" : formatSignedCompactINR(difference)}
+                    weight={minimal ? "medium" : "bold"}
+                  />
+                </View>
+                <View testID="progress-difference-percent">
+                  <AppText style={signedStyle} variant="caption" weight={minimal ? "medium" : "bold"}>
+                    {differencePercentage === null ? "Unavailable" : formatPercentage(differencePercentage)}
+                  </AppText>
+                </View>
+              </>
+            ),
+          }}
+          start={{
+            label: "Investments",
+            testID: "progress-investments-value",
+            children: (
+              <MaskedValue
+                exactValue={investmentValue === null ? undefined : formatINR(investmentValue)}
+                masked={maskWealthValues && investmentValue !== null}
+                value={investmentValue === null ? "—" : formatCompactINR(investmentValue)}
                 weight={minimal ? "medium" : "bold"}
-              >
-                {differencePercentage === null
-                  ? "Unavailable"
-                  : formatPercentage(differencePercentage)}
-              </AppText>
-              </View>
-              </View>
-            </View>
-            <View style={styles.gapValues}>
-              <View style={styles.gapValueRow}>
-                <AppText color="secondary" variant="caption">
-                  {portfolioLabel}
-                </AppText>
-                <MaskedValue style={styles.gapAmount} exactValue={formatINR(portfolioValue)} masked={maskWealthValues} value={formatCompactINR(portfolioValue)} variant="caption" weight="bold" />
-              </View>
-              <View style={styles.gapValueRow}>
-                <AppText color="secondary" variant="caption">
-                  Invested
-                </AppText>
-                <MaskedValue style={styles.gapAmount} exactValue={formatINR(investedValue)} masked={maskWealthValues} value={formatCompactINR(investedValue)} variant="caption" weight="bold" />
-              </View>
-            </View>
-          </View>
+              />
+            ),
+          }}
+          testID="portfolio-comparison-layout"
+        />
+        <View style={styles.gapValueRow} testID="progress-invested-value">
+          <AppText color="secondary" variant="caption">Invested</AppText>
+          <MaskedValue style={styles.gapAmount} exactValue={formatINR(investedValue)} masked={maskWealthValues} value={formatCompactINR(investedValue)} variant="caption" weight="bold" />
+        </View>
       </View>
     );
   }
@@ -307,6 +305,9 @@ export function TrendChart({
   estimatedIndices,
   gapAfterIndices,
   investedComparisons,
+  months,
+  onSelectMonth,
+  selectedMonth,
   summaryOnly = false,
 }: {
   isReducedMotionEnabled: boolean;
@@ -320,6 +321,11 @@ export function TrendChart({
   estimatedIndices: number[];
   gapAfterIndices: number[];
   investedComparisons?: MonthlyProgressChartData["investedComparisons"];
+  /** The charted months (YYYY-MM), index for index with monthLabels. */
+  months: string[];
+  /** The month the whole Progress screen shows (#878). */
+  selectedMonth: string;
+  onSelectMonth: (month: string) => void;
   summaryOnly?: boolean;
 }) {
   const { colors } = useTheme();
@@ -344,20 +350,23 @@ export function TrendChart({
   const yAxisWidth = Math.ceil(52 * Math.max(1, fontScale));
   const plotWidth = surfaceWidth > 0 ? surfaceWidth - yAxisWidth : chartWidth;
   const pointCount = series[0]?.values.length ?? 0;
-  const [selectedIndex, setSelectedIndex] = useState(
-    Math.max(pointCount - 1, 0),
-  );
-  const committedIndex = Math.min(
-    selectedIndex,
-    Math.max(pointCount - 1, 0),
-  );
-  // A press-and-hold shows its month live; lifting the finger commits it. The
-  // plot only redraws on commit, so the gesture is never reset mid-drag.
+  // The screen's month, or the latest charted month when it is not charted.
+  const monthIndex = months.indexOf(selectedMonth);
+  const committedIndex = monthIndex >= 0 ? monthIndex : Math.max(pointCount - 1, 0);
+  const selectRef = useRef({ months, onSelectMonth });
+  useLayoutEffect(() => {
+    selectRef.current = { months, onSelectMonth };
+  }, [months, onSelectMonth]);
+  // A press-and-hold shows its month live; lifting the finger commits it to
+  // the whole screen. The plot only redraws on commit, so the gesture is never
+  // reset mid-drag; the callback stays stable for the same reason.
   const [inspecting, setInspecting] = useState<number | null>(null);
   const inspectingRef = useRef<number | null>(null);
   const onInspect = useCallback((index: number | null) => {
     if (index === null) {
-      if (inspectingRef.current !== null) setSelectedIndex(inspectingRef.current);
+      const committed = inspectingRef.current;
+      const month = committed === null ? undefined : selectRef.current.months[committed];
+      if (month) selectRef.current.onSelectMonth(month);
       inspectingRef.current = null;
     } else {
       inspectingRef.current = index;
@@ -401,7 +410,7 @@ export function TrendChart({
           accessibilityLabel={`${chartName}: previous stored month`}
           disabled={safeSelectedIndex === 0}
           icon="chevron-back"
-          onPress={() => setSelectedIndex(safeSelectedIndex - 1)}
+          onPress={() => onSelectMonth(months[safeSelectedIndex - 1])}
           plain
           testID={`${testIDPrefix}-previous-month`}
         />
@@ -417,7 +426,7 @@ export function TrendChart({
           accessibilityLabel={`${chartName}: next stored month`}
           disabled={safeSelectedIndex >= pointCount - 1}
           icon="chevron-forward"
-          onPress={() => setSelectedIndex(safeSelectedIndex + 1)}
+          onPress={() => onSelectMonth(months[safeSelectedIndex + 1])}
           plain
           testID={`${testIDPrefix}-next-month`}
         />
