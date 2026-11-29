@@ -7,8 +7,8 @@ Add advanced market, tax, backup, and polish features after V1/V2 validate the p
 ## Current Execution Direction
 
 Historical: V3 tracker #138 closed on 19 November 2026. The order below is kept
-as a record. Current priorities are in `AGENTS.md` and the stabilization
-tracker #846.
+as a record. Current priorities are in `AGENTS.md` and the parity
+tracker #907.
 
 V2 tracker #137 closed after standalone verification. On 10 September 2026 the
 owner prioritized full-portfolio backup/restore #24 ahead of the other V3 work.

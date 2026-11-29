@@ -6,11 +6,14 @@ CogVest is an Android-first, local-first React Native portfolio tracker. V1 must
 replace the user's Excel investment tracker with trustworthy holdings, cash,
 quote, and monthly-progress workflows before V2/V3 behavior features expand.
 
-Current priority: stabilization (tracker #846). V1–V3 are complete (#138
-closed 2026-11-19) and CogVest has replaced the Excel tracker as the user's only
-record. Verify what exists before adding features: full Maestro tier runs,
-real-shaped synthetic fixtures, installing the real release artifact, and
-current docs. New features wait for an explicit request. Financial correctness,
+Current priority: the parity tracker #907. V1–V3 are complete (#138 closed
+2026-11-19), CogVest has replaced the Excel tracker as the user's only record,
+and stabilization (#846) and the design pass (#862) closed on 2026-11-29. #907
+lists the work, in priority order, to bring CogVest on par with the best
+portfolio apps. Each item starts only when the user picks it; new features
+still wait for an explicit request. Keep running the full Maestro tier weekly
+and before release gates, and install the real release artifact before
+publishing. Financial correctness,
 data integrity, quote provenance, recoverability, and Android release safety take
 priority over visual polish or new features.
 

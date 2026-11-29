@@ -25,9 +25,10 @@ follow `docs/design/financial-label-format-contract.md`.
 
 V1, V2 (#137, verified in `docs/testing/v2-closeout-evidence.md`) and V3
 (#138, closed 19 November 2026; re-check in
-`docs/testing/2026-11-20-v3-closeout-rerun.md`) are complete. The current phase
-is stabilization (#846): verification, real-shaped fixtures and release safety
-ahead of new features.
+`docs/testing/2026-11-20-v3-closeout-rerun.md`) are complete. Stabilization
+(#846) and the design pass (#862) closed on 29 November 2026. The current list
+of work is the parity tracker #907; each item starts only when the user picks
+it.
 
 Shipped after the V3 core, through preview 1.0.43:
 
