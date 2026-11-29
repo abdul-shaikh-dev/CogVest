@@ -23,10 +23,10 @@ import type { Asset, Distribution, DistributionCoverage, OpeningPosition, Trade 
 import type { XirrSummary } from "@/src/domain/xirrSummary";
 
 import { AssetHistoryPanel } from "./AssetHistoryPanel";
-import { HoldingXirrPanel } from "./HoldingXirrPanel";
+import { HoldingXirrPanel, HoldingXirrRate } from "./HoldingXirrPanel";
 import { getFirstRecordedPurchase, type HoldingReviewItem } from "./holdingsReview";
 import { useStyles } from "./holdingsStyles";
-import { formatClassification, formatQuantity, formatSignedCompactINR } from "./holdingsViewModel";
+import { formatClassification, formatQuantity, formatSignedINR } from "./holdingsViewModel";
 
 export type HoldingDetailsProps = {
   allocationAvailable: boolean;
@@ -222,6 +222,8 @@ export function HoldingDetails({
   const assetTrades = trades.filter((trade) => trade.assetId === holding.asset.id);
   const firstPurchase = getFirstRecordedPurchase(assetOpeningPositions, assetTrades);
   const quoteContext = getHoldingQuoteContext(holding, undefined, now);
+  const showXirr = Boolean(xirr) && (!minimal || recordsVisible) &&
+    holding.asset.assetClass !== "cash" && holding.asset.instrumentType !== "ppf";
   const currentValueText = holding.currentValue === null
     ? "Valuation pending"
     : formatINR(holding.currentValue);
@@ -230,6 +232,7 @@ export function HoldingDetails({
       style={styles.expandedSection}
       testID={`holding-expanded-${holding.asset.id}`}
     >
+      {/* Answer (#877): identity, value and signed P&L, then invested and XIRR. */}
       <View style={styles.detailIdentity}>
         <CategoryIcon assetClass={holding.asset.assetClass} size={28} />
         <View style={styles.flex}>
@@ -243,61 +246,74 @@ export function HoldingDetails({
         </View>
       </View>
       <View style={styles.detailValuation} testID="holding-detail-valuation">
-        <AppText color="secondary" variant="caption">
-          Current value
-        </AppText>
+        <View style={styles.detailValueHeader}>
+          <AppText color="secondary" variant="caption">
+            Current value
+          </AppText>
+          <StatusBadge label={quoteContext.label} testID={`holding-quote-context-${holding.asset.id}`} />
+        </View>
         <MaskedValue
           masked={masked && !isPending}
           value={currentValueText}
           variant={holding.currentValue !== null && currentValueText.length > 14 ? "title" : "hero"}
           weight="bold"
         />
-        <StatusBadge label={quoteContext.label} testID={`holding-quote-context-${holding.asset.id}`} />
         <View style={styles.performanceLine}>
-          <View style={styles.holdingMetric} testID="holding-detail-pnl">
-          <AppText color="secondary" variant="caption">Holding P&amp;L</AppText>
-          <MaskedValue
-            masked={masked && holding.unrealisedPnL !== null}
-            value={
-              holding.unrealisedPnL === null
-                ? "Return unavailable"
-                : formatSignedCompactINR(holding.unrealisedPnL)
-            }
-            style={
-              isPending
-                ? undefined
-                : positive
-                  ? styles.positiveText
-                  : styles.negativeText
-            }
-          />
+          <View testID="holding-detail-pnl">
+            <MaskedValue
+              masked={masked && holding.unrealisedPnL !== null}
+              value={
+                holding.unrealisedPnL === null
+                  ? "Return unavailable"
+                  : formatSignedINR(holding.unrealisedPnL)
+              }
+              style={[
+                styles.holdingNumber,
+                isPending ? undefined : positive ? styles.positiveText : styles.negativeText,
+              ]}
+              variant="section"
+              weight="bold"
+            />
           </View>
-          <View style={styles.holdingMetric} testID="holding-detail-pnl-percent">
-          <AppText color="secondary" variant="caption">Holding P&amp;L %</AppText>
           {holding.unrealisedPnLPct !== null ? (
-            <AppText
-              style={positive ? styles.positiveText : styles.negativeText}
-            >
-              {formatPercentage(holding.unrealisedPnLPct)}
-            </AppText>
-          ) : <AppText color="secondary">Unavailable</AppText>}
-          </View>
+            <>
+              <AppText color="secondary" variant="section">·</AppText>
+              <View testID="holding-detail-pnl-percent">
+                <AppText
+                  style={[styles.holdingNumber, positive ? styles.positiveText : styles.negativeText]}
+                  variant="section"
+                  weight="bold"
+                >
+                  {formatPercentage(holding.unrealisedPnLPct)}
+                </AppText>
+              </View>
+            </>
+          ) : null}
         </View>
         <AppText color="secondary" variant="caption">Unrealised on remaining units</AppText>
-        <View style={styles.detailInvested}>
-          <AppText color="secondary" variant="caption">
-            Invested in remaining units
-          </AppText>
-          <MaskedValue
-            masked={masked}
-            value={formatINR(holding.totalInvested)}
-            weight="bold"
-          />
+        <View style={styles.detailSummaryStrip}>
+          <View style={styles.detailSummaryCell}>
+            <AppText color="secondary" variant="caption">
+              Invested in remaining units
+            </AppText>
+            <MaskedValue
+              masked={masked}
+              style={styles.holdingNumber}
+              value={formatINR(holding.totalInvested)}
+              weight="bold"
+            />
+          </View>
+          {showXirr && xirr ? (
+            <View style={styles.detailSummaryCell}>
+              <AppText color="secondary" variant="caption">Annualised (XIRR)</AppText>
+              <HoldingXirrRate summary={xirr} />
+            </View>
+          ) : null}
         </View>
       </View>
-      {xirr && (!minimal || recordsVisible) && holding.asset.assetClass !== "cash" && holding.asset.instrumentType !== "ppf" ? (
-        <HoldingXirrPanel assetId={holding.asset.id} masked={masked} summary={xirr} />
-      ) : null}
+
+      {/* Evidence: history, position, then how the XIRR was worked out. */}
+      <AssetHistoryPanel asset={holding.asset} assets={assets} openingPositions={openingPositions} trades={trades} masked={masked} minimal={minimal} />
       <View style={styles.detailPosition} testID="holding-detail-position">
         <SectionHeader title="Your position" />
         <View style={styles.detailGrid}>
@@ -329,15 +345,20 @@ export function HoldingDetails({
           />
         </View>
       </View>
+      {showXirr && xirr ? (
+        <HoldingXirrPanel assetId={holding.asset.id} masked={masked} summary={xirr} />
+      ) : null}
+
+      {/* Actions, in one group; records open in place below it. */}
       <View style={styles.detailActions} testID="holding-primary-actions">
-        {(onReviewOpeningPosition && assetOpeningPositions.length > 0) ||
-        (onReviewTrades && assetTrades.length > 0) ? (
+        <SectionHeader title="Actions" />
+        {isPending && onReviewOpeningPosition && assetOpeningPositions[0] ? (
           <GroupedListRow
-            title={recordsVisible ? "Hide records" : "View records"}
-            meta="Opening positions and corrections"
-            expanded={recordsVisible}
-            testID="holding-view-records"
-            onPress={onToggleRecords}
+            title="Enter manual price"
+            meta="Value this holding until a quote is available"
+            showChevron
+            testID={`holding-enter-manual-price-${holding.asset.id}`}
+            onPress={() => onReviewOpeningPosition(assetOpeningPositions[0].id)}
           />
         ) : null}
         {onRecordPurchase ? <GroupedListRow title="Record purchase" meta="Add units funded from Cash" showChevron
@@ -362,6 +383,16 @@ export function HoldingDetails({
             showChevron
             testID={`holding-sell-redeem-${holding.asset.id}`}
             onPress={() => onSellRedeem(holding.asset.id)}
+          />
+        ) : null}
+        {(onReviewOpeningPosition && assetOpeningPositions.length > 0) ||
+        (onReviewTrades && assetTrades.length > 0) ? (
+          <GroupedListRow
+            title={recordsVisible ? "Hide records" : "View records"}
+            meta="Opening positions and corrections"
+            expanded={recordsVisible}
+            testID="holding-view-records"
+            onPress={onToggleRecords}
           />
         ) : null}
       </View>
@@ -403,24 +434,10 @@ export function HoldingDetails({
         />
       ) : null}
 
-      <AssetHistoryPanel asset={holding.asset} assets={assets} openingPositions={openingPositions} trades={trades} masked={masked} minimal={minimal} />
-
       <AppText color="secondary" variant="caption">
-        {formatClassification(item)}
+        {formatClassification(item)}. Market holdings share excludes cash and PPF.
+        Purchase date is based on recorded history.
       </AppText>
-      <AppText color="secondary" variant="caption">
-        Market holdings share excludes cash and PPF. Purchase date is based on recorded
-        history.
-      </AppText>
-      {isPending && onReviewOpeningPosition && assetOpeningPositions[0] ? (
-        <AppButton
-          title="Enter manual price"
-          variant="secondary"
-          testID={`holding-enter-manual-price-${holding.asset.id}`}
-          onPress={() => onReviewOpeningPosition(assetOpeningPositions[0].id)}
-        />
-      ) : null}
-
     </View>
   );
 }

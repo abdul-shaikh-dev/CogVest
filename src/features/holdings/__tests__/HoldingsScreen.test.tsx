@@ -712,11 +712,11 @@ describe("HoldingsScreen", () => {
       getAllByLabelText(MASKED_VALUE_ACCESSIBILITY_LABEL).length,
     ).toBeGreaterThan(0);
     await fireEvent.press(getByTestId(`holding-row-${asset.id}`));
-    expect(
-      within(getByTestId(`holding-expanded-${asset.id}`)).getAllByText(
-        "Unavailable",
-      ),
-    ).toHaveLength(4);
+    // Current price, holdings share and XIRR; the hero says "Return unavailable" once (#877).
+    const expanded = within(getByTestId(`holding-expanded-${asset.id}`));
+    expect(expanded.getAllByText("Unavailable")).toHaveLength(3);
+    expect(expanded.getByText("Return unavailable")).toBeTruthy();
+    expect(expanded.queryByTestId("holding-detail-pnl-percent")).toBeNull();
     expect(getByTestId("holding-xirr-unavailable")).toBeTruthy();
   });
 
@@ -1085,9 +1085,20 @@ describe("HoldingsScreen", () => {
     const positionIndex = detailChildren.findIndex(
       (child) => child.props.testID === "holding-detail-position",
     );
+    const valuationIndex = detailChildren.findIndex(
+      (child) => child.props.testID === "holding-detail-valuation",
+    );
+    const historyIndex = detailChildren.findIndex(
+      (child) => child.props.testID === "asset-history-panel",
+    );
     expect(actionsIndex).toBeGreaterThan(-1);
     expect(positionIndex).toBeGreaterThan(-1);
+    // Answer, then evidence (history before position), then actions (#877).
+    expect(valuationIndex).toBe(1);
+    expect(historyIndex).toBeGreaterThan(valuationIndex);
+    expect(historyIndex).toBeLessThan(positionIndex);
     expect(positionIndex).toBeLessThan(actionsIndex);
+    expect(within(detailChildren[actionsIndex] as never).getByRole("header", { name: "Actions" })).toBeTruthy();
     await fireEvent.press(screen.getByTestId(`holding-sell-redeem-${asset.id}`));
 
     expect(onSellRedeem).toHaveBeenCalledWith(asset.id);

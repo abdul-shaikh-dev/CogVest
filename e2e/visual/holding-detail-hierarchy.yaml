@@ -57,6 +57,10 @@ appId: ${APP_ID}
           direction: UP
       - tapOn:
           id: holding-view-records
+      # History now sits above the position and actions (#877).
+      - scrollUntilVisible:
+          element: "History"
+          direction: UP
 - scrollUntilVisible:
     element: "History"
     direction: DOWN

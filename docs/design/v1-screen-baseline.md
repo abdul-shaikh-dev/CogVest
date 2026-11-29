@@ -146,16 +146,18 @@ its existing disclosures; this pattern applies when metrics are shown.
 
 A row opens a separate full-height detail panel, not an inline expansion.
 Explicit Back and Android Back return to the same list/search/filter/scroll
-state. The panel leads with current value and its compact Fresh, Stale, Manual,
-or Unavailable quote provenance, followed by return, invested value, quantity,
-exact per-unit prices, allocation, classification, and first recorded purchase
-(Unknown when history is incomplete). Quote source and as-of context stays beside
-the value it qualifies rather than below price history. Recorded
-purchase history is not a claim about the acquisition date of remaining lots.
-View records and Sell / redeem follow the value summary, before position metadata
-and price history, so account work does not require traversing secondary evidence.
-View records still discloses existing correction/history actions and Sell / redeem
-remains separate. Opening those child routes hides the panel without discarding
+state. The panel follows answer, evidence, actions (#877). The answer is current
+value with its compact Fresh, Stale, Manual, or Unavailable quote provenance, the
+signed P&L amount and percentage on one line at least as strong as in the list,
+and a strip with invested value and the XIRR rate. Evidence follows: price
+history, then the position (quantity, exact per-unit prices, allocation and first
+recorded purchase, Unknown when history is incomplete), then how the XIRR was
+worked out. One Actions group comes last: Enter manual price when valuation is
+pending, Record purchase, Dividends and payouts, Sell / redeem, and View records,
+which opens the records in place below it. Classification and the share and
+purchase-date caveats close the panel in one line. Quote source and as-of context
+stays beside the value it qualifies rather than below price history. Recorded
+purchase history is not a claim about the acquisition date of remaining lots. Opening those child routes hides the panel without discarding
 its state. Back or Cancel returns to the same holding and detail scroll position;
 the next Back returns to the preserved list/search/filter/scroll state. A
 successful correction returns to the same context with recalculated values. If

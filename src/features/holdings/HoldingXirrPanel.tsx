@@ -10,7 +10,26 @@ import { useStyles } from "./holdingsStyles";
 const flowLabel = { trade: "Transaction", distribution: "Payout", account: "Account flow", cash: "Cash",
   opening: "Opening value", terminal: "Current value" } as const;
 
-/** Annualised return for one holding, with the cash flows behind it (#535). */
+/** The XIRR figure for the holding details answer strip (#877). */
+export function HoldingXirrRate({ summary }: { summary: XirrSummary }) {
+  const styles = useStyles();
+  if (summary.status === "unavailable") {
+    return <AppText testID="holding-xirr-unavailable" weight="bold">Unavailable</AppText>;
+  }
+  const positive = summary.rate >= 0;
+  return (
+    <AppText
+      accessibilityLabel={`${formatPercentage(summary.rate * 100)} a year`}
+      style={[styles.holdingNumber, summary.rate === 0 ? undefined : positive ? styles.positiveText : styles.negativeText]}
+      testID="holding-xirr-rate"
+      weight="bold"
+    >
+      {formatPercentage(summary.rate * 100)} a year
+    </AppText>
+  );
+}
+
+/** How a holding's annualised return was worked out, with the cash flows behind it (#535). */
 export function HoldingXirrPanel({ assetId, masked, summary }: { assetId: string; masked: boolean; summary: XirrSummary }) {
   const styles = useStyles();
   const [expanded, setExpanded] = useState(false);
@@ -18,25 +37,15 @@ export function HoldingXirrPanel({ assetId, masked, summary }: { assetId: string
     return (
       <View style={styles.openingRecords} testID={`holding-xirr-${assetId}`}>
         <SectionHeader title="Annualised return (XIRR)" />
-        <AppText testID="holding-xirr-unavailable" weight="bold">Unavailable</AppText>
         {summary.messages.map((message) => (
           <AppText color="secondary" key={message} variant="caption">{message}</AppText>
         ))}
       </View>
     );
   }
-  const positive = summary.rate >= 0;
   return (
     <View style={styles.openingRecords} testID={`holding-xirr-${assetId}`}>
       <SectionHeader title="Annualised return (XIRR)" />
-      <AppText
-        accessibilityLabel={`${formatPercentage(summary.rate * 100)} a year`}
-        style={summary.rate === 0 ? undefined : positive ? styles.positiveText : styles.negativeText}
-        testID="holding-xirr-rate"
-        weight="bold"
-      >
-        {formatPercentage(summary.rate * 100)} a year
-      </AppText>
       <AppText color="secondary" testID="holding-xirr-period" variant="caption">
         {summary.shortPeriod
           ? `Annualised over ${summary.days} days, not the gain for the period. `
