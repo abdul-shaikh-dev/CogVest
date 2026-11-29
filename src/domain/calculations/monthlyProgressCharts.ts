@@ -65,6 +65,8 @@ export type MonthlyProgressChartData = {
   customRange: MonthlyChartCustomRange | null;
   hasEnoughHistory: boolean;
   largestAssetMove: AssetChartInsight | null;
+  /** The charted months (YYYY-MM), index for index with monthLabels. */
+  months: string[];
   monthLabels: string[];
   estimatedIndices: number[];
   gapAfterIndices: number[];
@@ -312,6 +314,7 @@ export function buildMonthlyProgressChartData(
       customRange: selectedRange === "Custom" ? customRange ?? null : null,
       hasEnoughHistory: false,
       largestAssetMove: getLargestAssetMove(assetInsights),
+      months: filtered.map((snapshot) => snapshot.month),
       monthLabels,
       estimatedIndices,
       gapAfterIndices,
@@ -344,6 +347,7 @@ export function buildMonthlyProgressChartData(
     customRange: selectedRange === "Custom" ? customRange ?? null : null,
     hasEnoughHistory: true,
     largestAssetMove: getLargestAssetMove(assetInsights),
+    months: filtered.map((snapshot) => snapshot.month),
     monthLabels,
     estimatedIndices,
     gapAfterIndices,

@@ -1,12 +1,13 @@
 import { useState } from "react";
 import { Pressable, View } from "react-native";
 
-import { AppButton, AppText, BottomSheet } from "@/src/components/common";
+import { AppButton, AppText, BottomSheet, RowChevron } from "@/src/components/common";
 import { getMonthlySnapshotPriceConfidence } from "@/src/domain/calculations";
 
 import { useStyles } from "./progressStyles";
 import {
   formatMonth,
+  isRoutineSnapshotStatus,
   snapshotStatusMessage,
   snapshotStatusTitles,
 } from "./progressViewModel";
@@ -82,7 +83,26 @@ export function SnapshotStatusCard({
 
   return (
     <>
-      <Pressable accessibilityRole="button" accessibilityLabel="Snapshot status details" accessibilityValue={{ text: statusTitle }} accessibilityLiveRegion="polite" onPress={() => setOpen(true)} style={styles.snapshotStatusCard} testID="month-end-snapshot-status-card">
+      {/* Routine status is a quiet chip; anything needing attention keeps the card (#878). */}
+      {isRoutineSnapshotStatus(status.kind) ? (
+        <Pressable
+          accessibilityLabel="Snapshot status details"
+          accessibilityLiveRegion="polite"
+          accessibilityRole="button"
+          accessibilityValue={{ text: statusTitle }}
+          onPress={() => setOpen(true)}
+          style={styles.snapshotStatusChip}
+          testID="month-end-snapshot-status-card"
+        >
+          <AppText color="secondary" variant="caption" weight="medium">{statusTitle}</AppText>
+          {status.progress ? (
+            <AppText color="secondary" variant="caption">
+              · {status.progress.checkedCount} of {status.progress.totalCount} months checked
+            </AppText>
+          ) : null}
+          <RowChevron direction="down" size={14} />
+        </Pressable>
+      ) : <Pressable accessibilityRole="button" accessibilityLabel="Snapshot status details" accessibilityValue={{ text: statusTitle }} accessibilityLiveRegion="polite" onPress={() => setOpen(true)} style={styles.snapshotStatusCard} testID="month-end-snapshot-status-card">
         <View style={styles.snapshotStatusHeader}>
           <View style={styles.snapshotCopy}>
             <AppText weight="bold">{statusTitle}</AppText>
@@ -92,7 +112,7 @@ export function SnapshotStatusCard({
           </View>
           <AppText color="secondary" variant="caption">Details</AppText>
         </View>
-      </Pressable>
+      </Pressable>}
       <BottomSheet
         closeLabel="Close snapshot status details"
         onRequestClose={() => setOpen(false)}

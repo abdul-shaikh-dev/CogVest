@@ -917,26 +917,29 @@ describe("ProgressScreen", () => {
     );
 
     const monthlyAnswer = getByTestId("progress-monthly-answer");
-    expect(within(monthlyAnswer).getByText("Stored month-end value")).toBeTruthy();
+    expect(within(monthlyAnswer).getByText("Month-end value")).toBeTruthy();
     expect(queryByText("Stored month-end values")).toBeNull();
     const layout = JSON.stringify(toJSON());
     expect(layout.indexOf('"testID":"portfolio-trend-month-navigation"')).toBeGreaterThan(-1);
     expect(layout.indexOf('"testID":"portfolio-trend-month-navigation"')).toBeLessThan(layout.indexOf('"testID":"portfolio-trend-plot-region"'));
-    expect(within(getByTestId("progress-difference-amount")).getByText("Difference")).toBeTruthy();
-    expect(within(getByTestId("progress-difference-percent")).getByText("Difference %")).toBeTruthy();
-    expect(within(getByTestId("progress-difference-amount")).queryByText("Difference %")).toBeNull();
+    // The comparison shows the investments it compares, so the figures add up (#878).
+    const comparison = getByTestId("portfolio-comparison-layout");
+    expect(within(comparison).getByText("Investments")).toBeTruthy();
+    expect(within(comparison).getByText("Vs invested")).toBeTruthy();
+    expect(getByText("Vs invested · excludes Cash")).toBeTruthy();
+    expect(within(getByTestId("progress-difference-percent")).getAllByText(/%/u).length).toBeGreaterThan(0);
     expect(within(monthlyAnswer).getByText("₹13.85L")).toBeTruthy();
     expect(within(monthlyAnswer).getByText("+₹65K")).toBeTruthy();
     expect(within(monthlyAnswer).getByText("₹60K")).toBeTruthy();
     expect(within(monthlyAnswer).queryByText("Net contribution")).toBeNull();
-    expect(within(monthlyAnswer).getByText("History")).toBeTruthy();
+    expect(within(monthlyAnswer).getByText("Monthly history")).toBeTruthy();
     expect(queryByText("Snapshot history")).toBeNull();
     expect(queryByTestId("selected-snapshot-summary")).toBeNull();
 
     await fireEvent.press(getByTestId("open-monthly-history"));
     await fireEvent.press(getByTestId("snapshot-month-2026-05"));
 
-    expect(getAllByText("₹13.85L").length).toBeGreaterThanOrEqual(2);
+    expect(getAllByText("₹13.85L").length).toBeGreaterThanOrEqual(1);
     expect(getByTestId("selected-snapshot-summary")).toBeTruthy();
     expect(getAllByText("Equity").length).toBeGreaterThan(0);
     expect(getAllByText("₹8.8L").length).toBeGreaterThan(0);
@@ -956,7 +959,7 @@ describe("ProgressScreen", () => {
       await act(() => Dimensions.set({ window: { ...original, width: 360, fontScale: 1 } }));
       const view = await render(<ProgressScreen store={store} />);
       if (displayMode === "minimal") await fireEvent.press(view.getByTestId("progress-details-toggle"));
-      expect(view.getByTestId("portfolio-comparison-layout")).toHaveStyle({ flexDirection: "column" });
+      expect(view.getByTestId("portfolio-comparison-layout")).toHaveStyle({ flexDirection: "row" });
       await act(() => Dimensions.set({ window: { ...original, width: 600, fontScale: 1 } }));
       expect(view.getByTestId("portfolio-comparison-layout")).toHaveStyle({ flexDirection: "row" });
       await act(() => Dimensions.set({ window: { ...original, width: 600, fontScale: 1.3 } }));
@@ -984,7 +987,7 @@ describe("ProgressScreen", () => {
     );
 
     expect(getAllByText("Unavailable").length).toBeGreaterThan(0);
-    expect(getByText("History")).toBeTruthy();
+    expect(getByText("Monthly history")).toBeTruthy();
     await fireEvent.press(getByTestId("open-monthly-history"));
     await fireEvent.press(getByTestId("snapshot-month-2026-05"));
     expect(getByTestId("selected-snapshot-summary")).toBeTruthy();
@@ -1013,7 +1016,7 @@ describe("ProgressScreen", () => {
     expect(getByTestId("snapshot-month-2026-04")).toBeTruthy();
   });
 
-  it("changes only the top monthly answer when its summary month changes", async () => {
+  it("moves the answer and both charts together when the month changes (#878)", async () => {
     const store = createPortfolioStore({ storage: createMemoryJsonStorage() });
     store.getState().addMonthlySnapshot(marchSnapshot);
     store.getState().addMonthlySnapshot(aprilSnapshot);
@@ -1037,10 +1040,17 @@ describe("ProgressScreen", () => {
     expect(within(monthlyAnswer).getByText("₹50K")).toBeTruthy();
     expect(
       getByTestId("portfolio-trend-selected-panel").props.accessibilityLabel,
-    ).toContain("May 2026");
+    ).toContain("Apr 2026");
     expect(
       getByTestId("asset-trend-selected-panel").props.accessibilityLabel,
-    ).toContain("May 2026");
+    ).toContain("Apr 2026");
+
+    // A chart stepper moves the answer too.
+    await fireEvent.press(getByTestId("asset-trend-previous-month"));
+    expect(getByTestId("progress-summary-month")).toHaveTextContent(/March 2026/u);
+    expect(
+      getByTestId("portfolio-trend-selected-panel").props.accessibilityLabel,
+    ).toContain("Mar 2026");
   });
 
   it("shows an insufficient chart-history state until two snapshots exist", async () => {
@@ -1104,7 +1114,7 @@ describe("ProgressScreen", () => {
       .toContain("Percentage unavailable: invested value is zero");
     await fireEvent.press(getByTestId("progress-mask-toggle"));
     expect(getByTestId("portfolio-trend-selected-panel").props.accessibilityLabel)
-      .toBe("May 2026. Portfolio amounts hidden. Percentage unavailable: invested value is zero.");
+      .toBe("May 2026. Amounts hidden. Percentage unavailable: invested value is zero.");
     expect(getByTestId("asset-trend-selected-panel").props.accessibilityLabel)
       .toContain("May 2026. Asset amounts hidden.");
     expect(getByTestId("asset-trend-selected-panel").props.accessibilityLabel)
@@ -1213,7 +1223,7 @@ describe("ProgressScreen", () => {
     await fireEvent.press(view.getByTestId("portfolio-trend-previous-month"));
     await fireEvent.press(view.getByTestId("progress-details-toggle"));
     expect(view.getByTestId("portfolio-trend-selected-panel").props.accessibilityLabel).toContain("Apr 2026");
-    expect(view.getByTestId("portfolio-trend-selected-panel").props.accessibilityLabel).toContain("amounts hidden");
+    expect(view.getByTestId("portfolio-trend-selected-panel").props.accessibilityLabel).toContain("Amounts hidden");
     expect(view.getByTestId("asset-trend-chart", { includeHiddenElements: true })).toBeTruthy();
     await fireEvent.press(view.getByTestId("progress-details-toggle"));
     expect(view.queryByTestId("asset-trend-chart", { includeHiddenElements: true })).toBeNull();
@@ -1252,7 +1262,7 @@ describe("ProgressScreen", () => {
     visualQaSpy.mockRestore();
   });
 
-  it("navigates chart months independently and resets selection when ranges change", async () => {
+  it("steps both charts through one month and keeps it when the range still covers it (#878)", async () => {
     const store = createPortfolioStore({ storage: createMemoryJsonStorage() });
     store.getState().addMonthlySnapshot(maySnapshot);
     store.getState().addMonthlySnapshot(aprilSnapshot);
@@ -1262,7 +1272,7 @@ describe("ProgressScreen", () => {
       <ProgressScreen store={store} />,
     );
 
-    const selectedPanel = (testID: string) => getByTestId(testID);
+    const label = (testID: string) => getByTestId(testID).props.accessibilityLabel;
     const button = (testID: string) => getByTestId(testID);
 
     expect(button("portfolio-trend-previous-month")).toHaveStyle({
@@ -1274,76 +1284,77 @@ describe("ProgressScreen", () => {
       minWidth: interaction.minimumTouchTarget,
     });
 
-    expect(selectedPanel("portfolio-trend-selected-panel").props.accessibilityLabel).toContain(
-      "May 2026",
-    );
-    expect(selectedPanel("asset-trend-selected-panel").props.accessibilityLabel).toContain(
-      "May 2026",
-    );
-    expect(
-      button("portfolio-trend-previous-month").props.accessibilityState,
-    ).toMatchObject({ disabled: false });
-    expect(button("portfolio-trend-next-month").props.accessibilityState).toMatchObject({
-      disabled: true,
-    });
-    expect(
-      button("asset-trend-previous-month").props.accessibilityState,
-    ).toMatchObject({ disabled: false });
-    expect(button("asset-trend-next-month").props.accessibilityState).toMatchObject({
-      disabled: true,
-    });
+    expect(label("portfolio-trend-selected-panel")).toContain("May 2026");
+    expect(label("asset-trend-selected-panel")).toContain("May 2026");
+    expect(button("portfolio-trend-previous-month").props.accessibilityState).toMatchObject({ disabled: false });
+    expect(button("portfolio-trend-next-month").props.accessibilityState).toMatchObject({ disabled: true });
+    expect(button("asset-trend-next-month").props.accessibilityState).toMatchObject({ disabled: true });
 
     await fireEvent.press(button("portfolio-trend-previous-month"));
-
-    expect(selectedPanel("portfolio-trend-selected-panel").props.accessibilityLabel).toContain(
-      "Apr 2026",
-    );
-    expect(selectedPanel("asset-trend-selected-panel").props.accessibilityLabel).toContain(
-      "May 2026",
-    );
+    expect(label("portfolio-trend-selected-panel")).toContain("Apr 2026");
+    expect(label("asset-trend-selected-panel")).toContain("Apr 2026");
+    expect(getByTestId("progress-summary-month")).toHaveTextContent(/April 2026/u);
     expect(queryByText("May 2026: Crypto +12.50%")).toBeNull();
     expect(queryByTestId("asset-latest-summary")).toBeNull();
 
     await fireEvent.press(button("asset-trend-previous-month"));
+    expect(label("portfolio-trend-selected-panel")).toContain("Mar 2026");
+    expect(label("asset-trend-selected-panel")).toContain("Mar 2026");
+    expect(button("portfolio-trend-previous-month").props.accessibilityState).toMatchObject({ disabled: true });
+    expect(button("asset-trend-next-month").props.accessibilityState).toMatchObject({ disabled: false });
 
-    expect(selectedPanel("asset-trend-selected-panel").props.accessibilityLabel).toContain(
-      "Apr 2026",
-    );
-    expect(selectedPanel("portfolio-trend-selected-panel").props.accessibilityLabel).toContain(
-      "Apr 2026",
-    );
-
-    await fireEvent.press(button("portfolio-trend-previous-month"));
-    expect(selectedPanel("portfolio-trend-selected-panel").props.accessibilityLabel).toContain(
-      "Mar 2026",
-    );
-    expect(
-      button("portfolio-trend-previous-month").props.accessibilityState,
-    ).toMatchObject({ disabled: true });
-    expect(button("portfolio-trend-next-month").props.accessibilityState).toMatchObject({
-      disabled: false,
-    });
-
+    // 3M still covers March, so the month stays.
     await fireEvent.press(button("portfolio-monthly-chart-range-3M"));
+    expect(button("portfolio-monthly-chart-range-3M").props.accessibilityState).toEqual({ selected: true });
+    expect(label("portfolio-trend-selected-panel")).toContain("Mar 2026");
+    expect(label("asset-trend-selected-panel")).toContain("Mar 2026");
+    expect(queryByTestId("asset-monthly-chart-range-3M")).toBeNull();
+  });
 
-    expect(selectedPanel("portfolio-trend-selected-panel").props.accessibilityLabel).toContain(
-      "May 2026",
-    );
-    expect(button("portfolio-monthly-chart-range-3M").props.accessibilityState).toEqual({
-      selected: true,
-    });
-    expect(button("asset-monthly-chart-range-All").props.accessibilityState).toEqual({
-      selected: true,
-    });
+  it("widens both charts to All when the answer picks a month outside the range (#878)", async () => {
+    const store = createPortfolioStore({ storage: createMemoryJsonStorage() });
+    for (let index = 0; index < 9; index++) {
+      const month = new Date(Date.UTC(2025, index, 1)).toISOString().slice(0, 7);
+      store.getState().addMonthlySnapshot(chartSnapshot(month, {
+        cryptoValue: 100000, debtValue: 200000, equityValue: 700000, investedValue: 900000, portfolioValue: 1100000 + index,
+      }));
+    }
+    const { getByTestId } = await render(<ProgressScreen store={store} />);
+    expect(getByTestId("portfolio-monthly-chart-range-6M").props.accessibilityState).toEqual({ selected: true });
 
-    await fireEvent.press(button("asset-monthly-chart-range-3M"));
+    await fireEvent.press(getByTestId("progress-summary-month"));
+    await fireEvent.press(getByTestId("progress-summary-month-2025-01"));
 
-    expect(selectedPanel("asset-trend-selected-panel").props.accessibilityLabel).toContain(
-      "May 2026",
-    );
-    expect(button("asset-monthly-chart-range-3M").props.accessibilityState).toEqual({
-      selected: true,
-    });
+    expect(getByTestId("portfolio-monthly-chart-range-All").props.accessibilityState).toEqual({ selected: true });
+    expect(getByTestId("portfolio-trend-selected-panel").props.accessibilityLabel).toContain("Jan 2025");
+    expect(getByTestId("asset-trend-selected-panel").props.accessibilityLabel).toContain("Jan 2025");
+
+    // Narrowing again moves the month to the range's latest month.
+    await fireEvent.press(getByTestId("portfolio-monthly-chart-range-3M"));
+    expect(getByTestId("progress-summary-month")).toHaveTextContent(/September 2025/u);
+    expect(getByTestId("portfolio-trend-selected-panel").props.accessibilityLabel).toMatch(/^Sept? 2025/u);
+  });
+
+  it("compares investments without Cash, so the figures add up (#878)", async () => {
+    const store = createPortfolioStore({ storage: createMemoryJsonStorage() });
+    store.getState().addMonthlySnapshot(aprilSnapshot);
+    store.getState().addMonthlySnapshot(maySnapshot);
+    const { getByTestId } = await render(<ProgressScreen store={store} />);
+    // May: ₹13.85L portfolio - ₹1.4L Cash = ₹12.45L investments; ₹12.45L - ₹10.6L invested = +₹1.85L.
+    expect(within(getByTestId("progress-investments-value")).getByText("₹12.45L")).toBeTruthy();
+    expect(within(getByTestId("progress-invested-value")).getByText("₹10.6L")).toBeTruthy();
+    expect(within(getByTestId("progress-difference-amount")).getByText("+₹1.85L")).toBeTruthy();
+    expect(within(getByTestId("portfolio-comparison-layout")).queryByText("₹13.85L")).toBeNull();
+    expect(getByTestId("portfolio-trend-selected-panel").props.accessibilityLabel).toContain("Investments excluding Cash ₹12.45L");
+  });
+
+  it("shows a routine month-end status as a quiet chip (#878)", async () => {
+    const store = createPortfolioStore({ storage: createMemoryJsonStorage() });
+    store.getState().addMonthlySnapshot(aprilSnapshot);
+    store.getState().addMonthlySnapshot(maySnapshot);
+    const { getByTestId } = await render(<ProgressScreen store={store} />);
+    expect(getByTestId("month-end-snapshot-status-card")).toHaveStyle({ alignSelf: "flex-start" });
+    expect(within(getByTestId("month-end-snapshot-status-card")).queryByText("Details")).toBeNull();
   });
 
   it("masks chart amounts while keeping percentages visible", async () => {
@@ -1541,8 +1552,9 @@ describe("ProgressScreen", () => {
       await layoutSurface("portfolio-trend-chart", width);
       await layoutSurface("asset-trend-chart", width);
       for (const plot of plots()) expect(plot.props.model.count).toBe(3);
-      expect(getByTestId("portfolio-trend-month-navigation")).toHaveTextContent(/Jan 2026/u);
-      expect(plots()[0].props.model.lines[0].pointRadii).toEqual([6, 3, 3]);
+      // The month committed on the asset chart is the screen's month (#878).
+      expect(getByTestId("portfolio-trend-month-navigation")).toHaveTextContent(/Feb 2026/u);
+      expect(plots()[0].props.model.lines[0].pointRadii).toEqual([3, 6, 3]);
     }
   });
 
@@ -1585,7 +1597,6 @@ describe("ProgressScreen", () => {
     }
     const { getByTestId, getAllByTestId } = await render(<ProgressScreen store={store} />);
     await fireEvent.press(getByTestId("portfolio-monthly-chart-range-All"));
-    await fireEvent.press(getByTestId("asset-monthly-chart-range-All"));
     for (const width of [280, 400]) {
       for (const prefix of ["portfolio", "asset"]) {
         await fireEvent(getByTestId(`${prefix}-trend-chart`, { includeHiddenElements: true }), "layout", {
@@ -1739,13 +1750,13 @@ describe("ProgressScreen", () => {
     expect(assetChart.props.model.animate).toBe(false);
   });
 
-  it("renders chart-local timeframe chips and updates selected range", async () => {
+  it("renders one timeframe for both charts and updates it (#878)", async () => {
     const store = createPortfolioStore({ storage: createMemoryJsonStorage() });
     store.getState().addMonthlySnapshot(marchSnapshot);
     store.getState().addMonthlySnapshot(aprilSnapshot);
     store.getState().addMonthlySnapshot(maySnapshot);
 
-    const { getByTestId, queryByText } = await render(
+    const { getByTestId, queryByTestId, queryByText } = await render(
       <ProgressScreen store={store} />,
     );
 
@@ -1754,24 +1765,17 @@ describe("ProgressScreen", () => {
     expect(getByTestId("portfolio-monthly-chart-range-1Y")).toBeTruthy();
     expect(getByTestId("portfolio-monthly-chart-range-All")).toBeTruthy();
     expect(getByTestId("portfolio-monthly-chart-range-Custom")).toBeTruthy();
-    expect(getByTestId("asset-monthly-chart-range-3M")).toBeTruthy();
-    expect(getByTestId("asset-monthly-chart-range-6M")).toBeTruthy();
-    expect(getByTestId("asset-monthly-chart-range-1Y")).toBeTruthy();
-    expect(getByTestId("asset-monthly-chart-range-All")).toBeTruthy();
-    expect(getByTestId("asset-monthly-chart-range-Custom")).toBeTruthy();
+    expect(queryByTestId("asset-monthly-chart-range-3M")).toBeNull();
+    expect(queryByTestId("asset-chart-context")).toBeNull();
+    expect(getByTestId("portfolio-monthly-chart-range-3M").props.accessibilityLabel).toBe("Charts: show 3M");
 
     await fireEvent.press(getByTestId("portfolio-monthly-chart-range-3M"));
-    await fireEvent.press(getByTestId("asset-monthly-chart-range-3M"));
 
     expect(queryByText("Mar 2026")).toBeNull();
-    for (const id of ["portfolio-monthly-chart-range-3M", "asset-monthly-chart-range-3M"]) {
-      expect(getByTestId(id)).toHaveStyle({ backgroundColor: colors.primary });
-      expect(within(getByTestId(id)).getByText("3M")).toHaveStyle({ color: colors.text.inverse });
-    }
+    const id = "portfolio-monthly-chart-range-3M";
+    expect(getByTestId(id)).toHaveStyle({ backgroundColor: colors.primary });
+    expect(within(getByTestId(id)).getByText("3M")).toHaveStyle({ color: colors.text.inverse });
     expect(getByTestId("portfolio-chart-context")).toHaveTextContent(
-      "Mar 2026 to May 2026",
-    );
-    expect(getByTestId("asset-chart-context")).toHaveTextContent(
       "Mar 2026 to May 2026",
     );
   });
@@ -1810,14 +1814,14 @@ describe("ProgressScreen", () => {
 
     const { getByTestId, queryByTestId } = await render(<ProgressScreen store={store} />);
 
-    await fireEvent.press(getByTestId("asset-monthly-chart-range-Custom"));
-    await fireEvent(getByTestId("asset-custom-range-modal"), "requestClose");
+    await fireEvent.press(getByTestId("portfolio-monthly-chart-range-Custom"));
+    await fireEvent(getByTestId("portfolio-custom-range-modal"), "requestClose");
 
-    expect(queryByTestId("asset-custom-range-panel")).toBeNull();
-    expect(getByTestId("asset-monthly-chart-range-All")).toHaveStyle({ backgroundColor: colors.primary });
+    expect(queryByTestId("portfolio-custom-range-panel")).toBeNull();
+    expect(getByTestId("portfolio-monthly-chart-range-All")).toHaveStyle({ backgroundColor: colors.primary });
   });
 
-  it("applies an independent custom range from persisted snapshot months", async () => {
+  it("applies one custom range to both charts from persisted snapshot months (#878)", async () => {
     const store = createPortfolioStore({ storage: createMemoryJsonStorage() });
     store.getState().addMonthlySnapshot(marchSnapshot);
     store.getState().addMonthlySnapshot(aprilSnapshot);
@@ -1847,7 +1851,7 @@ describe("ProgressScreen", () => {
     });
 
     expect(portfolioChart.props.model.count).toBe(2);
-    expect(assetChart.props.model.count).toBe(3);
+    expect(assetChart.props.model.count).toBe(2);
   });
 
   it("only offers valid end months after the selected start month", async () => {

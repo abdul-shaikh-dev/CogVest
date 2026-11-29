@@ -464,16 +464,18 @@ Accepted chart direction:
   scale (two sections). Do not add a separately positioned label column.
 - plot spacing and guide lengths fit the measured container; reserve a
   font-scaled axis gutter so narrow screens and enlarged text retain readable ticks
-- each chart card owns independent `3M`, `6M`, `1Y`, `All`, and `Custom`
-  timeframe controls
+- one `Trends` range (`3M`, `6M`, `1Y`, `All`, `Custom`) sits above both
+  chart cards and applies to both (#878)
 - custom ranges use inclusive start and end months chosen from available stored
   snapshot months; do not present unavailable or hard-coded months. Month choice
   is year-first: keep the pending selection visible, expose only years containing
   valid choices, then show only valid stored months in the selected year. End
   choices exclude months equal to or earlier than the pending start month
 - selecting a month updates a compact summary above the plot. Portfolio Growth
-  shows portfolio value, invested value, and the percentage and amount ahead or
-  behind invested capital. Asset Momentum shows Equity, Debt, and Crypto values
+  compares investments (portfolio value less Cash) with invested value, so the
+  figures add up: `Investments` beside `Vs invested` (amount and percentage),
+  then `Invested`, under the caption `Vs invested · excludes Cash` (#878). The
+  legend draws Invested dashed, as the plot does. Asset Momentum shows Equity, Debt, and Crypto values
   with percentage movement from the previous visible month.
 - press and hold on a plot, then drag, to inspect a month; it uses the same
   selection as the Previous/Next controls. A swipe that moves before the
@@ -490,8 +492,12 @@ Accepted chart direction:
   plot descendants must not become separate screen-reader stops. Runtime
   verification and remaining TalkBack checks are recorded in
   `docs/testing/chart-talkback-evidence.md` (#292).
-- chart selection is independent; changing its range resets to the latest
-  visible stored month. Series-colored enlarged points mark that selection
+- one month drives the monthly answer and both charts (#878). Choosing it in
+  the answer's month chip, a chart's Previous/Next controls, or press-and-hold
+  moves all three. A range that still covers the month keeps it; one that no
+  longer does moves it to the range's latest month. Choosing a stored month
+  outside the range widens the range to `All`. Series-colored enlarged points
+  mark that selection
 - chart markers are density-aware: retain regular markers through 12 stored
   months, reduce them for medium ranges, and show only the enlarged inspected
   point beyond 24 months. Do not remove observations from the line
@@ -520,24 +526,27 @@ Accepted chart direction:
 - Monthly History details compare the selected month with the previous calendar month
 - the main Progress screen includes only a compact month-end snapshot CTA; the
   full snapshot capture flow belongs outside the main review surface
-- the reading order is a dated monthly answer (portfolio, market change,
-  monthly investment), its adjacent `Monthly History` action, compact snapshot
-  status, then the independent charts
+- the reading order is the monthly answer (`Month-end value` with its month
+  chip, the value, then `Market change` beside `Monthly investment`), the
+  snapshot status, a `Monthly history` row, then the `Trends` range and the
+  charts (#878)
 - each chart shows one concise date range and selected month, without repeated
   `Displayed range`, `Comparison`, or `Inspecting month` headings. Portfolio
-  differences are labelled `Gap vs invested`, never investment return. The two
-  chart ranges remain independent; scope stays in the chart subtitle
+  differences are labelled `Vs invested`, never investment return. Scope stays
+  in the chart subtitle
 - `Value by asset class` uses signed monthly value changes, with exact comparison
   months and unavailable reasons in accessibility labels. Missing calendar months
   break the plotted lines and show no change percentage across the gap. Entirely
   zero series are omitted, but a series with any nonzero value remains available
-- snapshot status is one concise Details row; selected estimated values carry a
-  local estimate label. Full provenance and recovery actions stay in Details
+- routine snapshot status (up to date, showing stored history, checking,
+  building, waiting for the first month-end) is a quiet chip; a status that
+  needs attention keeps its Details card (#878). Selected estimated values carry
+  a local estimate label. Full provenance and recovery actions stay in Details
 - narrow enlarged-text charts use endpoint-only axis labels when three labels
   would crowd. All stored observations and selected-month controls remain intact
 - choosing `Custom` opens a focused, cancellable range panel. Draft dates do not
-  change either chart or the headline month; `Apply range` commits only to the
-  chart that opened it, and Android Back behaves like Cancel
+  change either chart or the headline month; `Apply range` commits to both
+  charts, and Android Back behaves like Cancel
 - Monthly History opens in a panel, newest stored year and months first. Rows
   show total portfolio value and `Vs invested`: the same month's portfolio value
   less cash, compared with its recorded remaining invested basis. This excludes
@@ -561,8 +570,8 @@ Accepted chart direction:
   allocation, cash and contribution-adjusted performance;
   masking and Minimal Mode apply throughout
 - remove duplicate latest-asset badges and the secondary asset breakdown from
-  the main chart surface. Charts retain oldest-to-newest plots and independent
-  ranges/selected-month controls
+  the main chart surface. Charts retain oldest-to-newest plots and their
+  selected-month controls
 - automatic status explanations, warnings and optional correction stay reachable
   on demand; do not turn automatic snapshots into a required monthly form
 - a long automatic backfill must never retain the idle "has not run yet" state

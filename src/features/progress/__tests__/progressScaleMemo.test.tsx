@@ -20,8 +20,8 @@ it("does not replay scale holdings on range changes but invalidates financial in
     ({ date }) => useProgress({ store, now: date }), { initialProps: { date: now } });
   const initialCalls = holdings.mock.calls.length;
   const initialValue = hook.result.current.portfolioValue;
-  await act(() => hook.result.current.setPortfolioChartRange("All"));
-  await act(() => hook.result.current.setAssetChartRange("3M"));
+  await act(() => hook.result.current.setChartRange("All"));
+  await act(() => hook.result.current.setChartRange("3M"));
   await hook.rerender({ date: new Date(2026, 9, 1, 18) });
   expect(holdings).toHaveBeenCalledTimes(initialCalls);
   expect(driftChecks).toHaveBeenCalledTimes(1);

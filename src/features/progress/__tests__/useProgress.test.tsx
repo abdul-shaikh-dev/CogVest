@@ -227,8 +227,8 @@ describe("useProgress", () => {
       kind: "reconstructed-history",
     });
     expect(result.current.snapshotAutomationStatus.pendingMonths.length).toBeGreaterThan(0);
-    await act(() => { result.current.setPortfolioChartRange("Custom");
-      result.current.setPortfolioChartCustomRange({ startMonth: "2025-01", endMonth: "2025-06" }); });
+    await act(() => { result.current.setChartRange("Custom");
+      result.current.setChartCustomRange({ startMonth: "2025-01", endMonth: "2025-06" }); });
     expect(result.current.portfolioChartData.monthLabels).toHaveLength(6);
   });
 

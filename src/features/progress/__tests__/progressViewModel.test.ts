@@ -10,7 +10,10 @@ import {
   getChartSpacing,
   getSelectedChange,
   getSeriesValue,
+  getMonthAfterRangeChange,
   getSingleEpfAccountId,
+  isRoutineSnapshotStatus,
+  needsWiderRange,
   shouldShowAxisLabel,
   snapshotStatusMessage,
 } from "@/src/features/progress/progressViewModel";
@@ -133,5 +136,39 @@ describe("EPF shortcut", () => {
     expect(getSingleEpfAccountId(withAccounts(["epf-1"]))).toBe("epf-1");
     expect(getSingleEpfAccountId(withAccounts(["epf-1", "epf-2"]))).toBeUndefined();
     expect(getSingleEpfAccountId(withAccounts([]))).toBeUndefined();
+  });
+});
+
+describe("one month across the Progress screen (#878)", () => {
+  const charted = ["2026-03", "2026-04", "2026-05"];
+
+  it("keeps a month the new range still covers", () => {
+    expect(getMonthAfterRangeChange("2026-04", charted)).toBeNull();
+  });
+
+  it("moves a month the new range no longer covers to its latest month", () => {
+    expect(getMonthAfterRangeChange("2025-11", charted)).toBe("2026-05");
+  });
+
+  it("changes nothing without a month or charted months", () => {
+    expect(getMonthAfterRangeChange(undefined, charted)).toBeNull();
+    expect(getMonthAfterRangeChange("", charted)).toBeNull();
+    expect(getMonthAfterRangeChange("2026-04", [])).toBeNull();
+  });
+
+  it("widens the range only for a stored month the charts do not show", () => {
+    const stored = ["2025-11", "2025-12", ...charted];
+    expect(needsWiderRange("2025-11", charted, stored)).toBe(true);
+    expect(needsWiderRange("2026-04", charted, stored)).toBe(false);
+    expect(needsWiderRange("2024-01", charted, stored)).toBe(false);
+  });
+
+  it("treats only states that need no action as routine", () => {
+    for (const kind of ["not-checked", "complete", "checking", "generating", "waiting-for-first-month"] as const) {
+      expect(isRoutineSnapshotStatus(kind)).toBe(true);
+    }
+    for (const kind of ["check-stalled", "empty", "estimated", "incomplete-ppf", "missing-price", "records-incomplete", "reconstructed-history"] as const) {
+      expect(isRoutineSnapshotStatus(kind)).toBe(false);
+    }
   });
 });

@@ -14,6 +14,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import {
   AppButton,
   AppText,
+  GroupedListRow,
   MaskedValue,
   RowChevron,
   androidRipple,
@@ -172,12 +173,14 @@ export function MonthlyHistoryPanel({
   return (
     <>
       <View testID="monthly-history-panel">
-        <AppButton
+        {/* History has one place: a row under the answer (#878). */}
+        <GroupedListRow
           accessibilityLabel="Open monthly history"
+          meta="Every stored month-end, with corrections"
           onPress={openHistory}
+          showChevron
           testID="open-monthly-history"
-          title="History"
-          variant="ghost"
+          title="Monthly history"
         />
       </View>
 
