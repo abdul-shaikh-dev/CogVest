@@ -28,9 +28,9 @@ no backend, auth, cloud sync, analytics, or push notification dependency.
 
 ## Current Phase
 
-V1, V2 (#137) and V3 (#138) are complete. Current work is stabilization
-(#846): verification, real-shaped fixtures and release safety ahead of new
-features. Financial correctness, recoverability, and release safety take
+V1, V2 (#137) and V3 (#138) are complete, and stabilization (#846) closed on
+29 November 2026. Current work is listed in the parity tracker #907; each item
+starts only when it is picked up. Financial correctness, recoverability, and release safety take
 priority. See `AGENTS.md` and `docs/cogvest-master-spec.md` for scope, and the
 spec's Active Version section for what shipped in each preview.
 
