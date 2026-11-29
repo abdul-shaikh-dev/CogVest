@@ -69,8 +69,26 @@ export const useStyles = createThemedStyles((colors) => StyleSheet.create({
   detailValuation: {
     gap: spacing.sm,
   },
-  detailInvested: {
-    gap: spacing.xs,
+  detailValueHeader: {
+    alignItems: "center",
+    flexDirection: "row",
+    flexWrap: "wrap",
+    gap: spacing.sm,
+  },
+  detailSummaryStrip: {
+    backgroundColor: colors.surface.card,
+    borderRadius: radii.button,
+    columnGap: spacing.md,
+    flexDirection: "row",
+    flexWrap: "wrap",
+    marginTop: spacing.xs,
+    padding: spacing.md,
+    rowGap: spacing.sm,
+  },
+  detailSummaryCell: {
+    flexBasis: 140,
+    flexGrow: 1,
+    gap: 2,
   },
   detailPosition: {
     gap: spacing.sm,

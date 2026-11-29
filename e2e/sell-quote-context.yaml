@@ -51,6 +51,11 @@ appId: ${APP_ID}
       - swipe:
           direction: DOWN
           duration: 700
+# The position follows the History chart (#877).
+- scrollUntilVisible:
+    element:
+      id: "holding-quantity-visual-qa-asset-hdfc"
+    direction: DOWN
 - assertVisible: "Quantity"
 - assertVisible: "24"
 - scrollUntilVisible:

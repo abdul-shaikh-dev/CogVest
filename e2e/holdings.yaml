@@ -86,7 +86,10 @@ appId: ${APP_ID}
 # Invested moved from the row to holding details (#873).
 - assertVisible: "Invested in remaining units"
 - assertVisible: "₹180.00"
-- assertVisible:
-    id: "holding-quantity-.*"
+# The position follows the History chart (#877).
+- scrollUntilVisible:
+    element:
+      id: "holding-quantity-.*"
+    direction: DOWN
 - assertVisible: "Quantity"
 - assertVisible: "2"

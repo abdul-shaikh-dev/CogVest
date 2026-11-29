@@ -24,6 +24,11 @@ appId: ${APP_ID}
 - assertVisible:
     id: holding-xirr-rate
     text: "\\+10.00% a year"
+# The note sits with the XIRR working, below the position (#877).
+- scrollUntilVisible:
+    element:
+      id: holding-xirr-period
+    direction: DOWN
 - assertVisible: "Dividends aren't recorded for 1 holding, so the return may be understated."
 - takeScreenshot: .expo/xirr-${SHOT}-payouts-note
 - scrollUntilVisible:
@@ -53,11 +58,19 @@ appId: ${APP_ID}
 - assertVisible:
     id: holding-xirr-rate
     text: "\\+10.00% a year"
+- scrollUntilVisible:
+    element:
+      id: holding-xirr-period
+    direction: DOWN
 - assertNotVisible: "Dividends aren't recorded for 1 holding, so the return may be understated."
 - assertVisible:
     id: holding-xirr-period
     text: "01 Jan 2025 to 01 Jan 2026 · INR · price as of 01 Jan 2026"
 - takeScreenshot: .expo/xirr-${SHOT}-rate
+- scrollUntilVisible:
+    element:
+      id: holding-xirr-flows-toggle
+    direction: DOWN
 - tapOn:
     id: holding-xirr-flows-toggle
 - scrollUntilVisible:

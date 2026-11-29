@@ -41,6 +41,11 @@ appId: ${APP_ID}
     id: holding-row-visual-qa-asset-hdfc
 - assertVisible:
     id: holding-expanded-visual-qa-asset-hdfc
+# The position follows the History chart (#877).
+- scrollUntilVisible:
+    element:
+      id: holding-quantity-visual-qa-asset-hdfc
+    direction: DOWN
 - assertVisible: "Quantity"
 - assertVisible: "Market holdings share"
 - takeScreenshot: .expo/holdings-278-expanded
