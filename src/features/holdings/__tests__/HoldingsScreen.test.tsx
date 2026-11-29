@@ -625,6 +625,17 @@ describe("HoldingsScreen", () => {
     expect(onAddPpfAccount).toHaveBeenCalledTimes(1);
   });
 
+  it("opens SIPs from the Add sheet now that Settings no longer lists them (#880)", async () => {
+    const store = createPortfolioStore({ storage: createMemoryJsonStorage() });
+    const onOpenSips = jest.fn();
+    const screen = await render(<HoldingsScreen onOpenSips={onOpenSips} store={store} />);
+    await fireEvent.press(screen.getByTestId("holdings-add-button"));
+    expect(screen.getByText("Monthly reminders to confirm each SIP purchase")).toBeTruthy();
+    await fireEvent.press(screen.getByTestId("holdings-open-sips"));
+    expect(onOpenSips).toHaveBeenCalledTimes(1);
+    expect(screen.queryByTestId("holdings-panel-close")).toBeNull();
+  });
+
   it("opens the existing Futures screen without creating an account", async () => {
     const store = createPortfolioStore({ storage: createMemoryJsonStorage() });
     const before = store.getState().futuresAccounts;
@@ -1361,7 +1372,7 @@ describe("HoldingsScreen", () => {
     const handlers = {
       onAddEpfAccount: jest.fn(), onAddPpfAccount: jest.fn(), onAddTrade: jest.fn(),
       onImportHoldings: jest.fn(), onImportTransactions: jest.fn(), onOpenFutures: jest.fn(),
-      onQuickSetup: jest.fn(), onRecordPurchase: jest.fn(),
+      onOpenSips: jest.fn(), onQuickSetup: jest.fn(), onRecordPurchase: jest.fn(),
     };
     const screen = await render(<HoldingsScreen store={store} {...handlers} />);
     await fireEvent.press(screen.getByTestId("holdings-add-button"));
@@ -1369,6 +1380,7 @@ describe("HoldingsScreen", () => {
     const options = [
       ...lead,
       "add-multiple-holdings-option",
+      "holdings-open-sips",
       "add-ppf-account",
       "add-epf-account-option",
       "holdings-open-futures",

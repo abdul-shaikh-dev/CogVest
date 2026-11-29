@@ -92,6 +92,7 @@ export function AddHoldingsPanel({
   onImportHoldings,
   onImportTransactions,
   onOpenFutures,
+  onOpenSips,
   onQuickSetup,
   onRecordPurchase,
   quickSetupSavedCount,
@@ -105,6 +106,7 @@ export function AddHoldingsPanel({
   onImportHoldings?: () => void;
   onImportTransactions?: () => void;
   onOpenFutures?: () => void;
+  onOpenSips?: () => void;
   onQuickSetup?: () => void;
   onRecordPurchase?: (assetId?: string) => void;
   quickSetupSavedCount: number;
@@ -133,7 +135,13 @@ export function AddHoldingsPanel({
     "add-multiple-holdings-option",
   );
   const groups = [
-    { rows: [...firstRows, ...quickSetup] },
+    {
+      rows: [
+        ...firstRows,
+        ...quickSetup,
+        ...option(onOpenSips, "SIPs", "Monthly reminders to confirm each SIP purchase", "holdings-open-sips"),
+      ],
+    },
     {
       rows: [
         ...option(onAddPpfAccount && (() => onAddPpfAccount()), "PPF account", "Public Provident Fund balance", "add-ppf-account"),

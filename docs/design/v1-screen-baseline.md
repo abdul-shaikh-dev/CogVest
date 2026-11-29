@@ -653,15 +653,20 @@ Baseline groups:
   available under App information.
 - Working preferences first: value masking with honest amount-only scope and
   Standard/Minimal display choices. Checked states must be accessible.
-- Display modes form one named radio group with concrete descriptions of what
-  appears or is hidden. Use radio indicators, not redundant Choose/Selected text.
-- Present Standard/Minimal as a compact two-choice selector with the selected
-  description below it. Both choices retain their full accessibility hints.
-  Stack the choices at enlarged text sizes. Keep masking as an open switch row
-  with its amount-only scope visible, not a separate oversized card.
-- Put backup/restore and Futures destinations ahead of the App information
-  group. Keep the unencrypted-backup and replacement warnings on their rows.
-  Privacy, price disclosures and noninteractive About values follow together.
+- Settings holds preferences, backup and app information only (#880). Tools are
+  reached from the screen they act on: Futures, SIPs and Import from Holdings ›
+  Add, and target allocation from the Dashboard allocation card, which shows a
+  Set or Edit target mix row in Standard and Minimal.
+- Appearance (System, Light, Dark) and Display (Standard, Minimal) are segmented
+  controls exposed as named radio groups, with the selected Display description
+  below. Both display choices retain their full accessibility hints. Segments
+  wrap at enlarged text sizes rather than truncating. Keep masking as an open
+  switch row with its amount-only scope visible, not a separate oversized card.
+- The backup reminder is one row showing the current interval; it opens a short
+  sheet with the four choices.
+- Put backup/restore ahead of the App information group. Keep the
+  unencrypted-backup and replacement warnings on their rows. Privacy, price
+  disclosures and noninteractive About values follow together.
 - Disclosures use up/down chevrons with expanded/collapsed accessibility state;
   backup destinations use forward chevrons. Passive information has neither a
   navigation indicator nor a button role. Decorative icons are not focus stops.

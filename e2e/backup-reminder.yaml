@@ -43,15 +43,30 @@ appId: ${APP_ID}
 
 # Choosing a new interval clears the snooze.
 - openLink: "${SCHEME}:///settings"
+# The interval is one row that opens a sheet (#880).
 - scrollUntilVisible:
     element:
-      id: backup-reminder-7
+      id: backup-reminder-row
     direction: DOWN
 - tapOn:
+    id: backup-reminder-row
+- tapOn:
     id: backup-reminder-7
+# The sheet closes; the row may sit below the fold again.
+- scrollUntilVisible:
+    element:
+      id: backup-reminder-row
+    direction: DOWN
+# selector: the chosen interval shown on the row is under test
+- assertVisible:
+    id: backup-reminder-row
+    text: "Backup reminder, After 7 days"
+- tapOn:
+    id: backup-reminder-row
 - assertVisible:
     id: backup-reminder-7
     checked: true
+- back
 - assertVisible:
     id: backup-last-date
     text: No backup recorded on this phone yet.

@@ -1,4 +1,4 @@
-import { act, fireEvent, render } from "@testing-library/react-native";
+import { act, fireEvent, render, within } from "@testing-library/react-native";
 
 import { backupReminderRecordThreshold } from "@/src/domain/backupReminder";
 import { DashboardScreen } from "@/src/features/dashboard";
@@ -99,9 +99,14 @@ describe("backup reminder in Settings (#759)", () => {
   it("saves the chosen reminder interval", async () => {
     const { backupStatusStore, storage, store } = setup(1);
     const view = await render(<SettingsScreen backupStatusStore={backupStatusStore} store={store} />);
+    // One row with the current choice; the options open in a sheet (#880).
+    expect(view.queryByTestId("backup-reminder-30")).toBeNull();
+    expect(within(view.getByTestId("backup-reminder-row")).getByText("After 30 days")).toBeTruthy();
+    await fireEvent.press(view.getByTestId("backup-reminder-row"));
     expect(view.getByTestId("backup-reminder-30").props.accessibilityState.checked).toBe(true);
     await fireEvent.press(view.getByTestId("backup-reminder-0"));
-    expect(view.getByTestId("backup-reminder-0").props.accessibilityState.checked).toBe(true);
+    expect(view.queryByTestId("backup-reminder-sheet")).toBeNull();
+    expect(within(view.getByTestId("backup-reminder-row")).getByText("Off")).toBeTruthy();
     expect(createBackupStatusStore({ storage }).getState().status.reminderDays).toBe(0);
   });
 });

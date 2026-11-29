@@ -22,6 +22,7 @@ import { formatCompactINR, formatINR } from "@/src/domain/formatters";
 import {
   AllocationTargetLine,
   AllocationTargetsKey,
+  AllocationTargetsLink,
   DashboardAllocationTargets,
   useAllocationTargetComparison,
 } from "@/src/features/allocationTargets/DashboardAllocationTargets";
@@ -285,6 +286,7 @@ export function DashboardAllocation({
         })}
       </View>
       <DashboardAllocationTargets comparison={targetComparison} masked={dashboard.maskWealthValues} />
+      <AllocationTargetsLink targets={dashboard.allocationTargets} />
     </PremiumCard>
     </FadeInView>
   );

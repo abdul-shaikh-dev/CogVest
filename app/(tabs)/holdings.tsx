@@ -51,6 +51,7 @@ export default function HoldingsScreen() {
       onOpenDuration={() => router.push("/holding-duration")}
       onReviewSectors={() => router.push("/sector-suggestions")}
       onOpenFutures={() => router.push("/futures")}
+      onOpenSips={() => router.push("/sips")}
       onAddTrade={() => {
         router.push("/add-holding");
       }}

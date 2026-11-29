@@ -46,25 +46,40 @@ describe("SettingsScreen", () => {
       expect(createPortfolioStore({ storage }).getState().preferences).toMatchObject({ appearance, displayMode: "minimal", maskWealthValues: true });
     }
   });
-  it.each(["standard", "minimal"] as const)("separates investment tools from backup and groups app facts once in %s mode", async (displayMode) => {
+  it.each(["standard", "minimal"] as const)("keeps Settings to preferences and groups app facts once in %s mode", async (displayMode) => {
     const store = createPortfolioStore({ storage: createMemoryJsonStorage() });
     store.getState().updatePreferences({ displayMode });
     const view = await render(<SettingsScreen store={store} />);
-    const tools = within(view.getByTestId("futures-settings-card"));
+    // Tools live on their screens now (#880): Holdings › Add and the Dashboard allocation card.
+    expect(view.queryByTestId("futures-settings-card")).toBeNull();
+    expect(view.queryByRole("header", { name: "Investment tools" })).toBeNull();
+    for (const id of ["open-futures-action", "open-allocation-targets", "open-sips", "open-import-file"]) {
+      expect(view.queryByTestId(id)).toBeNull();
+    }
     const backup = within(view.getByTestId("backup-settings-card"));
-    expect(tools.getByRole("header", { name: "Investment tools" })).toBeTruthy();
-    expect(tools.getByTestId("open-futures-action")).toBeTruthy();
-    expect(tools.queryByTestId("restore-backup-action")).toBeNull();
-    expect(backup.queryByTestId("open-futures-action")).toBeNull();
     expect(backup.getByText("Save a copy to a location you choose, protected with a passphrase if you like.")).toBeTruthy();
     expect(backup.getByText("Review a backup before it replaces this device's portfolio.")).toBeTruthy();
-    const layout = JSON.stringify(view.toJSON());
-    expect(layout.indexOf('"testID":"futures-settings-card"')).toBeLessThan(layout.indexOf('"testID":"backup-settings-card"'));
     expect(view.getAllByRole("header", { name: "App information" })).toHaveLength(1);
     expect(view.queryByText("About")).toBeNull();
     expect(view.getByText("Base currency")).toBeTruthy();
     expect(view.getByText("Version")).toBeTruthy();
   });
+
+  it("shows Appearance as one segmented row", async () => {
+    const store = createPortfolioStore({ storage: createMemoryJsonStorage() });
+    const view = await render(<SettingsScreen store={store} />);
+    const group = within(view.getByTestId("appearance-settings"));
+    expect(group.getAllByRole("radio").map((radio) => radio.props.accessibilityLabel)).toEqual([
+      "Follow system appearance",
+      "Light appearance",
+      "Dark appearance",
+    ]);
+    await fireEvent.press(view.getByTestId("appearance-dark"));
+    expect(store.getState().preferences.appearance).toBe("dark");
+    expect(view.getByTestId("appearance-dark").props.accessibilityState.checked).toBe(true);
+    expect(view.getByTestId("appearance-system").props.accessibilityState.checked).toBe(false);
+  });
+
   it("uses named choices and disclosures without generic action text", async () => {
     const store = createPortfolioStore({ storage: createMemoryJsonStorage() });
     const view = await render(<SettingsScreen store={store} />);
@@ -110,8 +125,6 @@ describe("SettingsScreen", () => {
     await fireEvent.press(getByTestId("restore-backup-action"));
     expect(mockPush).toHaveBeenNthCalledWith(1, "/backup?mode=export");
     expect(mockPush).toHaveBeenNthCalledWith(2, "/backup?mode=restore");
-    await fireEvent.press(getByTestId("open-futures-action"));
-    expect(mockPush).toHaveBeenNthCalledWith(3, "/futures");
 
     await fireEvent.press(getByTestId("privacy-details-toggle"));
     expect(getByText("Backups are not encrypted unless you protect them with a passphrase: save them only somewhere you trust.")).toBeTruthy();

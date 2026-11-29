@@ -1,6 +1,6 @@
 appId: ${APP_ID}
 ---
-# SIP templates (#766): add a deposit-funded SIP from Settings, confirm the
+# SIP templates (#766): add a deposit-funded SIP from Holdings › Add (#880), confirm the
 # due instalment from the Dashboard with a typed price, and assert the stored
 # template, purchase and Cash deposit through e2e-evidence.
 - launchApp:
@@ -14,13 +14,15 @@ appId: ${APP_ID}
 - extendedWaitUntil:
     visible: Visual QA portfolio seeded.
     timeout: 30000
-- openLink: "${SCHEME}:///settings"
+- openLink: "${SCHEME}:///holdings"
+- tapOn:
+    id: holdings-add-button
 - scrollUntilVisible:
     element:
-      id: open-sips
+      id: holdings-open-sips
     direction: DOWN
 - tapOn:
-    id: open-sips
+    id: holdings-open-sips
 - extendedWaitUntil:
     visible:
       id: sips-screen

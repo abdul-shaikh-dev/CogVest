@@ -72,6 +72,8 @@ type HoldingsScreenProps = {
   /** A new object requests that destination once, e.g. from the Dashboard EPF card. */
   destinationRequest?: { destination: HoldingsDestination };
   onOpenFutures?: () => void;
+  /** SIP templates, reached from the Add sheet (#880). */
+  onOpenSips?: () => void;
   onImportHoldings?: () => void;
   onImportTransactions?: () => void;
   onImportFile?: () => void;
@@ -103,6 +105,7 @@ export function HoldingsScreen({
   onAddEpfAccount,
   destinationRequest,
   onOpenFutures,
+  onOpenSips,
   onImportHoldings,
   onImportTransactions,
   onImportFile,
@@ -353,7 +356,7 @@ export function HoldingsScreen({
                 onPress={toggleMaskWealthValues}
                 testID="holdings-header-mask-toggle"
               />
-              {onAddTrade || onAddPpfAccount || onRecordPurchase || onOpenFutures ? (
+              {onAddTrade || onAddPpfAccount || onRecordPurchase || onOpenFutures || onOpenSips ? (
                 <IconButton
                   prominent
                   accessibilityLabel="Add Holding"
@@ -522,6 +525,7 @@ export function HoldingsScreen({
               onImportTransactions={onImportTransactions}
               onImportFile={onImportFile}
               onOpenFutures={onOpenFutures}
+              onOpenSips={onOpenSips}
               onQuickSetup={onQuickSetup}
               onRecordPurchase={onRecordPurchase}
               quickSetupSavedCount={quickSetupSavedCount}

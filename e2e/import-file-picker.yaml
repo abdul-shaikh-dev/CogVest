@@ -1,6 +1,6 @@
 appId: ${APP_ID}
 ---
-# "Import a file" (#771): one entry in Settings reads the chosen file, detects
+# "Import a file" (#771): the Holdings Add sheet entry (#880) reads the chosen file, detects
 # a CogVest transactions CSV and opens its review with the file already read.
 # The runner copies fixtures/transactions-import-v1.csv into Downloads.
 - launchApp:
@@ -20,14 +20,15 @@ appId: ${APP_ID}
     visible:
       id: "visual-qa-seed-screen"
     timeout: 10000
-- openLink: "${SCHEME}:///settings"
+- openLink: "${SCHEME}:///holdings"
+- tapOn:
+    id: holdings-add-button
 - scrollUntilVisible:
     element:
-      id: "open-import-file"
+      id: import-file-option
     direction: DOWN
-    timeout: 10000
 - tapOn:
-    id: "open-import-file"
+    id: import-file-option
 - extendedWaitUntil:
     visible:
       id: "import-file-screen"
