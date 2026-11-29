@@ -84,6 +84,7 @@ function EnabledQa({ page }: { page?: string }) {
         measurementBasis: _measurementBasis,
         savingsGoals: _savingsGoals,
         sipTemplates: _sipTemplates,
+        fixedDeposits: _fixedDeposits,
         ...legacy
       } = createEmptyPortfolioSnapshot();
       storage.setRawItem(portfolioStorageKey, JSON.stringify({ ...legacy, schemaVersion: 15,
