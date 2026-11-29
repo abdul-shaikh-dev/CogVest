@@ -265,6 +265,13 @@ Inputs:
 - Validation errors use `Negative` with concise copy.
 - Keep finance inputs explicit: quantity, price per unit, fees, date, currency.
 - Preserve keyboard ergonomics on Android.
+- Passphrase and password fields start hidden and end with a show/hide eye
+  button (Material's password toggle): eye to show, eye-off to hide, a 48 dp
+  target, spoken as "Show passphrase" / "Hide passphrase". `FormTextField`
+  adds it whenever `secureTextEntry` is set; pass `secretName` for the spoken
+  word. A shown secret uses Android's visible-password keyboard so it stays
+  out of suggestions. The brief flash of each typed character is Android's
+  "Show passwords" setting, not something the app controls.
 
 Navigation:
 
