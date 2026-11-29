@@ -8,7 +8,7 @@ appId: ${APP_ID}
 - scrollUntilVisible:
     element:
       id: display-mode-${MODE}
-    direction: UP
+    direction: DOWN
 - tapOn:
     id: display-mode-${MODE}
 - openLink: "${SCHEME}:///holdings"
@@ -57,6 +57,10 @@ appId: ${APP_ID}
           direction: UP
       - tapOn:
           id: holding-view-records
+      # History now sits above the position and actions (#877).
+      - scrollUntilVisible:
+          element: "History"
+          direction: UP
 - scrollUntilVisible:
     element: "History"
     direction: DOWN

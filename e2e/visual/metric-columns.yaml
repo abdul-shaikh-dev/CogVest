@@ -8,6 +8,10 @@ appId: ${APP_ID}
       id: dashboard-screen
     timeout: 60000
 - openLink: "${SCHEME}:///settings"
+- scrollUntilVisible:
+    element:
+      id: display-mode-minimal
+    direction: DOWN
 - tapOn:
     id: display-mode-minimal
 - openLink: "${SCHEME}:///dashboard"
@@ -27,6 +31,10 @@ appId: ${APP_ID}
 - assertNotVisible: "Holding P&L %"
 - takeScreenshot: .expo/metric-columns/${SIZE}/holdings-minimal
 - openLink: "${SCHEME}:///settings"
+- scrollUntilVisible:
+    element:
+      id: display-mode-standard
+    direction: DOWN
 - tapOn:
     id: display-mode-standard
 - openLink: "${SCHEME}:///dashboard"
@@ -45,7 +53,11 @@ appId: ${APP_ID}
 - scrollUntilVisible:
     element: "Invested in remaining units"
     direction: DOWN
-- assertVisible: "Holding P&L %"
+# Details show the signed P&L pair without labels (#877).
+- assertVisible:
+    id: holding-detail-pnl
+- assertVisible:
+    id: holding-detail-pnl-percent
 - assertVisible: "₹11,00,000.00"
 - takeScreenshot: .expo/metric-columns/${SIZE}/holding-detail
 - back

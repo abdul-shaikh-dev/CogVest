@@ -202,6 +202,13 @@ export function formatSignedCompactINR(value: number) {
   return value > 0 ? `+${amount}` : amount;
 }
 
+/** Exact INR with a plus sign for gains; losses keep formatINR's minus. */
+export function formatSignedINR(value: number) {
+  const amount = formatINR(value);
+
+  return value > 0 ? `+${amount}` : amount;
+}
+
 export function formatHoldingWeight(value: number) {
   if (value > 0 && value < 0.05) return "<0.1%";
   return `${value.toFixed(1)}%`;
