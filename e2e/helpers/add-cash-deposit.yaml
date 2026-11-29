@@ -2,11 +2,11 @@ appId: ${APP_ID}
 ---
 # Adds a cash deposit of ${AMOUNT} labelled ${LABEL}, dated today, and returns
 # to the Cash list.
-- tapOn:
-    id: "tab-cash"
-    retryTapIfNoChange: true
-- assertVisible:
-    id: "cash-screen"
+- openLink: "${SCHEME}:///cash"
+- extendedWaitUntil:
+    visible:
+      id: "cash-screen"
+    timeout: 15000
 - tapOn:
     id: "cash-entry-deposit"
 - scrollUntilVisible:

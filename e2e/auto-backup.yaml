@@ -109,7 +109,7 @@ appId: ${APP_ID}
     timeout: 60000
 - copyTextFrom:
     id: auto-backup-file
-- evalScript: ${output.backupName = maestro.copiedText.replace('Latest file: ', '')}
+- evalScript: ${output.backupName = maestro.copiedText.substring(maestro.copiedText.indexOf('CogVest-auto-'))}
 
 # Start again from an empty app; the backup file stays in shared storage.
 - launchApp:
