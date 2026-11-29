@@ -1,7 +1,8 @@
 import { useState } from "react";
 import { StyleSheet, View } from "react-native";
+import { router } from "expo-router";
 
-import { AppText, CategoryIcon, DisclosureButton, GapLabel, MaskedValue, TargetBar } from "@/src/components/common";
+import { AppText, CategoryIcon, DisclosureButton, GapLabel, GroupedListRow, MaskedValue, TargetBar } from "@/src/components/common";
 import {
   calculateAllocationDrift,
   type AllocationActual,
@@ -46,6 +47,25 @@ export function useAllocationTargetComparison({ allocation, displayMode, targets
   const rows = new Map(visible && drift.status === "available"
     ? drift.rows.map((row) => [row.assetClass, row] as const) : []);
   return { drift, expanded, minimal, rows, toggle: () => setExpanded((value) => !value), visible };
+}
+
+/**
+ * The way to set or change targets, at the foot of the allocation card (#880).
+ * Shown in Standard and Minimal, with or without targets, so the screen stays
+ * reachable now that Settings no longer lists it.
+ */
+export function AllocationTargetsLink({ targets }: { targets: AllocationTargets | null | undefined }) {
+  return (
+    <GroupedListRow
+      meta={targets
+        ? `Equity ${targets.equity}% · Debt ${targets.debt}% · Crypto ${targets.crypto}% · Cash ${targets.cash}%`
+        : "Set the mix you aim for and see the drift here."}
+      onPress={() => router.push("/allocation-targets")}
+      showChevron
+      testID="dashboard-edit-targets"
+      title={targets ? "Edit target mix" : "Set a target mix"}
+    />
+  );
 }
 
 /** Above the legend: the Minimal Mode toggle, and what the marker means. */

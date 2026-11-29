@@ -8,6 +8,8 @@ import { buildAllocationTargets, targetDraftFrom, targetTotalText } from "../tar
 import { gapText } from "../targetViewModel";
 
 jest.mock("@/modules/cogvest-widget", () => ({ setWidgetSnapshotAsync: jest.fn(async () => undefined) }));
+const mockPush = jest.fn();
+jest.mock("expo-router", () => ({ router: { push: (...args: unknown[]) => mockPush(...args) } }));
 
 // The fixture is ₹2,00,000, all Debt: a debt holding, PPF and EPF.
 const now = epfReportingDate;
@@ -32,6 +34,20 @@ describe("target allocation on the Dashboard (#764)", () => {
     expect(screen.getByTestId("dashboard-target-new-money-equity").props.accessibilityLabel).toBe("₹2,00,000.00");
     expect(screen.queryByTestId("dashboard-target-new-money-debt")).toBeNull();
     expect(screen.queryByText(/\b(buy|sell)\b/iu)).toBeNull();
+  });
+
+  it.each(["standard", "minimal"] as const)("reaches the targets screen from the allocation card in %s mode (#880)", async (displayMode) => {
+    mockPush.mockClear();
+    const store = createEpfReportingFixture();
+    store.getState().updatePreferences({ displayMode });
+    const screen = await render(<DashboardScreen now={now} store={store} />);
+    const link = screen.getByTestId("dashboard-edit-targets");
+    expect(link).toHaveTextContent(/Set a target mix/u);
+    await act(async () => store.getState().saveAllocationTargets({ cash: 5, crypto: 10, debt: 25, equity: 60 }));
+    expect(screen.getByTestId("dashboard-edit-targets"))
+      .toHaveTextContent(/Edit target mix.*Equity 60% · Debt 25% · Crypto 10% · Cash 5%/u);
+    await fireEvent.press(screen.getByTestId("dashboard-edit-targets"));
+    expect(mockPush).toHaveBeenCalledWith("/allocation-targets");
   });
 
   it("hides amounts when masked and folds away in Minimal Mode", async () => {

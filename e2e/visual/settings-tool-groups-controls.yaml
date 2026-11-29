@@ -1,15 +1,19 @@
 appId: ${APP_ID}
 ---
-- openLink: "${SCHEME}:///settings"
+# Futures moved from Settings to Holdings › Add (#880).
+- openLink: "${SCHEME}:///holdings"
+- tapOn:
+    id: holdings-add-button
 - scrollUntilVisible:
     element:
-      id: open-futures-action
-    direction: UP
+      id: holdings-open-futures
+    direction: DOWN
 - tapOn:
-    id: open-futures-action
+    id: holdings-open-futures
 - assertVisible: "USDT Futures"
 - tapOn:
     id: futures-back
+- openLink: "${SCHEME}:///settings"
 - scrollUntilVisible:
     element:
       id: backup-portfolio-action

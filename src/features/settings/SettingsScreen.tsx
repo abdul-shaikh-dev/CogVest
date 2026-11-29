@@ -2,7 +2,7 @@ import * as Haptics from "expo-haptics";
 import Constants from "expo-constants";
 import { Ionicons } from "@expo/vector-icons";
 import { useState } from "react";
-import { Pressable, StyleSheet, View, useWindowDimensions } from "react-native";
+import { Pressable, StyleSheet, View } from "react-native";
 import { router } from "expo-router";
 import type { StoreApi } from "zustand/vanilla";
 
@@ -14,7 +14,7 @@ import {
   ScreenContainer,
   ScreenHeader,
   SectionHeader,
-  getAdaptiveLayoutMode,
+  SegmentedControl,
 } from "@/src/components/common";
 import { getPortfolioStore, type PortfolioStoreState } from "@/src/store";
 import { BackupReminderSettings } from "@/src/features/backup/BackupReminderSettings";
@@ -32,6 +32,13 @@ type SettingsScreenProps = {
   /** The App lock setting shows only when this is given (#761). */
   appLockStore?: StoreApi<AppLockState>;
 };
+
+// Short labels so the three fit one segmented row (#880).
+const appearanceOptions = [
+  { accessibilityLabel: "Follow system appearance", label: "System", testID: "appearance-system", value: "system" as const },
+  { accessibilityLabel: "Light appearance", label: "Light", testID: "appearance-light", value: "light" as const },
+  { accessibilityLabel: "Dark appearance", label: "Dark", testID: "appearance-dark", value: "dark" as const },
+];
 
 const displayOptions = [
   {
@@ -53,14 +60,10 @@ export function SettingsScreen({
 }: SettingsScreenProps) {
   const { colors } = useTheme();
   const styles = useStyles();
-  const { fontScale } = useWindowDimensions();
-  const stacked = getAdaptiveLayoutMode(fontScale) !== "standard";
   const [isPrivacyDetailsExpanded, setIsPrivacyDetailsExpanded] =
     useState(false);
   const [isPriceDetailsExpanded, setIsPriceDetailsExpanded] = useState(false);
   const {
-    allocationTargets,
-    sipTemplates,
     appearance,
     blockScreenCapture,
     setAppearance,
@@ -196,105 +199,34 @@ export function SettingsScreen({
 
         <PremiumCard section testID="appearance-settings">
           <SectionHeader title="Appearance" />
-          <View accessibilityLabel="Appearance" accessibilityRole="radiogroup">
-            {([
-              { value: "system", label: "Follow system" },
-              { value: "light", label: "Light" },
-              { value: "dark", label: "Dark" },
-            ] as const).map((option) => (
-              <Pressable key={option.value} accessibilityRole="radio"
-                accessibilityLabel={`${option.label} appearance`}
-                accessibilityState={{ checked: appearance === option.value }}
-                testID={`appearance-${option.value}`}
-                onPress={() => setAppearance(option.value)}
-                style={({ pressed }) => [styles.appearanceOption, pressed && styles.pressed]}>
-                <AppText style={styles.appearanceLabel}>{option.label}</AppText>
-                <Ionicons accessible={false} name={appearance === option.value ? "radio-button-on" : "radio-button-off"}
-                  size={24} color={appearance === option.value ? colors.primary : colors.text.secondary} />
-              </Pressable>
-            ))}
-          </View>
+          <SegmentedControl
+            accessibilityLabel="Appearance"
+            onSelect={setAppearance}
+            options={appearanceOptions}
+            selected={appearance}
+          />
         </PremiumCard>
 
         <PremiumCard section testID="display-mode-settings">
           <SectionHeader title="Display" />
-          <View testID="display-mode-options" accessibilityLabel="Display mode" accessibilityRole="radiogroup" style={[styles.modeOptions, stacked && styles.modeOptionsStacked]}>
-            {displayOptions.map((option) => {
-              const selected = displayMode === option.value;
-
-              return (
-                <Pressable
-                  accessibilityLabel={`${option.label} display mode`}
-                  accessibilityHint={option.description}
-                  accessibilityRole="radio"
-                  accessibilityState={{ checked: selected }}
-                  key={option.value}
-                  onPress={() => {
-                    void handleDisplayModeChange(option.value);
-                  }}
-                  style={({ pressed }) => [
-                    styles.modeOption,
-                    selected && styles.modeOptionSelected,
-                    pressed && styles.pressed,
-                  ]}
-                  testID={`display-mode-${option.value}`}
-                >
-                  <Ionicons
-                    accessible={false}
-                    importantForAccessibility="no-hide-descendants"
-                    name={selected ? "radio-button-on" : "radio-button-off"}
-                    size={24}
-                    color={selected ? colors.primary : colors.text.secondary}
-                    style={styles.controlIcon}
-                  />
-                  <AppText style={styles.modeLabel} weight="bold">{option.label}</AppText>
-                </Pressable>
-              );
-            })}
-          </View>
+          <SegmentedControl
+            accessibilityLabel="Display mode"
+            onSelect={(mode) => {
+              void handleDisplayModeChange(mode);
+            }}
+            options={displayOptions.map((option) => ({
+              accessibilityHint: option.description,
+              accessibilityLabel: `${option.label} display mode`,
+              label: option.label,
+              testID: `display-mode-${option.value}`,
+              value: option.value,
+            }))}
+            selected={displayMode}
+            testID="display-mode-options"
+          />
           <AppText color="secondary" variant="caption" accessibilityLiveRegion="polite" testID="display-mode-description">
             {displayOptions.find((option) => option.value === displayMode)?.description}
           </AppText>
-        </PremiumCard>
-
-        <PremiumCard section testID="futures-settings-card">
-          <SectionHeader title="Investment tools" />
-          <GroupedListRow
-            icon="swap-horizontal-outline"
-            title="Binance USDT futures"
-            meta="Manually record cross-margin, one-way positions and wallet activity."
-            onPress={() => router.push("/futures")}
-            showChevron
-            testID="open-futures-action"
-          />
-          <GroupedListRow
-            icon="pie-chart-outline"
-            title="Target allocation"
-            meta={allocationTargets
-              ? `Equity ${allocationTargets.equity}% · Debt ${allocationTargets.debt}% · Crypto ${allocationTargets.crypto}% · Cash ${allocationTargets.cash}%`
-              : "Set the mix you aim for and see the drift on the Dashboard."}
-            onPress={() => router.push("/allocation-targets")}
-            showChevron
-            testID="open-allocation-targets"
-          />
-          <GroupedListRow
-            icon="repeat-outline"
-            title="SIPs"
-            meta={sipTemplates.length
-              ? `${sipTemplates.length === 1 ? "1 SIP" : `${sipTemplates.length} SIPs`}. The Dashboard asks you to confirm each instalment.`
-              : "Get a monthly reminder to confirm each SIP purchase."}
-            onPress={() => router.push("/sips")}
-            showChevron
-            testID="open-sips"
-          />
-          <GroupedListRow
-            icon="document-attach-outline"
-            title="Import a file"
-            meta="CAS, Zerodha tradebook, EPF or PPF statement, or a CogVest CSV. CogVest opens the matching review."
-            onPress={() => router.push("/import-file")}
-            showChevron
-            testID="open-import-file"
-          />
         </PremiumCard>
 
         <PremiumCard section testID="backup-settings-card">
@@ -453,8 +385,6 @@ export function SettingsScreen({
 }
 
 const useStyles = createThemedStyles((colors) => StyleSheet.create({
-  appearanceOption: { flexDirection: "row", alignItems: "center", gap: spacing.md, minHeight: interaction.minimumTouchTarget, paddingVertical: spacing.sm },
-  appearanceLabel: { flex: 1 },
   controlIcon: {
     flexShrink: 0,
   },
@@ -480,29 +410,6 @@ const useStyles = createThemedStyles((colors) => StyleSheet.create({
     minHeight: interaction.minimumTouchTarget,
     paddingVertical: spacing.xs,
   },
-  modeOption: {
-    flex: 1,
-    alignItems: "center",
-    borderRadius: radii.button,
-    flexDirection: "row",
-    gap: spacing.md,
-    justifyContent: "center",
-    minHeight: interaction.minimumTouchTarget,
-    paddingHorizontal: spacing.md,
-    paddingVertical: spacing.sm,
-  },
-  modeOptionSelected: {
-    backgroundColor: colors.surface.elevated,
-  },
-  modeOptions: {
-    flexDirection: "row",
-    backgroundColor: colors.surface.card,
-    borderRadius: radii.button,
-    padding: spacing.xs,
-    gap: spacing.xs,
-  },
-  modeOptionsStacked: { flexDirection: "column" },
-  modeLabel: { flexShrink: 1 },
   pressed: {
     opacity: interaction.pressedOpacity,
   },

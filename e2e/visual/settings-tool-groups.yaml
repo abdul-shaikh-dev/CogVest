@@ -13,14 +13,15 @@ appId: ${APP_ID}
     id: display-mode-${MODE}
 - scrollUntilVisible:
     element:
-      id: open-futures-action
+      id: backup-portfolio-action
     direction: DOWN
     centerElement: true
 - runFlow:
     when:
       true: ${PHASE == 'after'}
     commands:
-      - assertVisible: "Investment tools"
+      # Settings holds preferences only (#880).
+      - assertNotVisible: "Investment tools"
 - takeScreenshot: .expo/settings-tool-groups/${PHASE}/${SIZE}/${MODE}-tools
 - scrollUntilVisible:
     element: "Version"
