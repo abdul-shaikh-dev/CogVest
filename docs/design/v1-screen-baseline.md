@@ -123,10 +123,11 @@ not repeat Dashboard's portfolio-value hero.
 The focused-detail direction approved on 8 September 2026 supersedes the #278
 visual hierarchy. Its preview and interaction contract live in
 `docs/design/previews/holdings-focused-detail/` (PR #308). Search and existing
-filters precede a grouped list with hairline row separators. Each row leads with
-name, useful instrument identity, honest Manual provenance and current value,
-followed by aligned Invested, signed P&L amount and percentage, and Weight
-metrics. Weight uses market holdings only, excluding cash and PPF, and must not
+filters precede a grouped list with hairline row separators. The Standard row
+has two lines (#873): name and current value, then instrument identity, honest
+Manual provenance and weight on the left with the signed P&L amount and
+percentage on the right. Labels are not repeated on every row; invested value
+lives in holding details. Weight uses market holdings only, excluding cash and PPF, and must not
 imply whole-portfolio allocation. Raw identifiers such as an ISIN belong in
 holding details rather than the list. Incomplete allocation is explained once
 rather than repeated on every row.
@@ -136,11 +137,12 @@ without reducing font sizes or truncating financial values. The 3dp weight bar
 uses that shared gap rather than extra top spacing. Large text and long names
 may grow the row naturally; do not impose a fixed height.
 
-Amounts and percentages each need their own label and value. Holdings uses
-adjacent `Holding P&L` and `Holding P&L %` cells, followed by Invested and Weight.
-On narrow or enlarged-text layouts, keep the P&L pair together above Invested
-and Weight. Dashboard and Add Holding review use the same separate-metric
-pattern. Progress labels its pair Difference and Difference %, not P&L, because
+Holdings rows show the P&L amount and percentage as one signed pair without
+labels; the list footnote explains they are since investment. On narrow or
+enlarged-text layouts the pair wraps below identity and weight rather than
+clipping. A row whose valuation is pending shows its invested value in place of
+P&L. Holding details, Dashboard and Add Holding review keep separate labelled
+`Holding P&L` and `Holding P&L %` metrics. Progress labels its pair Difference and Difference %, not P&L, because
 the stored investment comparison is not lifetime profit. Minimal Mode keeps
 its existing disclosures; this pattern applies when metrics are shown.
 

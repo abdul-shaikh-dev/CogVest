@@ -77,12 +77,15 @@ appId: ${APP_ID}
 - assertVisible:
     id: "holdings-screen"
 - assertVisible: "Reliance Industries"
-- assertVisible: "Invested"
-- assertVisible: "₹180"
+- assertVisible:
+    id: "holding-pnl-.*"
 - tapOn:
     id: "holding-row-.*"
 - assertVisible:
     id: "holding-expanded-.*"
+# Invested moved from the row to holding details (#873).
+- assertVisible: "Invested in remaining units"
+- assertVisible: "₹180.00"
 - assertVisible:
     id: "holding-quantity-.*"
 - assertVisible: "Quantity"

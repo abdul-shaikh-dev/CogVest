@@ -17,7 +17,7 @@ appId: ${APP_ID}
 - inputText: "HDFC"
 - hideKeyboard
 - assertVisible:
-    id: holding-invested-visual-qa-asset-hdfc
+    id: holding-pnl-visual-qa-asset-hdfc
 - tapOn:
     id: holding-row-visual-qa-asset-hdfc
 - assertVisible:
@@ -37,7 +37,7 @@ appId: ${APP_ID}
     id: holding-detail-back
 - assertVisible: "HDFC"
 - assertVisible:
-    id: holding-invested-visual-qa-asset-hdfc
+    id: holding-pnl-visual-qa-asset-hdfc
 - takeScreenshot: .expo/holdings-focused-list
 - tapOn:
     id: holding-row-visual-qa-asset-hdfc

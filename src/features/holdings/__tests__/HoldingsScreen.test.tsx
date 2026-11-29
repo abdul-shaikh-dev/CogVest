@@ -703,6 +703,11 @@ describe("HoldingsScreen", () => {
       <HoldingsScreen store={store} />,
     );
     expect(getByText("Valuation pending")).toBeTruthy();
+    // With no price, the row keeps the invested basis (masked) in place of P&L.
+    const invested = within(getByTestId(`holding-invested-${asset.id}`));
+    expect(invested.getByText("Invested")).toBeTruthy();
+    expect(invested.getByText(MASKED_INR_VALUE)).toBeTruthy();
+    expect(within(getByTestId(`holding-row-${asset.id}`)).queryByTestId(`holding-pnl-${asset.id}`)).toBeNull();
     expect(within(getByTestId(`holding-row-${asset.id}`)).queryByTestId(
       `holding-weight-track-${asset.id}`,
       { includeHiddenElements: true },
@@ -874,10 +879,12 @@ describe("HoldingsScreen", () => {
     expect(getByText("₹250")).toBeTruthy();
     expect(getByText("+25.00%")).toBeTruthy();
     const row = within(getByTestId(`holding-row-${asset.id}`));
-    expect(row.getByText("Invested")).toBeTruthy();
-    expect(row.getByText("₹200")).toBeTruthy();
-    expect(row.getByText("Holding P&L")).toBeTruthy();
-    expect(row.getByText("Holding P&L %")).toBeTruthy();
+    // Two-line row (#873): no repeated labels, and invested moves to detail.
+    expect(row.queryByText("Invested")).toBeNull();
+    expect(row.queryByText("₹200")).toBeNull();
+    expect(row.queryByText("Holding P&L")).toBeNull();
+    expect(row.queryByText("Holding P&L %")).toBeNull();
+    expect(row.queryByText("Weight")).toBeNull();
     const amount = within(getByTestId(`holding-pnl-${asset.id}`));
     const percentage = within(getByTestId(`holding-pnl-percent-${asset.id}`));
     expect(amount.getByText("+₹50")).toBeTruthy();
@@ -889,8 +896,7 @@ describe("HoldingsScreen", () => {
       color: colors.profit,
       fontVariant: ["tabular-nums"],
     });
-    expect(row.getByText("Weight")).toBeTruthy();
-    expect(row.getByText("100.0%")).toBeTruthy();
+    expect(within(getByTestId(`holding-weight-${asset.id}`)).getByText("100.0%")).toBeTruthy();
     expect(getByTestId(`holding-weight-track-${asset.id}`, { includeHiddenElements: true })
       .props.children.props.style).toEqual(expect.arrayContaining([{ width: "100%" }]));
     expect(queryByText("Live price")).toBeNull();

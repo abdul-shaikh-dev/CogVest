@@ -33,8 +33,10 @@ appId: ${APP_ID}
 - assertVisible: "Holdings P&L on .*"
 - takeScreenshot: .expo/metric-columns/${SIZE}/dashboard
 - openLink: "${SCHEME}:///holdings"
-- assertVisible: "Holding P&L"
-- assertVisible: "Holding P&L %"
+- assertVisible:
+    id: holding-pnl-visual-qa-asset-bitcoin
+- assertVisible:
+    id: holding-pnl-percent-visual-qa-asset-bitcoin
 - takeScreenshot: .expo/metric-columns/${SIZE}/holdings
 - tapOn:
     id: holding-row-visual-qa-asset-bitcoin
