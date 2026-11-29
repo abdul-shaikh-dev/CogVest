@@ -52,6 +52,11 @@ appId: ${APP_ID}
     id: backup-reminder-row
 - tapOn:
     id: backup-reminder-7
+# The sheet closes; the row may sit below the fold again.
+- scrollUntilVisible:
+    element:
+      id: backup-reminder-row
+    direction: DOWN
 # selector: the chosen interval shown on the row is under test
 - assertVisible: "After 7 days"
 - tapOn:

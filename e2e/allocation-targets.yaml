@@ -49,7 +49,7 @@ appId: ${APP_ID}
     id: allocation-target-save
 - extendedWaitUntil:
     visible:
-      id: settings-screen
+      id: dashboard-screen
     timeout: 15000
 - runFlow: helpers/open-e2e-evidence.yaml
 - scrollUntilVisible:
