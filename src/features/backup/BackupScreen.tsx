@@ -290,6 +290,7 @@ export function BackupScreen({
                   setPassphrase(value);
                   setPassphraseError(undefined);
                 }}
+                secretName="passphrase"
                 secureTextEntry
                 testID="backup-passphrase"
                 value={passphrase}
@@ -300,6 +301,7 @@ export function BackupScreen({
                   setConfirmation(value);
                   setPassphraseError(undefined);
                 }}
+                secretName="passphrase"
                 secureTextEntry
                 testID="backup-passphrase-confirm"
                 value={confirmation}
@@ -347,6 +349,7 @@ export function BackupScreen({
             onChangeText={setUnlockPassphrase}
             onSubmitEditing={() => void unlockBackup()}
             returnKeyType="done"
+            secretName="passphrase"
             secureTextEntry
             testID="backup-unlock-passphrase"
             value={unlockPassphrase}
