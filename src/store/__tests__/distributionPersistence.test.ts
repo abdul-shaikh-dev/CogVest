@@ -184,6 +184,7 @@ describe("payout records", () => {
     delete legacy.measurementBasis;
     delete legacy.savingsGoals;
     delete legacy.sipTemplates;
+    delete legacy.fixedDeposits;
     storage.setRawItem(portfolioStorageKey, JSON.stringify(legacy));
     const migrated = createPortfolioStore({ storage, now });
     expect(migrated.getState().captureBackup().payload).toEqual(store.getState().captureBackup().payload);

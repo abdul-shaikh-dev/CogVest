@@ -57,9 +57,10 @@ function payload(): BackupPayload {
       ppfAccounts: [{ balanceAsOf: "2026-01-01", confirmedBalance: 0, createdAt: "2026-01-01T10:00:00.000Z", id: "ppf-account", legacyAssetId: "asset-ppf", nickname: "Primary", opening: { kind: "financialYear" as const, financialYearStart: 2025 }, provider: "India Post", status: "active" as const }],
       ppfLedgerEntries: [{ accountId: "ppf-account", amount: 500, date: "2026-01-02", id: "ppf-contribution", recordedAt: "2026-01-02T10:00:00.000Z", type: "contribution" as const }],
       preferences: { defaultChartRange: "ALL", displayMode: "standard", hasCompletedOnboarding: true, maskWealthValues: false },
-      schemaVersion: 21,
+      schemaVersion: 22,
       savingsGoals: [],
       sipTemplates: [],
+      fixedDeposits: [],
       measurementBasis: null,
       distributionCoverage: [],
       distributions: [],
@@ -127,7 +128,7 @@ describe("portable portfolio backup", () => {
   it("round trips catalog bonus credits in schema14 with additional-share inventory semantics", async () => {
     const original = bonusPayload();
     const text = await createPortfolioBackup(original, { appVersion: "1", createdAt: "2026-09-11T10:00:00.000Z" }, digest);
-    expect(JSON.parse(text).payload.portfolio.schemaVersion).toBe(21);
+    expect(JSON.parse(text).payload.portfolio.schemaVersion).toBe(22);
     expect((await parsePortfolioBackup(text, digest)).payload).toEqual(original);
   });
 
@@ -159,6 +160,7 @@ describe("portable portfolio backup", () => {
     delete source.payload.portfolio.measurementBasis;
     delete source.payload.portfolio.savingsGoals;
     delete source.payload.portfolio.sipTemplates;
+    delete source.payload.portfolio.fixedDeposits;
     function canonical(value: unknown): string {
       if (value === null || typeof value !== "object") return JSON.stringify(value);
       if (Array.isArray(value)) return `[${value.map(canonical).join(",")}]`;
@@ -167,12 +169,12 @@ describe("portable portfolio backup", () => {
     }
     const signed = { ...source, checksum: await digest(canonical(source)) };
     expect((await parsePortfolioBackup(JSON.stringify(signed), digest)).payload).toEqual(payload());
-    expect(validateBackupPayload(source.payload).portfolio.schemaVersion).toBe(21);
+    expect(validateBackupPayload(source.payload).portfolio.schemaVersion).toBe(22);
     signed.payload.portfolio.preferences.maskWealthValues = true;
     await expect(parsePortfolioBackup(JSON.stringify(signed), digest)).rejects.toThrow("checksum");
   });
 
-  it.each([8, 22])("rejects unsupported portfolio schema %s", (schemaVersion) => {
+  it.each([8, 23])("rejects unsupported portfolio schema %s", (schemaVersion) => {
     const current = payload();
     expect(() => validateBackupPayload({ ...current, portfolio: { ...current.portfolio, schemaVersion } })).toThrow("supported snapshot");
   });

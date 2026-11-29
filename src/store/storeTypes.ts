@@ -12,6 +12,7 @@ import {
 import type { PpfCsvImportInput } from "@/src/domain/ppfCsvImport";
 import type { PpfMergeInput } from "@/src/domain/ppfCsvMerge";
 import type { savingsGoalProblems } from "@/src/domain/savingsGoals";
+import type { fixedDepositFieldProblems } from "@/src/domain/fixedDeposits";
 import type { sipTemplateProblems } from "@/src/domain/sipTemplates";
 import type { JsonStorage } from "@/src/services/storage";
 import type {
@@ -32,6 +33,7 @@ import type {
   Quote,
   QuoteCache,
   SavingsGoal,
+  FixedDeposit,
   SipTemplate,
   SellTrade,
   Trade,
@@ -103,6 +105,13 @@ export type PortfolioStoreState = RawPortfolioSnapshot & {
   /** Creates or edits one savings goal (#767). Never changes another record. */
   saveSavingsGoal: (input: SavingsGoalInput) => SavingsGoalResult;
   deleteSavingsGoal: (goalId: string) => SavingsGoalDeletionResult;
+  /**
+   * Creates or edits one fixed deposit (#763), closure included, and its owned
+   * Cash legs in the same save. Rejects a change that would overdraw Cash.
+   */
+  saveFixedDeposit: (input: FixedDepositInput) => FixedDepositResult;
+  /** Deletes a fixed deposit and the Cash legs it owns. */
+  deleteFixedDeposit: (depositId: string) => FixedDepositDeletionResult;
   /** Creates or edits one SIP template (#766). Never records a purchase. */
   saveSipTemplate: (input: SipTemplateInput) => SipTemplateResult;
   /** Deletes a SIP template. Purchases it confirmed stay. */
@@ -295,6 +304,16 @@ export type SavingsGoalResult =
   | { status: "rejected"; reason: "limit" }
   | { status: "rejected"; reason: "invalidEntry"; problems: ReturnType<typeof savingsGoalProblems> };
 export type AllocationTargetsResult = { status: "applied" } | { status: "rejected"; problems: string[] };
+export type FixedDepositInput = Omit<FixedDeposit, "createdAt">;
+export type FixedDepositResult =
+  | { status: "applied"; deposit: FixedDeposit }
+  | { status: "rejected"; reason: "limit" }
+  | { status: "rejected"; reason: "insufficientCash"; date: string }
+  | { status: "rejected"; reason: "invalidEntry"; problems: ReturnType<typeof fixedDepositFieldProblems> };
+export type FixedDepositDeletionResult =
+  | { status: "applied" }
+  | { status: "rejected"; reason: "notFound" }
+  | { status: "rejected"; reason: "insufficientCash"; date: string };
 export type SipTemplateInput = Pick<SipTemplate, "amountInr" | "assetId" | "dayOfMonth" | "funding" | "id" | "startMonth">;
 export type SipTemplateResult =
   | { status: "applied"; template: SipTemplate }

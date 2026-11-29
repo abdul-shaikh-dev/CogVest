@@ -13,7 +13,7 @@ export type XirrHistoryGap = XirrHistoryReference & {
     | "ambiguous-cash" | "unmatched-trade-cash" | "unlinked-trade"
     | "foreign-currency" | "missing-asset" | "opening-history"
     | "asset-transfer-boundary" | "ppf-history-and-boundary" | "futures-history-and-boundary"
-    | "epf-history-and-boundary";
+    | "epf-history-and-boundary" | "fixed-deposit-history-and-boundary";
 };
 
 export type PortfolioXirrHistoryInput = {
@@ -109,6 +109,9 @@ export function auditPortfolioXirrHistory(input: PortfolioXirrHistoryInput): Por
     } else if (entry.purpose === "epfTransfer") {
       // Paired EPF funding is internal only once EPF flows are complete inside the boundary.
       gap(reference, "epf-history-and-boundary");
+    } else if (entry.purpose === "fixedDepositTransfer") {
+      // Fixed deposits join XIRR history in a later step of #763.
+      gap(reference, "fixed-deposit-history-and-boundary");
     } else gap(reference, "ambiguous-cash");
   }
 

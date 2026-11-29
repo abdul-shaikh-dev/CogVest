@@ -13,7 +13,7 @@ import { selectRawSnapshot, type PortfolioStoreState } from "@/src/store";
 
 /** The records a backup saves, without preferences or actions. */
 const recordFields = [
-  "assets", "cashEntries", "distributionCoverage", "distributions", "epf", "futuresAccounts",
+  "assets", "cashEntries", "distributionCoverage", "distributions", "epf", "fixedDeposits", "futuresAccounts",
   "measurementBasis", "monthlySnapshots", "openingPositions", "ppfAccounts", "ppfLedgerEntries",
   "preferences", "savingsGoals", "trades",
 ] as const satisfies readonly (keyof PortfolioStoreState)[];

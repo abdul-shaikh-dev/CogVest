@@ -46,6 +46,7 @@ export function portfolioRecordCount(snapshot: RawPortfolioSnapshot) {
     + snapshot.monthlySnapshots.length
     + snapshot.ppfAccounts.length
     + snapshot.ppfLedgerEntries.length
+    + snapshot.fixedDeposits.length
     + snapshot.epf.accounts.length
     + snapshot.epf.events.length;
 }

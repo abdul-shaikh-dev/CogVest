@@ -70,6 +70,7 @@ export function createEmptyPortfolioSnapshot(): RawPortfolioSnapshot {
     measurementBasis: null,
     monthlySnapshots: [],
     openingPositions: [],
+    fixedDeposits: [],
     ppfAccounts: [],
     ppfLedgerEntries: [],
     preferences: createDefaultPreferences(),
@@ -270,6 +271,8 @@ export function migratePortfolioSnapshot(
     schemaVersion: portfolioSchemaVersion,
     // V21 adds SIP templates; older portfolios start with none (#766).
     sipTemplates: stored.sipTemplates ?? [],
+    // V22 adds fixed deposits; older portfolios start with none (#763).
+    fixedDeposits: stored.fixedDeposits ?? [],
     // Migration preserves stored financial values exactly; normalization applies
     // only at write boundaries for new or corrected records.
     trades: stored.trades ?? [],
@@ -436,6 +439,7 @@ export function selectRawSnapshot(
     measurementBasis: state.measurementBasis,
     monthlySnapshots: state.monthlySnapshots,
     openingPositions: state.openingPositions,
+    fixedDeposits: state.fixedDeposits,
     ppfAccounts: state.ppfAccounts,
     ppfLedgerEntries: state.ppfLedgerEntries,
     preferences: state.preferences,

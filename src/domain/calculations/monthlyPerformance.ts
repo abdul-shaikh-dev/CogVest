@@ -80,8 +80,11 @@ function classifyCashEntry(entry: CashEntry): ExternalFlow | "ambiguous" | null 
   // Historical Progress excludes Futures, so its Cash leg crosses this report's
   // boundary even though the paired movement is internal to the whole portfolio.
   // EPF account history is also outside this report until its scoped integration.
+  // Fixed deposits join month-end snapshots in a later step of #763; until
+  // then their Cash legs cross this report's edge the same way.
   if ((entry.purpose === "futuresTransfer" && entry.linkedFutures) ||
-      (entry.purpose === "epfTransfer" && entry.linkedEpf)) {
+      (entry.purpose === "epfTransfer" && entry.linkedEpf) ||
+      (entry.purpose === "fixedDepositTransfer" && entry.linkedFixedDeposit)) {
     return {
       amount: entry.type === "addition" ? decimal(entry.amount) : decimal(entry.amount).negated(),
       date: entry.date,

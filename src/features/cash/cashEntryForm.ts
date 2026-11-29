@@ -35,8 +35,10 @@ export function isLinkedCashEntry(entry: CashEntry) {
     Boolean(entry.linkedEpf) ||
     Boolean(entry.linkedDistributionId) ||
     Boolean(entry.linkedPpf) ||
+    Boolean(entry.linkedFixedDeposit) ||
     entry.purpose === "distribution" ||
     entry.purpose === "ppfTransfer" ||
+    entry.purpose === "fixedDepositTransfer" ||
     entry.purpose === "epfTransfer" ||
     entry.purpose === "futuresTransfer" ||
     entry.purpose === "purchaseFunding" ||

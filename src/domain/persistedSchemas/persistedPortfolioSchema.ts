@@ -2,6 +2,7 @@ import { z } from "zod";
 import { emptyEpfState, epfStateSchema, validateEpfState } from "@/src/domain/epf/persistence";
 import { validateEpfLegacyLinks } from "@/src/domain/epf/legacyLinks";
 import { distributionGraphProblems } from "@/src/domain/distributions";
+import { fixedDepositCashLinkProblems, fixedDepositsProblems, maxFixedDeposits } from "@/src/domain/fixedDeposits";
 import { ppfCashLinkProblems } from "@/src/domain/ppfCashLinks";
 import { maxSavingsGoals, savingsGoalsProblems } from "@/src/domain/savingsGoals";
 import { maxSipTemplates, sipTemplatesProblems } from "@/src/domain/sipTemplates";
@@ -11,6 +12,7 @@ import type {
   CashEntry,
   Distribution,
   DistributionCoverage,
+  FixedDeposit,
   PpfLedgerEntry,
   SavingsGoal,
   SipTemplate,
@@ -34,6 +36,7 @@ import {
 import {
   distributionCoverageSchema,
   distributionSchema,
+  fixedDepositSchema,
   futuresAccountSchema,
   historicalPriceBasisSchema,
   measurementBasisSchema,
@@ -55,6 +58,7 @@ const persistedPortfolioSchema = z
     cashEntries: z.array(cashEntrySchema).optional(),
     distributionCoverage: z.array(distributionCoverageSchema).optional(),
     distributions: z.array(distributionSchema).optional(),
+    fixedDeposits: z.array(fixedDepositSchema).max(maxFixedDeposits).optional(),
     futuresAccounts: z.array(futuresAccountSchema).max(10).optional(),
     measurementBasis: measurementBasisSchema.nullable().optional(),
     monthlySnapshots: z.array(monthlySnapshotSchema).optional(),
@@ -104,6 +108,15 @@ const persistedPortfolioSchema = z
     if ((portfolio.schemaVersion >= 21) !== (portfolio.sipTemplates !== undefined)) {
       context.addIssue({ code: "custom", message: "SIP templates are required from V21.", path: ["sipTemplates"] });
     }
+    if ((portfolio.schemaVersion >= 22) !== (portfolio.fixedDeposits !== undefined)) {
+      context.addIssue({ code: "custom", message: "Fixed deposits are required from V22.", path: ["fixedDeposits"] });
+    }
+    if (portfolio.schemaVersion < 22 && (portfolio.cashEntries ?? []).some((entry) => entry.purpose === "fixedDepositTransfer" || entry.linkedFixedDeposit)) {
+      context.addIssue({ code: "custom", message: "Fixed deposit Cash links require V22.", path: ["cashEntries"] });
+    }
+    if (fixedDepositCashLinkProblems((portfolio.fixedDeposits ?? []) as FixedDeposit[], (portfolio.cashEntries ?? []) as CashEntry[]).length) {
+      context.addIssue({ code: "custom", message: "Fixed deposit Cash links are invalid.", path: ["cashEntries"] });
+    }
     if (sipTemplatesProblems((portfolio.sipTemplates ?? []) as SipTemplate[],
       new Set((portfolio.assets ?? []).map((asset) => asset.id))).length) {
       context.addIssue({ code: "custom", message: "SIP templates are invalid.", path: ["sipTemplates"] });
@@ -134,9 +147,13 @@ const persistedPortfolioSchema = z
     // latest date, so a clock that moves back cannot quarantine them (#646).
     const reference = getRecordValidationReference({
       epf: portfolio.epf,
+      fixedDeposits: portfolio.fixedDeposits,
       ppfAccounts: portfolio.ppfAccounts,
       ppfLedgerEntries: portfolio.ppfLedgerEntries,
     });
+    if (fixedDepositsProblems((portfolio.fixedDeposits ?? []) as FixedDeposit[], reference.today).length) {
+      context.addIssue({ code: "custom", message: "Fixed deposits are invalid.", path: ["fixedDeposits"] });
+    }
     try {
       validateEpfState(portfolio.epf ?? emptyEpfState(), (portfolio.cashEntries ?? []) as CashEntry[], reference.today);
       validateEpfLegacyLinks((portfolio.epf ?? emptyEpfState()).accounts, (portfolio.assets ?? []) as Asset[]);
@@ -342,7 +359,7 @@ export function parsePersistedPortfolio(
     !parsedJson.data ||
     typeof parsedJson.data !== "object" ||
     !Object.hasOwn(parsedJson.data, "schemaVersion") ||
-    ![1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21].includes(
+    ![1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22].includes(
       (parsedJson.data as { schemaVersion?: unknown }).schemaVersion as number,
     )
   ) {

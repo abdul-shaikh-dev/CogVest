@@ -1,5 +1,6 @@
 import { hasCanonicalAssetConflict } from "@/src/domain/assets";
 import { emptyEpfState } from "@/src/domain/epf/persistence";
+import { fixedDepositCashLinkProblems, fixedDepositsProblems } from "@/src/domain/fixedDeposits";
 import { validateMonthlySnapshot } from "@/src/domain/monthlySnapshotValidation";
 import { addTradeFlowsToSavedPerformanceBases } from "@/src/domain/calculations/monthEndSnapshots";
 import { migrateInvestingCashEntry, migrateInvestingSnapshot } from "@/src/domain/investingCashMigration";
@@ -225,11 +226,11 @@ function validateInventory(portfolio: RawPortfolioSnapshot) {
 
 function validateGraph(payload: BackupPayload) {
   const { portfolio } = payload;
-  const sections: Array<readonly unknown[]> = [portfolio.assets, portfolio.cashEntries, portfolio.futuresAccounts, portfolio.monthlySnapshots, portfolio.openingPositions, portfolio.ppfAccounts, portfolio.ppfLedgerEntries, portfolio.trades, portfolio.epf.accounts, portfolio.epf.events, portfolio.epf.cashLinks, portfolio.epf.audit, portfolio.distributions, portfolio.distributionCoverage];
+  const sections: Array<readonly unknown[]> = [portfolio.assets, portfolio.cashEntries, portfolio.futuresAccounts, portfolio.monthlySnapshots, portfolio.openingPositions, portfolio.ppfAccounts, portfolio.ppfLedgerEntries, portfolio.trades, portfolio.epf.accounts, portfolio.epf.events, portfolio.epf.cashLinks, portfolio.epf.audit, portfolio.distributions, portfolio.distributionCoverage, portfolio.fixedDeposits];
   const futuresEvents = portfolio.futuresAccounts.reduce((sum, account) => sum + account.events.length, 0);
   if (sections.some((section) => section.length > portfolioBackupMaxRecords) || sections.reduce((sum, section) => sum + section.length, futuresEvents) > portfolioBackupMaxTotalRecords) fail("too many records");
   uniqueIds(portfolio.assets, "asset"); uniqueIds(portfolio.cashEntries, "cash entry"); uniqueIds(portfolio.monthlySnapshots, "snapshot");
-  uniqueIds(portfolio.futuresAccounts, "futures account"); uniqueIds(portfolio.openingPositions, "opening position"); uniqueIds(portfolio.ppfAccounts, "PPF account"); uniqueIds(portfolio.ppfLedgerEntries, "PPF ledger entry"); uniqueIds(portfolio.trades, "trade");
+  uniqueIds(portfolio.futuresAccounts, "futures account"); uniqueIds(portfolio.openingPositions, "opening position"); uniqueIds(portfolio.ppfAccounts, "PPF account"); uniqueIds(portfolio.ppfLedgerEntries, "PPF ledger entry"); uniqueIds(portfolio.trades, "trade"); uniqueIds(portfolio.fixedDeposits, "fixed deposit");
   const assetIds = new Set(portfolio.assets.map((asset) => asset.id));
   if (portfolio.assets.some((asset) => getV1AssetCurrencyIssue(asset) || hasCanonicalAssetConflict(portfolio.assets, asset))) fail("asset identity or currency is invalid");
   for (const position of portfolio.openingPositions) {
@@ -281,13 +282,14 @@ function validateGraph(payload: BackupPayload) {
     requireDate(entry.date, "cash entry date");
     if (!entry.linkedTradeId &&
       entry.purpose !== "purchaseFunding" &&
-      entry.purpose !== "saleProceeds" && entry.purpose !== "futuresTransfer" && entry.purpose !== "epfTransfer" && entry.purpose !== "distribution" && entry.purpose !== "ppfTransfer" &&
+      entry.purpose !== "saleProceeds" && entry.purpose !== "futuresTransfer" && entry.purpose !== "epfTransfer" && entry.purpose !== "distribution" && entry.purpose !== "ppfTransfer" && entry.purpose !== "fixedDepositTransfer" &&
       (entry.type === "withdrawal" ? entry.purpose !== "withdrawal" : !["capitalContribution", "legacyUncategorized"].includes(entry.purpose))) fail("cash entry purpose is invalid");
   }
   validateCashLinks(portfolio.cashEntries, portfolio.trades);
   validateFuturesCashLinks(portfolio.cashEntries, portfolio.futuresAccounts);
   if (distributionGraphProblems(portfolio).length) fail("payout records or their links are invalid");
   if (ppfCashLinkProblems(portfolio.ppfLedgerEntries, portfolio.cashEntries).length) fail("PPF Cash links are invalid");
+  if (fixedDepositCashLinkProblems(portfolio.fixedDeposits, portfolio.cashEntries).length) fail("fixed deposit Cash links are invalid");
   const months = new Set<string>();
   for (const snapshot of portfolio.monthlySnapshots) {
     if (!/^\d{4}-(0[1-9]|1[0-2])$/u.test(snapshot.month) || months.has(snapshot.month)) fail("monthly snapshots must have unique valid months");
@@ -301,6 +303,7 @@ function validateGraph(payload: BackupPayload) {
   // The backup's records were valid when captured; a device clock behind
   // their latest date must not reject the restore (#646).
   const reference = getRecordValidationReference(portfolio);
+  if (fixedDepositsProblems(portfolio.fixedDeposits, reference.today).length) fail("fixed deposits are invalid");
   for (const account of portfolio.ppfAccounts) {
     if (!validatePpfAccount(account, reference.now).isValid || (account.legacyAssetId !== undefined && portfolio.assets.find((asset) => asset.id === account.legacyAssetId)?.instrumentType !== "ppf")) fail("PPF account is invalid");
     const entries = portfolio.ppfLedgerEntries.filter((entry) => entry.accountId === account.id).sort(comparePpfLedgerEntries);
@@ -333,9 +336,9 @@ function parsePayload(raw: unknown): BackupPayload {
   requireExactKeys(raw, ["portfolio", "quoteCache", "historicalQuoteCache", "casFolioSalt"], "payload");
   if (!isPlainObject(raw.portfolio) || !isPlainObject(raw.quoteCache) || !isPlainObject(raw.historicalQuoteCache) || (raw.casFolioSalt !== null && typeof raw.casFolioSalt !== "string")) fail("payload shape is invalid");
   const portfolioRaw = raw.portfolio;
-  if (![9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21].includes(portfolioRaw.schemaVersion as number)) fail("portfolio must be a complete supported snapshot");
+  if (![9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22].includes(portfolioRaw.schemaVersion as number)) fail("portfolio must be a complete supported snapshot");
   const hasFuturesAccounts = (portfolioRaw.schemaVersion as number) >= 14;
-  requireExactKeys(portfolioRaw, ["assets", "cashEntries", ...(hasFuturesAccounts ? ["futuresAccounts"] : []), ...((portfolioRaw.schemaVersion as number) >= 16 ? ["epf"] : []), ...((portfolioRaw.schemaVersion as number) >= 17 ? ["distributionCoverage", "distributions"] : []), ...((portfolioRaw.schemaVersion as number) >= 18 ? ["measurementBasis"] : []), ...((portfolioRaw.schemaVersion as number) >= 20 ? ["savingsGoals"] : []), ...((portfolioRaw.schemaVersion as number) >= 21 ? ["sipTemplates"] : []), "monthlySnapshots", "openingPositions", "ppfAccounts", "ppfLedgerEntries", "preferences", "schemaVersion", "trades"], "portfolio");
+  requireExactKeys(portfolioRaw, ["assets", "cashEntries", ...(hasFuturesAccounts ? ["futuresAccounts"] : []), ...((portfolioRaw.schemaVersion as number) >= 16 ? ["epf"] : []), ...((portfolioRaw.schemaVersion as number) >= 17 ? ["distributionCoverage", "distributions"] : []), ...((portfolioRaw.schemaVersion as number) >= 18 ? ["measurementBasis"] : []), ...((portfolioRaw.schemaVersion as number) >= 20 ? ["savingsGoals"] : []), ...((portfolioRaw.schemaVersion as number) >= 21 ? ["sipTemplates"] : []), ...((portfolioRaw.schemaVersion as number) >= 22 ? ["fixedDeposits"] : []), "monthlySnapshots", "openingPositions", "ppfAccounts", "ppfLedgerEntries", "preferences", "schemaVersion", "trades"], "portfolio");
   if (!isPlainObject(portfolioRaw.preferences) || ["assets", "cashEntries", ...(hasFuturesAccounts ? ["futuresAccounts"] : []), "monthlySnapshots", "openingPositions", "ppfAccounts", "ppfLedgerEntries", "trades"].some((key) => !Array.isArray(portfolioRaw[key]))) fail("portfolio must be a complete supported snapshot");
   requireExactKeys(portfolioRaw.preferences, ["defaultChartRange", "displayMode", "hasCompletedOnboarding", "maskWealthValues", ...(Object.hasOwn(portfolioRaw.preferences, "allocationTargets") ? ["allocationTargets"] : []), ...(Object.hasOwn(portfolioRaw.preferences, "appearance") ? ["appearance"] : []), ...(Object.hasOwn(portfolioRaw.preferences, "blockScreenCapture") ? ["blockScreenCapture"] : []), ...(Object.hasOwn(portfolioRaw.preferences, "nudgeVersions") ? ["nudgeVersions"] : []), ...(Object.hasOwn(portfolioRaw.preferences, "showWidgetValue") ? ["showWidgetValue"] : [])], "preferences");
   const parsed = parsePersistedPortfolio(JSON.stringify(portfolioRaw));
@@ -353,7 +356,7 @@ function parsePayload(raw: unknown): BackupPayload {
   }
   // Validate legacy classification before mapping; malformed direction must not be repaired.
   if ((parsed.data.cashEntries ?? []).some((entry) => entry.purpose === "income" && entry.type !== "addition")) fail("legacy income direction is invalid");
-  const portfolio = { ...parsed.data, cashEntries: (parsed.data.cashEntries ?? []).map(migrateInvestingCashEntry), monthlySnapshots: (parsed.data.monthlySnapshots ?? []).map(migrateInvestingSnapshot), futuresAccounts: parsed.data.futuresAccounts ?? [], epf: parsed.data.epf ?? emptyEpfState(), distributionCoverage: parsed.data.distributionCoverage ?? [], distributions: parsed.data.distributions ?? [], measurementBasis: parsed.data.measurementBasis ?? null, savingsGoals: parsed.data.savingsGoals ?? [], sipTemplates: parsed.data.sipTemplates ?? [], schemaVersion: 21 } as RawPortfolioSnapshot;
+  const portfolio = { ...parsed.data, cashEntries: (parsed.data.cashEntries ?? []).map(migrateInvestingCashEntry), monthlySnapshots: (parsed.data.monthlySnapshots ?? []).map(migrateInvestingSnapshot), futuresAccounts: parsed.data.futuresAccounts ?? [], epf: parsed.data.epf ?? emptyEpfState(), distributionCoverage: parsed.data.distributionCoverage ?? [], distributions: parsed.data.distributions ?? [], measurementBasis: parsed.data.measurementBasis ?? null, savingsGoals: parsed.data.savingsGoals ?? [], sipTemplates: parsed.data.sipTemplates ?? [], fixedDeposits: parsed.data.fixedDeposits ?? [], schemaVersion: 22 } as RawPortfolioSnapshot;
   // V19 adds trades without a Cash entry to saved monthly bases, once (#647).
   if (parsed.data.schemaVersion < 19) portfolio.monthlySnapshots = addTradeFlowsToSavedPerformanceBases(portfolio);
   const payload: BackupPayload = { casFolioSalt: raw.casFolioSalt, historicalQuoteCache: historicalQuoteCache.data, portfolio, quoteCache: quoteCache.data };

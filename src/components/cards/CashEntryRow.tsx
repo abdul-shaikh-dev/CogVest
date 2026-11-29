@@ -44,6 +44,8 @@ function getCashEntryMovement(entry: CashEntry) {
       return "Dividend or payout";
     case "ppfTransfer":
       return entry.type === "withdrawal" ? "To PPF" : "From PPF";
+    case "fixedDepositTransfer":
+      return entry.type === "withdrawal" ? "To fixed deposit" : "From fixed deposit";
     case "withdrawal":
       return "Cash withdrawal";
     case "legacyUncategorized":

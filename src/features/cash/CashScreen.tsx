@@ -304,7 +304,7 @@ export function CashScreen({
               : undefined}
             correctionHint={
               isLinkedCashEntry(entry)
-                ? entry.linkedFutures ? "Correct in Futures" : "Linked investment"
+                ? entry.linkedFutures ? "Correct in Futures" : entry.linkedFixedDeposit ? "Fixed deposit" : "Linked investment"
                 : undefined
             }
             entry={entry}

@@ -34,6 +34,7 @@ function fixture() {
   delete legacy.portfolio.measurementBasis;
   delete legacy.portfolio.savingsGoals;
   delete legacy.portfolio.sipTemplates;
+  delete legacy.portfolio.fixedDeposits;
   legacy.portfolio.cashEntries[0].purpose = "income";
   legacy.portfolio.cashEntries[0].notes = "Salary money I chose to invest";
   expected.portfolio.cashEntries[0].notes = legacy.portfolio.cashEntries[0].notes;

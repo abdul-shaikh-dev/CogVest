@@ -182,6 +182,7 @@ export const cashEntrySchema = z.object({
   linkedEpf: z.object({ accountId: nonEmptyStringSchema, eventId: nonEmptyStringSchema }).strict().optional(),
   linkedDistributionId: nonEmptyStringSchema.optional(),
   linkedPpf: z.object({ accountId: nonEmptyStringSchema, entryId: nonEmptyStringSchema }).strict().optional(),
+  linkedFixedDeposit: z.object({ depositId: nonEmptyStringSchema, leg: z.enum(["open", "close"]) }).strict().optional(),
   notes: z.string().optional(),
   // V1-V3 entries did not persist a purpose. The current migration supplies it.
   purpose: z
@@ -195,6 +196,7 @@ export const cashEntrySchema = z.object({
       "epfTransfer",
       "distribution",
       "ppfTransfer",
+      "fixedDepositTransfer",
       "withdrawal",
     ])
     .optional(),

@@ -438,6 +438,7 @@ export function createRealShapedFixture(now = new Date("2026-11-15T06:00:00.000Z
   if (lastMonth < lastMonthIndex) throw new Error("The real-shaped fixture needs a date after October 2026.");
   const portfolio: RawPortfolioSnapshot = {
     assets,
+    fixedDeposits: [],
     cashEntries: cashEntries(),
     distributionCoverage: coverage(assets),
     distributions: [],
