@@ -70,4 +70,4 @@ appId: ${APP_ID}
 - inputText: HDFC
 - hideKeyboard
 - assertVisible:
-    id: holding-invested-visual-qa-asset-hdfc
+    id: holding-pnl-visual-qa-asset-hdfc

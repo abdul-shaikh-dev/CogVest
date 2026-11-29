@@ -207,13 +207,32 @@ export const useStyles = createThemedStyles((colors) => StyleSheet.create({
     paddingVertical: spacing.cardGap,
     paddingHorizontal: spacing.xs,
   },
+  holdingLines: {
+    gap: 2,
+  },
+  holdingSubline: {
+    alignItems: "baseline",
+    columnGap: spacing.sm,
+    flexDirection: "row",
+    flexWrap: "wrap",
+    justifyContent: "space-between",
+  },
+  holdingSublineStart: {
+    alignItems: "baseline",
+    flexDirection: "row",
+    flexShrink: 1,
+  },
+  holdingSublineIdentity: {
+    flexShrink: 1,
+  },
+  holdingSublineEnd: {
+    alignItems: "baseline",
+    flexDirection: "row",
+  },
   holdingMetric: {
     flex: 1,
     gap: 2,
     minWidth: 84,
-  },
-  holdingMetricHalf: {
-    flexBasis: "45%",
   },
   holdingCardPressed: {
     backgroundColor: colors.surface.card,
