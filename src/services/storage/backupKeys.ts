@@ -28,3 +28,10 @@ export const backupStatusStorageKey = "cogvest:v1:backup-status";
  * lock anyone out.
  */
 export const appLockStorageKey = "cogvest:v1:app-lock";
+
+/**
+ * Automatic backup (#899): on or off, the chosen folder, the key derived from
+ * the passphrase, and the last result. Device-only like the backup status:
+ * never in a backup file and never replaced by a restore.
+ */
+export const autoBackupStorageKey = "cogvest:v1:auto-backup";

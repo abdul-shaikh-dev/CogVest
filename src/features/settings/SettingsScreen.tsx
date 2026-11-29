@@ -17,7 +17,9 @@ import {
   SegmentedControl,
 } from "@/src/components/common";
 import { getPortfolioStore, type PortfolioStoreState } from "@/src/store";
+import { AutoBackupSettingsRow } from "@/src/features/backup/AutoBackupSettings";
 import { BackupReminderSettings } from "@/src/features/backup/BackupReminderSettings";
+import type { AutoBackupStoreState } from "@/src/services/backup/autoBackup";
 import type { BackupStatusState } from "@/src/services/backup/backupStatus";
 import { AppLockSettings } from "@/src/features/security";
 import type { AppLockState } from "@/src/services/security/appLock";
@@ -31,6 +33,8 @@ type SettingsScreenProps = {
   backupStatusStore?: StoreApi<BackupStatusState>;
   /** The App lock setting shows only when this is given (#761). */
   appLockStore?: StoreApi<AppLockState>;
+  /** The automatic backup row shows only when this is given (#899). */
+  autoBackupStore?: StoreApi<AutoBackupStoreState>;
 };
 
 // Short labels so the three fit one segmented row (#880).
@@ -57,6 +61,7 @@ export function SettingsScreen({
   store = getPortfolioStore(),
   backupStatusStore,
   appLockStore,
+  autoBackupStore,
 }: SettingsScreenProps) {
   const { colors } = useTheme();
   const styles = useStyles();
@@ -247,6 +252,7 @@ export function SettingsScreen({
             testID="restore-backup-action"
             title="Restore backup"
           />
+          {autoBackupStore ? <AutoBackupSettingsRow store={autoBackupStore} /> : null}
           {backupStatusStore ? <BackupReminderSettings backupStatusStore={backupStatusStore} /> : null}
         </PremiumCard>
 

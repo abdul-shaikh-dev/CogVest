@@ -1,0 +1,191 @@
+appId: ${APP_ID}
+---
+# Automatic encrypted backup (#899). Synthetic data only.
+# The runner empties Documents/CogVest-QA before this flow. It turns automatic
+# backup on into that folder with a passphrase, adds a record, backs up now,
+# clears the app, restores the newest automatic file with the passphrase, and
+# checks the stored records through e2e-evidence.
+- launchApp:
+    clearState: true
+- extendedWaitUntil:
+    visible:
+      id: dashboard-screen
+    timeout: 120000
+- runFlow:
+    file: helpers/add-cash-deposit.yaml
+    env:
+      AMOUNT: "1000"
+      LABEL: "Synthetic opening cash"
+
+# Settings shows it off and opens the screen.
+- openLink: "${SCHEME}:///settings"
+- scrollUntilVisible:
+    element:
+      id: auto-backup-row
+    direction: DOWN
+- assertVisible:
+    id: auto-backup-row
+    text: ".*Off.*"
+- tapOn:
+    id: auto-backup-row
+- assertVisible:
+    id: auto-backup-setup
+
+# A passphrase without a folder is refused.
+- tapOn:
+    id: auto-backup-enable
+# selector: the set-up problem is under test
+- assertVisible: "Choose a folder for the backups."
+
+# Choose Documents/CogVest-QA.
+- tapOn:
+    id: auto-backup-choose-folder
+- runFlow:
+    when:
+      notVisible: Files in CogVest-QA
+    commands:
+      - scrollUntilVisible:
+          element: Documents
+          direction: DOWN
+      - tapOn: Documents
+      # selector: the QA folder's name in the Android folder picker
+      - tapOn: CogVest-QA
+- tapOn: USE THIS FOLDER
+- tapOn: ALLOW
+- assertVisible:
+    id: auto-backup-chosen-folder
+    text: "Folder: Documents/CogVest-QA"
+- tapOn:
+    id: auto-backup-passphrase
+- inputText: "synthetic qa passphrase"
+- tapOn:
+    id: auto-backup-passphrase-confirm
+- inputText: "synthetic qa passphrase"
+- hideKeyboard
+- takeScreenshot: .expo/auto-backup-setup
+- scrollUntilVisible:
+    element:
+      id: auto-backup-enable
+    direction: DOWN
+- tapOn:
+    id: auto-backup-enable
+- extendedWaitUntil:
+    visible:
+      id: auto-backup-status
+    timeout: 60000
+- assertVisible:
+    id: auto-backup-status-title
+    text: "Last automatic backup: .*"
+- assertVisible:
+    id: auto-backup-folder
+    text: "Folder: Documents/CogVest-QA"
+- takeScreenshot: .expo/auto-backup-on
+
+# The automatic backup counts for the reminder, and Settings shows it on.
+- openLink: "${SCHEME}:///settings"
+- scrollUntilVisible:
+    element:
+      id: auto-backup-row
+    direction: DOWN
+- assertVisible:
+    id: auto-backup-row
+    text: ".*On · last.*"
+- assertVisible:
+    id: backup-last-date
+    text: 'Last backup: \d{2} [A-Z][a-z]{2} \d{4}'
+
+# A second record, then Back up now replaces today's file.
+- runFlow:
+    file: helpers/add-cash-deposit.yaml
+    env:
+      AMOUNT: "500"
+      LABEL: "Synthetic second cash"
+- openLink: "${SCHEME}:///auto-backup"
+- tapOn:
+    id: auto-backup-run-now
+# selector: the confirmation is under test
+- extendedWaitUntil:
+    visible: "Backup saved."
+    timeout: 60000
+- copyTextFrom:
+    id: auto-backup-file
+- evalScript: ${output.backupName = maestro.copiedText.replace('Latest file: ', '')}
+
+# Start again from an empty app; the backup file stays in shared storage.
+- launchApp:
+    clearState: true
+- extendedWaitUntil:
+    visible:
+      id: dashboard-screen
+    timeout: 120000
+- openLink: "${SCHEME}:///e2e-evidence?token=cogvest-local-visual-qa"
+- assertVisible: "Cash entry count: 0"
+
+# Restore the automatic file with the passphrase alone.
+- openLink: "${SCHEME}:///backup?mode=restore"
+- tapOn:
+    id: choose-backup-file
+- runFlow:
+    when:
+      notVisible: ${output.backupName}
+    commands:
+      - scrollUntilVisible:
+          element: Documents
+          direction: DOWN
+      - tapOn: Documents
+      # selector: the QA folder's name in the Android document picker
+      - tapOn: CogVest-QA
+# selector: the automatic file's name in the Android document picker
+- scrollUntilVisible:
+    element: ${output.backupName}
+    direction: DOWN
+# selector: the automatic file's name in the Android document picker
+- tapOn: ${output.backupName}
+- extendedWaitUntil:
+    visible:
+      id: backup-restore-unlock
+    timeout: 15000
+- tapOn:
+    id: backup-unlock-passphrase
+- inputText: "synthetic qa passphrase"
+- hideKeyboard
+- tapOn:
+    id: backup-unlock
+- extendedWaitUntil:
+    visible:
+      id: backup-restore-preview
+    timeout: 60000
+- assertVisible:
+    id: backup-count-file-Cash entries
+    text: "2"
+- scrollUntilVisible:
+    element:
+      id: continue-restore-confirmation
+    direction: DOWN
+- tapOn:
+    id: continue-restore-confirmation
+- tapOn:
+    id: confirm-restore-replacement
+- extendedWaitUntil:
+    visible:
+      id: backup-restore-done
+    timeout: 30000
+- tapOn:
+    id: backup-restore-done
+
+# Both records came back, and automatic backup is off on the cleared app.
+- openLink: "${SCHEME}:///e2e-evidence?token=cogvest-local-visual-qa"
+- extendedWaitUntil:
+    visible:
+      id: e2e-evidence-screen
+    timeout: 15000
+- assertVisible: "Cash entry count: 2"
+- assertVisible: "Cash balance: ₹1,500.00"
+- openLink: "${SCHEME}:///settings"
+- scrollUntilVisible:
+    element:
+      id: auto-backup-row
+    direction: DOWN
+- assertVisible:
+    id: auto-backup-row
+    text: ".*Off.*"

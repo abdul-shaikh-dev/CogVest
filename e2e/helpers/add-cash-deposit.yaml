@@ -1,0 +1,37 @@
+appId: ${APP_ID}
+---
+# Adds a cash deposit of ${AMOUNT} labelled ${LABEL}, dated today, and returns
+# to the Cash list.
+- tapOn:
+    id: "tab-cash"
+    retryTapIfNoChange: true
+- assertVisible:
+    id: "cash-screen"
+- tapOn:
+    id: "cash-entry-deposit"
+- scrollUntilVisible:
+    element:
+      id: "cash-amount-input"
+    direction: DOWN
+- tapOn:
+    id: "cash-amount-input"
+- inputText: ${AMOUNT}
+- hideKeyboard
+- tapOn:
+    id: "cash-label-input"
+- inputText: ${LABEL}
+- hideKeyboard
+- tapOn:
+    id: "cash-date-input"
+# selector: the Android date picker's confirm button
+- tapOn: "OK"
+- scrollUntilVisible:
+    element:
+      id: "save-cash-entry-button"
+    direction: DOWN
+- tapOn:
+    id: "save-cash-entry-button"
+- extendedWaitUntil:
+    visible:
+      id: "cash-screen"
+    timeout: 15000

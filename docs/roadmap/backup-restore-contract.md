@@ -176,6 +176,57 @@ absent, protection is unavailable rather than slow.
   - the interval has passed since the last backup (or since tracking began, for a phone that never exported), or at least 25 records were added since the last backup.
 - "Not now" hides the note for one interval. In Minimal Mode it shows only after 90 days. The note is in-app only and never blocks tracking.
 
+## Automatic Backup (#899)
+
+Automatic backup writes an encrypted backup to a folder the user picked once,
+without being asked. It is off until the user turns it on in Settings ›
+Automatic backup.
+
+- **Set-up.** The user picks a folder through Android's folder picker (a
+  persistable document-tree grant, no storage permission) and enters a
+  passphrase twice. CogVest derives a key with the #760 settings (PBKDF2,
+  600,000 iterations, random salt) and writes the first backup at once.
+  Nothing is saved unless that first backup is written and read back.
+- **Key storage.** The derived key, its salt and iteration count are kept in
+  app storage under `cogvest:v1:auto-backup` beside the records they protect
+  (owner decision, 30 November 2026). The passphrase is never stored. The key
+  is device-only: backups don't include it and a restore never replaces it.
+  Turning automatic backup off deletes it; files already written stay.
+- **File format.** Each file is the ordinary #760 protected envelope. A fresh
+  nonce is used per file; the stored salt and iterations go in the header, so
+  the passphrase alone opens any automatic backup through the normal Restore
+  flow.
+- **Names and rotation.** Files are named
+  `CogVest-auto-YYYY-MM-DD-HHmmss-protected.json` in local time. One file is
+  kept per day: a later backup on the same day replaces that day's earlier
+  file. The newest 3, 7 (default), 14 or 30 days are kept. Only names that
+  match the automatic pattern are ever removed; manual backups and every other
+  file in the folder are left alone. Days newer than the file just written are
+  kept, so a clock moved back loses nothing. A file that can't be removed is
+  left for the next run and never fails the backup.
+- **When it runs.** In the app only, with no background service: at launch,
+  when the app goes to the background, and two minutes after the first record
+  change (later changes don't postpone it). Each start writes only when a
+  backup is due: the records differ from the last automatic backup, or the
+  last one is 7 days old. With no records, nothing is written. It is off
+  during visual QA sessions and while a local data recovery is pending.
+- **Checks.** Each file is encrypted, decrypted again in memory, written, then
+  read back and compared. A file that fails the write or the read-back is
+  deleted. One run happens at a time; turning it off during a write records
+  nothing.
+- **Failures.** A failure is recorded with its kind and time and shown in
+  Settings, on the Automatic backup screen and as a Dashboard note until a
+  backup succeeds. The next automatic try waits 60 minutes. Each kind has one
+  fix: folder gone or access removed → choose another folder; write or
+  read-back failure, or records that couldn't be packed → try again; damaged
+  key → set up again with the passphrase. An unreadable saved setting is
+  removed and shows as Off.
+- **Reminder.** A successful automatic backup counts as a backup for the #759
+  reminder, so the manual note stays away while automatic backup works.
+- **Known limit.** A restore replaces the portfolio; the next automatic backup
+  that day replaces the file written earlier that day. Earlier days, manual
+  backups and the file just restored from are not affected.
+
 ## Atomic Replacement and Recovery
 
 `src/store/index.ts` already journals portfolio/current-quote/historical-quote
@@ -245,6 +296,7 @@ Implementation PRs reference #24; only the final complete delivery uses
 | Replacement | Empty destination, populated destination, identical backup, stale preview, no-CAS source over CAS destination, and canceled restore do not blend portfolios. |
 | Recovery | Inject low-storage/write failures and process restart at each operation; include rollback failure and legacy pending journals. No partial success or misleading reset. |
 | Concurrency | Late quote refresh, snapshot automation, CAS import completion, and stale setup state cannot overwrite or append to the restored portfolio. |
+| Automatic backup | Folder gone, write failure, read-back mismatch, damaged key, invalid backup, pending recovery, busy, turned off mid-write and rotation that keeps manual files are covered by service tests; Maestro turns it on, backs up after a change and restores the newest automatic file with the passphrase. |
 | Android files | Picker cancellation, revoked access, read/write failure, successful save/readback, and import from a supported document provider work without broad storage permissions. |
 | User journey | Settings entry, warning, preview, explicit confirmation, Back/cancel, Dashboard return, cold reopen, masking, Minimal Mode, and accessible controls. |
 | Suite | Focused domain/store/component tests, `npm run test:verify`, `npm run test:v1:pc`, fresh local APK and Maestro with resulting financial-data assertions. |

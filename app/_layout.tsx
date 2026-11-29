@@ -23,6 +23,7 @@ import {
 import { GestureHandlerRootView } from "react-native-gesture-handler";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 
+import { useAutoBackupScheduler } from "@/src/features/backup/useAutoBackupScheduler";
 import { useMonthEndSnapshotAutomation } from "@/src/features/progress";
 import { AppButton, AppText, PremiumCard, ScreenContainer } from "@/src/components/common";
 import { SharedFileReceiver } from "@/src/features/importFile";
@@ -32,6 +33,7 @@ import { useWidgetPrivacySync } from "@/src/features/widget/useWidgetSync";
 import { useScreenCaptureProtection } from "@/src/hooks/useScreenCaptureProtection";
 import { getPortfolioStore } from "@/src/store";
 import { exportRecoveryCopies } from "@/src/services/backup";
+import { getAutoBackupStore } from "@/src/services/backup/autoBackupRuntime";
 import { getAppLockStore } from "@/src/services/security/appLock";
 import { deleteStaleCasCacheFiles } from "@/src/services/import-export/casPdfExtraction";
 import { takeStartupLinkPath } from "@/src/services/linking";
@@ -42,6 +44,14 @@ import { useModalAnimation } from "@/src/hooks";
 
 function MonthEndSnapshotAutomation({ enabled }: { enabled: boolean }) {
   useMonthEndSnapshotAutomation({ enabled });
+
+  return null;
+}
+
+// Automatic encrypted backups (#899): at launch, on leaving the app, and
+// after record changes. Off in visual QA, whose seeded data is not the user's.
+function AutoBackupAutomation({ enabled }: { enabled: boolean }) {
+  useAutoBackupScheduler({ enabled, getAutoBackupStore, portfolioStore: getPortfolioStore() });
 
   return null;
 }
@@ -276,6 +286,12 @@ function RootContents() {
                 !isVisualQaSessionActive()
               }
             />
+            <AutoBackupAutomation
+              enabled={
+                pathname !== "/visual-qa-seed" &&
+                !isVisualQaSessionActive()
+              }
+            />
             <Stack
               screenOptions={{
                 contentStyle: { backgroundColor: colors.background },
@@ -338,6 +354,7 @@ function RootContents() {
               <Stack.Screen name="settings" options={{ headerShown: false }} />
               <Stack.Screen name="futures" options={{ headerShown: false }} />
               <Stack.Screen name="backup" options={{ headerShown: false }} />
+              <Stack.Screen name="auto-backup" options={{ headerShown: false }} />
               <Stack.Screen
                 name="review-snapshot"
                 options={{ headerShown: false }}

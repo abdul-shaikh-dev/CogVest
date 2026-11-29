@@ -75,6 +75,7 @@ const defaultFlows = [
   "e2e/backup-roundtrip.yaml",
   "e2e/backup-protected.yaml",
   "e2e/backup-reminder.yaml",
+  "e2e/auto-backup.yaml",
   "e2e/privacy-settings.yaml",
   "e2e/app-lock-unavailable.yaml",
   "e2e/settings-preference-hierarchy.yaml",
@@ -183,6 +184,7 @@ const zerodhaTradebookFlow = "e2e/zerodha-tradebook-import.yaml";
 const backupRoundtripFlow = "e2e/backup-roundtrip.yaml";
 const backupProtectedFlow = "e2e/backup-protected.yaml";
 const backupReminderFlow = "e2e/backup-reminder.yaml";
+const autoBackupFlow = "e2e/auto-backup.yaml";
 // The flow exports into this shared folder and restores from it; see #671.
 const backupQaFolder = "/sdcard/Documents/CogVest-QA";
 const zerodhaTradebookFixtures = [
@@ -243,7 +245,7 @@ if (allowlistAdbPath) {
 /** Copies the files a flow picks through the system picker; returns a setup error. */
 function prepareFlow(flow) {
   const normalized = flow.replaceAll("\\", "/");
-  if (normalized === backupRoundtripFlow || normalized === backupProtectedFlow || normalized === backupReminderFlow) {
+  if (normalized === backupRoundtripFlow || normalized === backupProtectedFlow || normalized === backupReminderFlow || normalized === autoBackupFlow) {
     // Start from an empty folder so earlier runs' backups never accumulate.
     const adbPath = findExecutable("adb");
     if (!adbPath) return "adb not found";
