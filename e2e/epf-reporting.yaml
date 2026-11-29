@@ -9,8 +9,8 @@ appId: ${APP_ID}
 - openLink: "${SCHEME}:///epf-reporting-qa?token=cogvest-local-visual-qa"
 # Since #782 the Dashboard shows compact amounts; EPF capital is unknown, so invested is too.
 - assertVisible:
-    id: dashboard-invested-context
-    text: ".*invested unknown.*"
+    id: dashboard-invested
+    text: "Unknown"
 - assertVisible: "EPF recorded balances"
 - assertVisible:
     id: dashboard-epf-value
@@ -30,8 +30,8 @@ appId: ${APP_ID}
     id: dashboard-performance-toggle
     retryTapIfNoChange: true
 - assertVisible:
-    id: dashboard-invested-context
-    text: ".*invested unknown.*"
+    id: dashboard-invested
+    text: "Unknown"
 - tapOn:
     id: dashboard-mask-toggle
 - assertNotVisible: "₹1.4L"

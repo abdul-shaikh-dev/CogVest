@@ -7,6 +7,7 @@ import {
   formatPercentage,
 } from "@/src/domain/formatters";
 import type { ReportingAllocationClass } from "@/src/domain/calculations/reportingAllocation";
+import type { XirrSummary } from "@/src/domain/xirrSummary";
 import type { QuoteFreshnessSummary } from "@/src/services/quotes";
 import type { ThemeColors } from "@/src/theme";
 
@@ -161,8 +162,18 @@ export function formatPendingPricesLabel(count: number) {
 }
 
 /**
- * This month's activity in a few words for the Dashboard tile (#782): what was
- * invested and how Cash moved, or "No change".
+ * True when the holdings (or portfolio) P&L and the whole-portfolio XIRR point
+ * different ways (#875, DESIGN.md principle 6). The Dashboard then says what
+ * each measures. Zero or an unavailable figure never counts as disagreeing.
+ */
+export function returnsPointDifferentWays(pnl: number | null, summary: XirrSummary) {
+  if (pnl === null || pnl === 0 || summary.status !== "rate" || summary.rate === 0) return false;
+  return pnl > 0 !== summary.rate > 0;
+}
+
+/**
+ * This month's money put in, for the Dashboard tile (#782, #875): what was
+ * invested and how Cash moved. Both null in a quiet month.
  */
 export function getMonthlyActivitySummary({ cashChange, investment }: { cashChange: number; investment: number }) {
   if (investment === 0 && cashChange === 0) return { cash: null, invested: null };

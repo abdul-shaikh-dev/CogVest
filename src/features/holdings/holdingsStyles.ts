@@ -6,12 +6,6 @@ export const useStyles = createThemedStyles((colors) => StyleSheet.create({
   stackedContent: { flexDirection: "column", alignItems: "stretch" },
   stackedValue: { alignItems: "flex-start" },
   pendingValuationCopy: { flexGrow: 1, flexShrink: 1 },
-  performanceLine: {
-    flexDirection: "row",
-    flexWrap: "wrap",
-    alignItems: "baseline",
-    gap: spacing.sm,
-  },
   searchField: {
     flexDirection: "row",
     alignItems: "center",
@@ -75,20 +69,12 @@ export const useStyles = createThemedStyles((colors) => StyleSheet.create({
     flexWrap: "wrap",
     gap: spacing.sm,
   },
-  detailSummaryStrip: {
-    backgroundColor: colors.surface.card,
-    borderRadius: radii.button,
+  detailXirrLine: {
+    alignItems: "center",
     columnGap: spacing.md,
     flexDirection: "row",
     flexWrap: "wrap",
-    marginTop: spacing.xs,
-    padding: spacing.md,
-    rowGap: spacing.sm,
-  },
-  detailSummaryCell: {
-    flexBasis: 140,
-    flexGrow: 1,
-    gap: 2,
+    justifyContent: "space-between",
   },
   detailPosition: {
     gap: spacing.sm,

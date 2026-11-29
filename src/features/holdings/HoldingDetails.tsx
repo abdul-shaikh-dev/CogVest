@@ -12,6 +12,7 @@ import {
   PremiumCard,
   SectionHeader,
   StatusBadge,
+  ValuePair,
 } from "@/src/components/common";
 import { useReducedMotionPreference } from "@/src/hooks";
 import { instrumentTypeLabel } from "@/src/domain/assets";
@@ -232,7 +233,7 @@ export function HoldingDetails({
       style={styles.expandedSection}
       testID={`holding-expanded-${holding.asset.id}`}
     >
-      {/* Answer (#877): identity, value and signed P&L, then invested and XIRR. */}
+      {/* Answer (#877, #875): identity and value, invested beside P&L, then XIRR. */}
       <View style={styles.detailIdentity}>
         <CategoryIcon assetClass={holding.asset.assetClass} size={28} />
         <View style={styles.flex}>
@@ -258,58 +259,59 @@ export function HoldingDetails({
           variant={holding.currentValue !== null && currentValueText.length > 14 ? "title" : "hero"}
           weight="bold"
         />
-        <View style={styles.performanceLine}>
-          <View testID="holding-detail-pnl">
-            <MaskedValue
-              masked={masked && holding.unrealisedPnL !== null}
-              value={
-                holding.unrealisedPnL === null
-                  ? "Return unavailable"
-                  : formatSignedINR(holding.unrealisedPnL)
-              }
-              style={[
-                styles.holdingNumber,
-                isPending ? undefined : positive ? styles.positiveText : styles.negativeText,
-              ]}
-              variant="section"
-              weight="bold"
-            />
+        {/* Invested and the P&L it produced, each labelled first (#875). */}
+        <ValuePair
+          end={{
+            label: "Unrealised P&L",
+            children: (
+              <>
+                <View testID="holding-detail-pnl">
+                  <MaskedValue
+                    masked={masked && holding.unrealisedPnL !== null}
+                    style={[
+                      styles.holdingNumber,
+                      isPending ? undefined : positive ? styles.positiveText : styles.negativeText,
+                    ]}
+                    value={holding.unrealisedPnL === null ? "Unavailable" : formatSignedINR(holding.unrealisedPnL)}
+                    variant="section"
+                    weight="bold"
+                  />
+                </View>
+                {holding.unrealisedPnLPct !== null ? (
+                  <View testID="holding-detail-pnl-percent">
+                    <AppText
+                      style={[styles.holdingNumber, positive ? styles.positiveText : styles.negativeText]}
+                      variant="caption"
+                      weight="bold"
+                    >
+                      {formatPercentage(holding.unrealisedPnLPct)}
+                    </AppText>
+                  </View>
+                ) : null}
+              </>
+            ),
+          }}
+          start={{
+            label: "Invested in remaining units",
+            testID: "holding-detail-invested",
+            children: (
+              <MaskedValue
+                masked={masked}
+                style={styles.holdingNumber}
+                value={formatINR(holding.totalInvested)}
+                variant="section"
+                weight="bold"
+              />
+            ),
+          }}
+          testID="holding-detail-pair"
+        />
+        {showXirr && xirr ? (
+          <View style={styles.detailXirrLine}>
+            <AppText color="secondary" variant="caption">Annualised (XIRR)</AppText>
+            <HoldingXirrRate summary={xirr} />
           </View>
-          {holding.unrealisedPnLPct !== null ? (
-            <>
-              <AppText color="secondary" variant="section">·</AppText>
-              <View testID="holding-detail-pnl-percent">
-                <AppText
-                  style={[styles.holdingNumber, positive ? styles.positiveText : styles.negativeText]}
-                  variant="section"
-                  weight="bold"
-                >
-                  {formatPercentage(holding.unrealisedPnLPct)}
-                </AppText>
-              </View>
-            </>
-          ) : null}
-        </View>
-        <AppText color="secondary" variant="caption">Unrealised on remaining units</AppText>
-        <View style={styles.detailSummaryStrip}>
-          <View style={styles.detailSummaryCell}>
-            <AppText color="secondary" variant="caption">
-              Invested in remaining units
-            </AppText>
-            <MaskedValue
-              masked={masked}
-              style={styles.holdingNumber}
-              value={formatINR(holding.totalInvested)}
-              weight="bold"
-            />
-          </View>
-          {showXirr && xirr ? (
-            <View style={styles.detailSummaryCell}>
-              <AppText color="secondary" variant="caption">Annualised (XIRR)</AppText>
-              <HoldingXirrRate summary={xirr} />
-            </View>
-          ) : null}
-        </View>
+        ) : null}
       </View>
 
       {/* Evidence: history, position, then how the XIRR was worked out. */}

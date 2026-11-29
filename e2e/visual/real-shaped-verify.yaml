@@ -8,8 +8,8 @@ appId: ${APP_ID}
     timeout: 60000
 # The unlisted holding has no purchase date, so invested capital is unknown.
 - assertVisible:
-    id: dashboard-invested-context
-    text: ".*invested unknown.*"
+    id: dashboard-invested
+    text: "Unknown"
 # The EPF checkpoint is a fixed ₹6,40,000; it does not depend on quotes.
 - scrollUntilVisible:
     element:

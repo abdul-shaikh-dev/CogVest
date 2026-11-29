@@ -728,10 +728,11 @@ describe("HoldingsScreen", () => {
       getAllByLabelText(MASKED_VALUE_ACCESSIBILITY_LABEL).length,
     ).toBeGreaterThan(0);
     await fireEvent.press(getByTestId(`holding-row-${asset.id}`));
-    // Current price, holdings share and XIRR; the hero says "Return unavailable" once (#877).
+    // Unrealised P&L, current price, holdings share and XIRR (#877, #875).
     const expanded = within(getByTestId(`holding-expanded-${asset.id}`));
-    expect(expanded.getAllByText("Unavailable")).toHaveLength(3);
-    expect(expanded.getByText("Return unavailable")).toBeTruthy();
+    expect(expanded.getAllByText("Unavailable")).toHaveLength(4);
+    expect(within(getByTestId("holding-detail-pnl")).getByText("Unavailable")).toBeTruthy();
+    expect(within(getByTestId("holding-detail-pair")).getByText("Invested in remaining units")).toBeTruthy();
     expect(expanded.queryByTestId("holding-detail-pnl-percent")).toBeNull();
     expect(getByTestId("holding-xirr-unavailable")).toBeTruthy();
   });

@@ -80,9 +80,6 @@ export const useStyles = createThemedStyles((colors) => StyleSheet.create({
   glanceTileFull: {
     flexBasis: "auto",
   },
-  gainLine: {
-    gap: spacing.xs,
-  },
   // A tappable status pill: neutral, with warning text when it needs attention.
   statusChip: {
     alignItems: "center",

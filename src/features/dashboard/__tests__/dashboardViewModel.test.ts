@@ -6,8 +6,10 @@ import {
   getAllocationWidth,
   getDisplayAllocationLabel,
   getMonthlyActivitySummary,
+  returnsPointDifferentWays,
   getQuoteStatus,
 } from "@/src/features/dashboard/dashboardViewModel";
+import type { XirrSummary } from "@/src/domain/xirrSummary";
 import type { QuoteFreshnessSummary } from "@/src/services/quotes";
 
 function freshness(
@@ -162,5 +164,24 @@ describe("Dashboard glance text (#782)", () => {
     expect(getMonthlyActivitySummary({ cashChange: 0, investment: 0 })).toEqual({ cash: null, invested: null });
     expect(getMonthlyActivitySummary({ cashChange: -5000, investment: 25000 })).toEqual({ cash: "-₹5K", invested: "₹25K" });
     expect(getMonthlyActivitySummary({ cashChange: 10000, investment: 0 })).toEqual({ cash: "+₹10K", invested: null });
+  });
+});
+
+describe("P&L and XIRR disagreement (#875)", () => {
+  const rate = (value: number) => ({ status: "rate", rate: value }) as unknown as XirrSummary;
+  const unavailable = { status: "unavailable" } as unknown as XirrSummary;
+
+  it("flags only opposite, non-zero signs", () => {
+    expect(returnsPointDifferentWays(1000, rate(-0.02))).toBe(true);
+    expect(returnsPointDifferentWays(-1000, rate(0.05))).toBe(true);
+    expect(returnsPointDifferentWays(1000, rate(0.05))).toBe(false);
+    expect(returnsPointDifferentWays(-1000, rate(-0.05))).toBe(false);
+  });
+
+  it("never flags a zero or missing figure", () => {
+    expect(returnsPointDifferentWays(0, rate(-0.02))).toBe(false);
+    expect(returnsPointDifferentWays(1000, rate(0))).toBe(false);
+    expect(returnsPointDifferentWays(null, rate(-0.02))).toBe(false);
+    expect(returnsPointDifferentWays(1000, unavailable)).toBe(false);
   });
 });

@@ -66,8 +66,9 @@ export function DashboardXirrTile({ expanded, onToggle, stacked = false, summary
       testID="dashboard-xirr-toggle"
     >
       <View testID="dashboard-xirr">
-        {/* Says whose return this is, so it isn't read against the holdings P&L beside it (#805). */}
-        <AppText color="secondary" variant="caption">Whole portfolio return (XIRR)</AppText>
+        {/* Says what the return covers before its signed colour (#805, #875). */}
+        <AppText color="secondary" variant="caption">Yearly return (XIRR)</AppText>
+        <AppText color="secondary" testID="dashboard-xirr-scope" variant="caption">Everything, incl. Cash</AppText>
         <AppText
           color={summary.status === "rate" ? undefined : "secondary"}
           style={summary.status !== "rate" || summary.rate === 0 ? undefined

@@ -28,8 +28,7 @@ appId: ${APP_ID}
 - tapOn:
     id: dashboard-performance-toggle
 - assertVisible:
-    id: dashboard-invested-context
-    text: "Holdings P&L on .*"
+    id: dashboard-top-metrics
 - assertNotVisible: "This Month"
 - assertNotVisible: "Investment patterns"
 - openLink: "${SCHEME}:///holdings"
