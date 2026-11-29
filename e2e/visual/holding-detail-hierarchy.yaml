@@ -8,7 +8,7 @@ appId: ${APP_ID}
 - scrollUntilVisible:
     element:
       id: display-mode-${MODE}
-    direction: UP
+    direction: DOWN
 - tapOn:
     id: display-mode-${MODE}
 - openLink: "${SCHEME}:///holdings"

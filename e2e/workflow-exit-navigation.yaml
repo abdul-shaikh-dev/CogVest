@@ -44,5 +44,7 @@ appId: ${APP_ID}
     id: "sell-redeem-back"
 - assertVisible:
     id: "holding-detail-modal"
-- assertVisible: "HDFC Bank"
+# Back keeps the detail scroll position, now at the Actions group (#877).
+- assertVisible:
+    id: "holding-sell-redeem-visual-qa-asset-hdfc"
 - takeScreenshot: ".expo/ux-closeout-return-context"
