@@ -69,8 +69,6 @@ appId: ${APP_ID}
     id: "portfolio-custom-range-apply"
 - assertNotVisible:
     id: "portfolio-custom-range-panel"
-- assertVisible:
-    id: "portfolio-trend-selected-panel"
 - assertVisible: "Mar 2026 to May 2026.*"
 # Back cancels the custom range panel and keeps the applied range.
 - tapOn:
@@ -81,6 +79,10 @@ appId: ${APP_ID}
 - assertNotVisible:
     id: "portfolio-custom-range-panel"
 - assertVisible: "Mar 2026 to May 2026.*"
+- scrollUntilVisible:
+    element:
+      id: "portfolio-trend-selected-panel"
+    direction: DOWN
 # The asset chart follows the same range (#878).
 - scrollUntilVisible:
     element:
