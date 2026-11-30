@@ -64,6 +64,7 @@ type HoldingsScreenProps = {
   openAddMenu?: boolean;
   onAddMenuOpened?: () => void;
   onOpenDuration?: () => void;
+  onOpenCapitalGains?: () => void;
   onReviewSectors?: () => void;
   now?: Date;
   onAddTrade?: () => void;
@@ -100,6 +101,7 @@ export function HoldingsScreen({
   openAddMenu,
   onAddMenuOpened,
   onOpenDuration,
+  onOpenCapitalGains,
   onReviewSectors,
   now,
   onAddTrade,
@@ -585,6 +587,7 @@ export function HoldingsScreen({
               exposureSegments={exposureSegments}
               onClose={() => setActivePanel(undefined)}
               onOpenDuration={onOpenDuration}
+              onOpenCapitalGains={onOpenCapitalGains}
               onReviewSectors={onReviewSectors}
               sectorRows={sectorRows}
               sectorSuggestionCount={sectorSuggestions.length}
