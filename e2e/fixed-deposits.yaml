@@ -1,0 +1,170 @@
+appId: ${APP_ID}
+---
+# Fixed deposits (#763): add one paid from Cash, open it from the Holdings FD
+# tab, record an early payout into Cash, then delete it. Each step asserts the
+# stored record and the Cash balance through e2e-evidence.
+- launchApp:
+    clearState: true
+- extendedWaitUntil:
+    visible:
+      id: dashboard-screen
+    timeout: 120000
+- runFlow:
+    file: helpers/add-cash-deposit.yaml
+    env:
+      AMOUNT: "200000"
+      LABEL: "Synthetic savings"
+
+# Add the FD, starting today and maturing a year later (the picker's default).
+- openLink: "${SCHEME}:///fixed-deposit"
+- extendedWaitUntil:
+    visible:
+      id: fixed-deposit-form-screen
+    timeout: 15000
+- tapOn:
+    id: fd-nickname-input
+- inputText: "Synthetic FD"
+- hideKeyboard
+- tapOn:
+    id: fd-institution-input
+- inputText: "Synthetic Bank"
+- hideKeyboard
+- tapOn:
+    id: fd-principal-input
+- inputText: "100000"
+- hideKeyboard
+- scrollUntilVisible:
+    element:
+      id: fd-maturity-amount-input
+    direction: DOWN
+- tapOn:
+    id: fd-maturity-amount-input
+- inputText: "107100"
+- hideKeyboard
+- scrollUntilVisible:
+    element:
+      id: fd-start-date
+    direction: DOWN
+- tapOn:
+    id: fd-start-date
+# selector: the Android date picker's confirm button
+- tapOn: "OK"
+- tapOn:
+    id: fd-maturity-date
+# selector: the Android date picker's confirm button
+- tapOn: "OK"
+- scrollUntilVisible:
+    element:
+      id: save-fixed-deposit
+    direction: DOWN
+- tapOn:
+    id: save-fixed-deposit
+- extendedWaitUntil:
+    visible:
+      id: fixed-deposit-value-card
+    timeout: 15000
+
+- runFlow: helpers/open-e2e-evidence.yaml
+- scrollUntilVisible:
+    element:
+      id: e2e-fd-synthetic-fd
+    direction: DOWN
+- assertVisible:
+    id: e2e-fd-synthetic-fd
+    text: "principal 100000 \\| maturity 107100 \\| .* \\| from Cash yes \\| status accruing \\| value 100000"
+- assertVisible:
+    id: e2e-fixed-deposit-count
+    text: "Fixed deposit count: 1 \\| value 100000"
+- scrollUntilVisible:
+    element:
+      id: e2e-cash-balance
+    direction: UP
+- assertVisible:
+    id: e2e-cash-balance
+    text: "Cash balance: ₹1,00,000.00"
+
+# Open it from Holdings and record an early payout into Cash.
+- openLink: "${SCHEME}:///holdings?destination=fd"
+- extendedWaitUntil:
+    visible:
+      id: holdings-fd-section
+    timeout: 15000
+- tapOn:
+    id: fd-row-.*
+- extendedWaitUntil:
+    visible:
+      id: record-fd-payout
+    timeout: 15000
+- tapOn:
+    id: record-fd-payout
+- scrollUntilVisible:
+    element:
+      id: fd-amount-received-input
+    direction: DOWN
+- tapOn:
+    id: fd-amount-received-input
+- inputText: "100100"
+- hideKeyboard
+- scrollUntilVisible:
+    element:
+      id: save-fixed-deposit
+    direction: DOWN
+- tapOn:
+    id: save-fixed-deposit
+- extendedWaitUntil:
+    visible:
+      id: fixed-deposit-status
+      text: "Closed early .*"
+    timeout: 15000
+
+- runFlow: helpers/open-e2e-evidence.yaml
+- scrollUntilVisible:
+    element:
+      id: e2e-fd-synthetic-fd
+    direction: DOWN
+- assertVisible:
+    id: e2e-fd-synthetic-fd
+    text: ".*status closed \\| closed early .* received 100100 to Cash yes"
+- scrollUntilVisible:
+    element:
+      id: e2e-cash-balance
+    direction: UP
+- assertVisible:
+    id: e2e-cash-balance
+    text: "Cash balance: ₹2,00,100.00"
+
+# Delete it: its Cash entries go with it.
+- openLink: "${SCHEME}:///holdings?destination=fd"
+- extendedWaitUntil:
+    visible:
+      id: holdings-fd-section
+    timeout: 15000
+- tapOn:
+    id: fd-row-.*
+- scrollUntilVisible:
+    element:
+      id: delete-fixed-deposit
+    direction: DOWN
+- tapOn:
+    id: delete-fixed-deposit
+- scrollUntilVisible:
+    element:
+      id: confirm-delete-fixed-deposit
+    direction: DOWN
+- tapOn:
+    id: confirm-delete-fixed-deposit
+- runFlow: helpers/open-e2e-evidence.yaml
+- scrollUntilVisible:
+    element:
+      id: e2e-fixed-deposit-count
+    direction: DOWN
+- assertVisible:
+    id: e2e-fixed-deposit-count
+    text: "Fixed deposit count: 0 \\| value 0"
+- scrollUntilVisible:
+    element:
+      id: e2e-cash-balance
+    direction: UP
+- assertVisible:
+    id: e2e-cash-balance
+    text: "Cash balance: ₹2,00,000.00"

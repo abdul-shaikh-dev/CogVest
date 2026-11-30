@@ -70,6 +70,11 @@ Each step is one PR, "Related to #763" and "Related to #907":
 2. Screens (add, edit, close, delete), Holdings, Dashboard totals and allocation.
 3. XIRR, month-end snapshots and Progress, savings-goal sources.
 
+Step 2 shows held FDs in Dashboard totals, invested capital and Debt
+allocation, and counts an FD's principal as that month's investment. Until
+step 3, Progress snapshots, XIRR and savings goals leave FDs out, as they did
+before; FD Cash legs remain boundary flows there.
+
 ## Verification
 
 - Domain: value at the start, part-way, at maturity and after closure; the

@@ -75,6 +75,7 @@ export function DashboardAllocation({
     futuresEquityInr: dashboard.futuresEquityInr,
     ppfConfirmedBalance: dashboard.ppfConfirmedBalance,
     epfRecordedBalance: dashboard.epfSummary.value,
+    fixedDepositValue: dashboard.fixedDepositSummary.value,
   };
   const fullAllocation = calculateReportingAllocation(allocationInput);
   // While a holding has no price, show the priced part and name what is left

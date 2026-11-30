@@ -22,7 +22,8 @@ import { assetXirrSummary } from "./assetXirr";
 import { HoldingDetailModal } from "./HoldingDetails";
 import { SelectableHoldingRow } from "./HoldingRow";
 import { EpfAccountsSection, PpfAccountsSection } from "./HoldingsAccountSections";
-import { DestinationTab, HoldingsFilterPanel } from "./HoldingsFilters";
+import { FixedDepositsSection } from "./HoldingsFixedDepositsSection";
+import { DestinationTabs, HoldingsFilterPanel } from "./HoldingsFilters";
 import {
   HoldingsSearchField,
   MarketListControls,
@@ -69,6 +70,8 @@ type HoldingsScreenProps = {
   onRecordPurchase?: (assetId?: string) => void;
   onAddPpfAccount?: (legacy?: { assetId?: string; name?: string }) => void;
   onAddEpfAccount?: () => void;
+  onAddFixedDeposit?: () => void;
+  onReviewFixedDeposit?: (depositId: string) => void;
   /** A new object requests that destination once, e.g. from the Dashboard EPF card. */
   destinationRequest?: { destination: HoldingsDestination };
   onOpenFutures?: () => void;
@@ -103,6 +106,8 @@ export function HoldingsScreen({
   onRecordPurchase,
   onAddPpfAccount,
   onAddEpfAccount,
+  onAddFixedDeposit,
+  onReviewFixedDeposit,
   destinationRequest,
   onOpenFutures,
   onOpenSips,
@@ -202,9 +207,12 @@ export function HoldingsScreen({
   const epfAsOf = formatLocalCalendarDate(observedAt);
   const epfSummary = useMemo(() => summarizeEpfForReporting(epfState, epfAsOf), [epfState, epfAsOf]);
   const hasEpfDestination = epfState.accounts.length > 0;
-  const destinations = (["market", "ppf", "epf"] as const).filter((destination) =>
+  const fixedDeposits = useSyncExternalStore(store.subscribe, () => store.getState().fixedDeposits, () => store.getState().fixedDeposits);
+  const hasFdDestination = fixedDeposits.length > 0;
+  const destinations = (["market", "ppf", "epf", "fd"] as const).filter((destination) =>
     destination === "market" ? hasMarketHoldings
-      : destination === "ppf" ? hasPpfDestination : hasEpfDestination);
+      : destination === "ppf" ? hasPpfDestination
+        : destination === "epf" ? hasEpfDestination : hasFdDestination);
   const activeDestination: HoldingsDestination = (destinations as readonly HoldingsDestination[]).includes(selectedDestination)
     ? selectedDestination
     : destinations[0] ?? "market";
@@ -376,20 +384,12 @@ export function HoldingsScreen({
           }
         />
 
-        {destinations.length > 1 ? (
-          <View accessibilityRole="tablist" testID="holdings-destination-tabs" style={styles.destinationTabs}>
-            {destinations.map((destination) => (
-              <DestinationTab
-                active={activeDestination === destination}
-                key={destination}
-                label={destination === "market" ? `Market ${marketHoldings.length}`
-                  : destination === "ppf" ? `PPF ${ppfRecordCount}` : `EPF ${epfState.accounts.length}`}
-                onPress={() => selectDestination(destination)}
-                testID={`holdings-${destination}-tab`}
-              />
-            ))}
-          </View>
-        ) : null}
+        <DestinationTabs
+          active={activeDestination}
+          counts={{ market: marketHoldings.length, ppf: ppfRecordCount, epf: epfState.accounts.length, fd: fixedDeposits.length }}
+          destinations={destinations}
+          onSelect={selectDestination}
+        />
 
         {statusMessage ? (
           <View
@@ -456,7 +456,17 @@ export function HoldingsScreen({
           />
         ) : null}
 
-        {!hasMarketHoldings && !hasPpfDestination && !hasEpfDestination ? (
+        {activeDestination === "fd" && hasFdDestination ? (
+          <FixedDepositsSection
+            deposits={fixedDeposits}
+            maskWealthValues={maskWealthValues}
+            onAddFixedDeposit={onAddFixedDeposit}
+            onReviewFixedDeposit={onReviewFixedDeposit}
+            today={epfAsOf}
+          />
+        ) : null}
+
+        {!hasMarketHoldings && !hasPpfDestination && !hasEpfDestination && !hasFdDestination ? (
           <NoHoldingsState
             onAddTrade={onAddTrade}
             onOpenAddPanel={() => setActivePanel("add")}
@@ -518,6 +528,7 @@ export function HoldingsScreen({
             <AddHoldingsPanel
               hasCash={hasCash}
               onAddEpfAccount={onAddEpfAccount}
+              onAddFixedDeposit={onAddFixedDeposit}
               onAddPpfAccount={onAddPpfAccount}
               onAddTrade={onAddTrade}
               onClose={() => setActivePanel(undefined)}

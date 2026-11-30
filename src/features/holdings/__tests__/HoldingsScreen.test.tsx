@@ -346,6 +346,26 @@ describe("HoldingsScreen", () => {
     expect(getByText("Reliance Industries")).toBeTruthy();
   });
 
+  it("adds a counted FD destination with held value, status rows and the add action (#763)", async () => {
+    const store = seedMarketAndPpf();
+    const base = { institution: "Synthetic Bank", principal: 100000, maturityAmount: 107100, fundedFromCash: false };
+    store.getState().saveFixedDeposit({ ...base, id: "fd-held", nickname: "Held FD", startDate: "2025-01-02", maturityDate: "2027-01-02" });
+    store.getState().saveFixedDeposit({ ...base, id: "fd-closed", nickname: "Closed FD", startDate: "2024-01-02", maturityDate: "2025-01-02",
+      closure: { kind: "matured", date: "2025-01-02", amountReceived: 107100, toCash: false } });
+    const onReviewFixedDeposit = jest.fn();
+    const onAddFixedDeposit = jest.fn();
+    const screen = await render(<HoldingsScreen onAddFixedDeposit={onAddFixedDeposit} onReviewFixedDeposit={onReviewFixedDeposit} store={store} />);
+    expect(screen.getByTestId("holdings-fd-tab")).toHaveTextContent("FD 2");
+    await fireEvent.press(screen.getByTestId("holdings-fd-tab"));
+    expect(screen.getByTestId("fd-row-status-fd-held")).toHaveTextContent(/^Accrued per receipt/);
+    expect(screen.getByTestId("fd-row-status-fd-closed")).toHaveTextContent("Paid out 02 Jan 2025");
+    expect(screen.queryByText("Reliance Industries")).toBeNull();
+    await fireEvent.press(screen.getByTestId("fd-row-fd-held"));
+    expect(onReviewFixedDeposit).toHaveBeenCalledWith("fd-held");
+    await fireEvent.press(screen.getByTestId("add-fixed-deposit"));
+    expect(onAddFixedDeposit).toHaveBeenCalledTimes(1);
+  });
+
   it("adds a counted EPF destination with its recorded total, rows and requested opening", async () => {
     const store = seedMarketAndPpf();
     store.getState().applyEpfCommand({ commandId: "epf", reason: "Statement", change: { type: "accountPut", account: {

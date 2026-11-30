@@ -32,6 +32,7 @@ const defaultFlows = [
   "e2e/investing-cash-migration.yaml",
   "e2e/epf-persistence.yaml",
   "e2e/epf-reporting.yaml",
+  "e2e/fixed-deposits.yaml",
   "e2e/epf-accounts.yaml",
   "e2e/epf-entries.yaml",
   "e2e/epf-claim-transfer.yaml",

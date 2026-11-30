@@ -7,6 +7,8 @@ import {
   calculatePortfolioRollupTotals,
 } from "@/src/domain/calculations";
 import { formatLocalCalendarDate } from "@/src/domain/dates";
+import { fixedDepositValue, summarizeFixedDeposits } from "@/src/domain/fixedDeposits";
+import { decimal, normalizeMoney } from "@/src/domain/precision";
 import {
   calculatePpfPortfolioSummary,
   getLinkedLegacyPpfAssetIds,
@@ -37,6 +39,9 @@ export type E2ePortfolioEvidence = {
   monthlySnapshotCount: number;
   openingPositionCount: number;
   importedTransactionCount: number;
+  /** One line per fixed deposit (#763): its record and its value today. */
+  fixedDeposits: Array<{ key: string; line: string }>;
+  fixedDepositValue: number;
   ppfAccounts: ReturnType<typeof calculatePpfPortfolioSummary>["accounts"];
   ppfConfirmedBalance: number;
   ppfCount: number;
@@ -81,16 +86,21 @@ export function buildE2ePortfolioEvidence(
     entries: state.ppfLedgerEntries,
   });
   const cashBalance = calculateCashBalance(state.cashEntries, now);
+  const fixedDepositSummary = summarizeFixedDeposits(state.fixedDeposits, asOf);
   const allocation = calculateAllocation({
     cashBalance,
     holdings,
     ppfConfirmedBalance: ppfSummary.confirmedBalance,
+    fixedDepositValue: fixedDepositSummary.value,
   });
   const rollupTotals = calculatePortfolioRollupTotals(
     calculateConsolidatedHoldingRows(holdings),
     cashBalance,
     holdings,
-    ppfSummary,
+    {
+      confirmedBalance: normalizeMoney(decimal(ppfSummary.confirmedBalance).plus(fixedDepositSummary.value)),
+      investedBasis: normalizeMoney(decimal(ppfSummary.investedBasis).plus(fixedDepositSummary.invested)),
+    },
   );
 
   return {
@@ -124,6 +134,20 @@ export function buildE2ePortfolioEvidence(
     maskWealthValues: state.preferences.maskWealthValues,
     monthlySnapshotCount: state.monthlySnapshots.length,
     openingPositionCount: state.openingPositions.length,
+    fixedDeposits: state.fixedDeposits.map((deposit) => {
+      const valuation = fixedDepositValue(deposit, asOf);
+      return {
+        key: toEvidenceKey(deposit.nickname),
+        line: [
+          `principal ${deposit.principal}`, `maturity ${deposit.maturityAmount}`,
+          `${deposit.startDate} to ${deposit.maturityDate}`, `from Cash ${deposit.fundedFromCash ? "yes" : "no"}`,
+          `status ${valuation.status}`,
+          "value" in valuation ? `value ${valuation.value}` : null,
+          deposit.closure ? `closed ${deposit.closure.kind} ${deposit.closure.date} received ${deposit.closure.amountReceived} to Cash ${deposit.closure.toCash ? "yes" : "no"}` : null,
+        ].filter(Boolean).join(" | "),
+      };
+    }),
+    fixedDepositValue: fixedDepositSummary.value,
     ppfAccounts: ppfSummary.accounts,
     ppfConfirmedBalance: ppfSummary.confirmedBalance,
     ppfCount: state.ppfAccounts.length,

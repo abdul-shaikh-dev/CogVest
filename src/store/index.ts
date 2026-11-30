@@ -88,7 +88,7 @@ export {
   type SipConfirmationResult,
   type SipTemplateChangeResult,
   type SipTemplateInput,
-  type FixedDepositInput,
+  type FixedDepositDeletionResult, type FixedDepositInput, type FixedDepositResult,
   type SipTemplateResult,
   type OpeningPositionBatchCommandInput,
   type OpeningPositionBatchCommandResult,

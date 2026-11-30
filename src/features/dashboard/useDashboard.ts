@@ -1,4 +1,6 @@
 import { useMemo } from "react";
+import { summarizeFixedDeposits, type FixedDepositSummary } from "@/src/domain/fixedDeposits";
+import { decimal, normalizeMoney } from "@/src/domain/precision";
 import { summarizeEpfForReporting, includeEpfInPortfolioTotals, type EpfReportingSummary } from "@/src/domain/epf/reporting";
 import { getLinkedLegacyEpfAssetIds } from "@/src/domain/epf/legacyLinks";
 import type { StoreApi } from "zustand/vanilla";
@@ -82,6 +84,8 @@ export type DashboardState = {
   futuresContributions: (UsdmPortfolioContribution & { accountId: string })[];
   futuresEquityInr: number | null;
   ppfConfirmedBalance: number;
+  /** Held fixed deposits on today's date (#763). */
+  fixedDepositSummary: FixedDepositSummary;
   instrumentAllocation: MetadataAllocationItem[];
   isRefreshing: boolean;
   maskWealthValues: boolean;
@@ -101,7 +105,7 @@ export type DashboardState = {
 };
 
 function usePortfolioSnapshot(store: StoreApi<PortfolioStoreState>) {
-  return usePortfolioFields(store, ["assets", "cashEntries", "distributionCoverage", "distributions", "epf", "futuresAccounts", "measurementBasis", "monthlySnapshots", "openingPositions", "ppfAccounts", "ppfLedgerEntries", "preferences", "quoteCache", "trades"]);
+  return usePortfolioFields(store, ["assets", "cashEntries", "distributionCoverage", "distributions", "epf", "fixedDeposits", "futuresAccounts", "measurementBasis", "monthlySnapshots", "openingPositions", "ppfAccounts", "ppfLedgerEntries", "preferences", "quoteCache", "trades"]);
 }
 
 export function useDashboard({
@@ -119,7 +123,7 @@ export function useDashboard({
   } = useQuoteRefresh({ now, refreshQuotes, store });
   const asOf = formatLocalCalendarDate(now);
   const {
-    assets, cashEntries, epf, futuresAccounts,
+    assets, cashEntries, epf, fixedDeposits, futuresAccounts,
     monthlySnapshots, openingPositions, ppfAccounts, ppfLedgerEntries, quoteCache, trades,
   } = snapshot;
   const wholePortfolioXirr = useWholePortfolioXirr(store, now);
@@ -154,12 +158,19 @@ export function useDashboard({
     const cashBalance = calculateCashBalance(cashEntries, now);
     const rollupRows = calculateConsolidatedHoldingRows(holdings);
     const epfSummary = summarizeEpfForReporting(epf, asOf);
+    const fixedDepositSummary = summarizeFixedDeposits(fixedDeposits, asOf);
+    // Fixed deposits join PPF as Debt accounts valued outside market quotes (#763).
+    const accountPosition = {
+      confirmedBalance: normalizeMoney(decimal(ppfSummary.confirmedBalance).plus(fixedDepositSummary.value)),
+      investedBasis: normalizeMoney(decimal(ppfSummary.investedBasis).plus(fixedDepositSummary.invested)),
+    };
     return {
       allocation: calculateAllocation({
         cashBalance,
         holdings,
         ppfConfirmedBalance: ppfSummary.confirmedBalance,
         epfRecordedBalance: epfSummary.value,
+        fixedDepositValue: fixedDepositSummary.value,
       }),
       cashBalance,
       convictionReadiness: getConvictionReadiness(
@@ -172,18 +183,19 @@ export function useDashboard({
       currencyIssues,
       dayChange: calculatePortfolioDayChange(holdings),
       epfSummary,
+      fixedDepositSummary,
       holdings,
       instrumentAllocation: calculateInstrumentAllocation(holdings),
       monthlyMetrics: calculateMonthlyInvestmentMetrics({
-        cashEntries, epf, now, openingPositions, ppfLedgerEntries, supportedAssetIds, trades,
+        cashEntries, epf, fixedDeposits, now, openingPositions, ppfLedgerEntries, supportedAssetIds, trades,
       }),
       ppfConfirmedBalance: ppfSummary.confirmedBalance,
       rollupRows,
       sectorAllocation: calculateSectorAllocation(holdings),
-      spotRollupTotals: calculatePortfolioRollupTotals(rollupRows, cashBalance, holdings, ppfSummary),
+      spotRollupTotals: calculatePortfolioRollupTotals(rollupRows, cashBalance, holdings, accountPosition),
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps -- keyed on the calendar day (asOf), not the per-render Date.
-  }, [assets, cashEntries, epf, openingPositions, ppfAccounts, ppfLedgerEntries, quoteCache, trades, asOf]);
+  }, [assets, cashEntries, epf, fixedDeposits, openingPositions, ppfAccounts, ppfLedgerEntries, quoteCache, trades, asOf]);
   const { cashBalance, epfSummary, holdings } = derived;
   // Futures valuations are compared with the current time, so they are not memoised.
   const futuresContributions = futuresAccounts.map((account) => ({
@@ -217,6 +229,7 @@ export function useDashboard({
     wholePortfolioXirrScope: wholePortfolioScope(snapshot, now),
     xirrNames: xirrNames(snapshot),
     ppfConfirmedBalance: derived.ppfConfirmedBalance,
+    fixedDepositSummary: derived.fixedDepositSummary,
     allocation: derived.allocation,
     allocationTargets: snapshot.preferences.allocationTargets,
     cashBalance,
@@ -227,7 +240,7 @@ export function useDashboard({
     holdings,
     futuresContributions,
     hasPortfolioRecords: [cashEntries, trades, openingPositions,
-      ppfAccounts, ppfLedgerEntries, futuresAccounts, monthlySnapshots, epf.accounts]
+      ppfAccounts, ppfLedgerEntries, futuresAccounts, monthlySnapshots, epf.accounts, fixedDeposits]
       .some((records) => records.length > 0),
     futuresEquityInr,
     instrumentAllocation: derived.instrumentAllocation,

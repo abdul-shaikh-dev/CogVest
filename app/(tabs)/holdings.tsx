@@ -8,12 +8,12 @@ import { useQuickSetupSession } from "@/src/features/quickSetup";
 export default function HoldingsScreen() {
   // Every parameter here can come from an outside link (`cogvest://holdings?...`),
   // so each is read only as an allowlisted value (#657): a status code, never text;
-  // openAddMenu only as "true"; destination only as "epf". Anything else is ignored.
+  // openAddMenu only as "true"; destination only as "epf" or "fd". Anything else is ignored.
   const params = useLocalSearchParams<{ status?: string; openAddMenu?: string; destination?: string }>();
   const navigation = useNavigation();
   const isFocused = useIsFocused();
   const [statusMessage, setStatusMessage] = useState<string>();
-  const [destinationRequest, setDestinationRequest] = useState<{ destination: "epf" }>();
+  const [destinationRequest, setDestinationRequest] = useState<{ destination: "epf" | "fd" }>();
   const quickSetup = useQuickSetupSession();
 
   useEffect(() => {
@@ -28,9 +28,10 @@ export default function HoldingsScreen() {
   }, [isFocused, params.status]);
 
   useEffect(() => {
-    if (!isFocused || params.destination !== "epf") return;
+    const destination = params.destination === "epf" || params.destination === "fd" ? params.destination : undefined;
+    if (!isFocused || !destination) return;
     // eslint-disable-next-line react-hooks/set-state-in-effect -- one-shot route param, consumed then cleared.
-    setDestinationRequest({ destination: "epf" });
+    setDestinationRequest({ destination });
     router.setParams({ destination: undefined });
   }, [isFocused, params.destination]);
 
@@ -71,6 +72,12 @@ export default function HoldingsScreen() {
       }}
       onAddEpfAccount={() => {
         router.push("/epf-account");
+      }}
+      onAddFixedDeposit={() => {
+        router.push("/fixed-deposit");
+      }}
+      onReviewFixedDeposit={(depositId) => {
+        router.push({ pathname: "/fixed-deposit", params: { depositId } });
       }}
       onReviewEpfAccount={(accountId) => {
         router.push({ pathname: "/epf-account", params: { accountId } });
