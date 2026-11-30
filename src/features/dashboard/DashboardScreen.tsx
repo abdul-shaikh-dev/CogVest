@@ -14,6 +14,8 @@ import type {
   RefreshQuotesInput,
 } from "@/src/services/quotes";
 import { useDashboardWidgetSync } from "@/src/features/widget/useWidgetSync";
+import { formatLocalCalendarDate } from "@/src/domain/dates";
+import type { PortfolioValueLogStorage } from "@/src/services/portfolioValueLogStorage";
 import type { AppLockState } from "@/src/services/security/appLock";
 import { getPortfolioStore, type PortfolioStoreState } from "@/src/store";
 import { AutoBackupFailureNote } from "@/src/features/backup/AutoBackupSettings";
@@ -28,6 +30,7 @@ import { SipDueCard } from "@/src/features/sips";
 import type { InsightKind } from "@/src/domain/calculations/behaviorInsightDetails";
 import { DashboardAllocation } from "./DashboardAllocation";
 import { DashboardPortfolioHero } from "./DashboardPortfolioHero";
+import { DashboardValueChart } from "./DashboardValueChart";
 import {
   DashboardCashLiability,
   DashboardContinueSetup,
@@ -65,6 +68,8 @@ type DashboardScreenProps = {
   appLockStore?: StoreApi<AppLockState>;
   /** A failing automatic backup shows a note only when this is given (#899). */
   autoBackupStore?: StoreApi<AutoBackupStoreState>;
+  /** Where the daily value log is kept; tests pass memory storage (#902). */
+  valueLogStorage?: PortfolioValueLogStorage;
 };
 
 export function DashboardScreen({
@@ -85,6 +90,7 @@ export function DashboardScreen({
   backupStatusStore,
   appLockStore,
   autoBackupStore,
+  valueLogStorage,
 }: DashboardScreenProps) {
   const styles = useStyles();
   const { colors } = useTheme();
@@ -105,6 +111,16 @@ export function DashboardScreen({
   const pendingFuturesCount = dashboard.futuresContributions.filter((item) => item.status === "pending").length;
   const hasCompleteValuation =
     dashboard.rollupTotals.valuationCoverage.status === "complete";
+  // Today's fully priced total for the value chart's daily log (#902).
+  const today = formatLocalCalendarDate(currentDate);
+  const liveValue = hasCompleteValuation && dashboard.totalValue !== null && !dashboard.isRefreshing
+    ? {
+      date: today,
+      value: dashboard.totalValue,
+      invested: dashboard.investedCapitalComplete ? dashboard.rollupTotals.totalInvested : null,
+      cash: dashboard.cashBalance,
+    }
+    : null;
   // The home-screen widget shows this same valuation (#786).
   useDashboardWidgetSync({
     appLockStore,
@@ -191,6 +207,18 @@ export function DashboardScreen({
           showPerformance={showPerformance}
           showPriceDetails={showPriceDetails}
         />
+
+        {dashboard.hasPortfolioRecords ? (
+          <DashboardValueChart
+            live={liveValue}
+            logStorage={valueLogStorage}
+            masked={dashboard.maskWealthValues}
+            minimal={isMinimalMode}
+            onOpenProgress={onOpenProgress}
+            store={store}
+            today={today}
+          />
+        ) : null}
 
         {autoBackupStore ? <AutoBackupFailureNote store={autoBackupStore} /> : null}
 
