@@ -83,6 +83,16 @@ describe("persisted portfolio schema", () => {
     });
   });
 
+  it("round trips a confirmed tax category and rejects an unknown one (#900)", () => {
+    const asset = { ...validAsset, taxCategory: "equityFund" };
+    expect(parsePersistedPortfolio(serialize({ assets: [asset], schemaVersion: 13 }))).toEqual({
+      success: true,
+      data: { assets: [asset], schemaVersion: 13 },
+    });
+    expect(parsePersistedPortfolio(serialize({ assets: [{ ...validAsset, taxCategory: "stcg" }], schemaVersion: 13 })))
+      .toEqual({ reason: "invalid-shape", success: false });
+  });
+
   it.each([
     { sectorBasis: "guess" },
     { sectorBasis: "" },

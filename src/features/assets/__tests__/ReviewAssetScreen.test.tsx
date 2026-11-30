@@ -208,6 +208,34 @@ describe("ReviewAssetScreen", () => {
     expect(store.getState().assets[0]).not.toHaveProperty("sectorBasis");
   });
 
+  it("suggests a tax category and saves it only once the user picks one (#900)", async () => {
+    const store = createStore();
+    store.setState({ assets: [asset] });
+    const onComplete = jest.fn();
+    const screen = await render(<ReviewAssetScreen assetId={asset.id} onCancel={jest.fn()} onComplete={onComplete} store={store} />);
+    expect(screen.getByTestId("asset-tax-category-picker")).toHaveTextContent(/Listed equity/);
+    expect(screen.getByTestId("asset-tax-category-status")).toHaveTextContent(/Suggested, check it/);
+    await fireEvent.press(screen.getByTestId("save-asset-correction-button"));
+    await waitFor(() => expect(onComplete).toHaveBeenCalledTimes(1));
+    expect(store.getState().assets[0]).not.toHaveProperty("taxCategory");
+
+    const again = await render(<ReviewAssetScreen assetId={asset.id} onCancel={jest.fn()} onComplete={onComplete} store={store} />);
+    // Picking the suggestion itself confirms it.
+    await fireEvent.press(again.getByTestId("asset-tax-category-picker"));
+    await fireEvent.press(again.getByTestId("asset-tax-category-listedEquity"));
+    expect(again.getByTestId("asset-tax-category-status")).toHaveTextContent(/Confirmed/);
+    await fireEvent.press(again.getByTestId("save-asset-correction-button"));
+    await waitFor(() => expect(onComplete).toHaveBeenCalledTimes(2));
+    expect(store.getState().assets[0]).toMatchObject({ taxCategory: "listedEquity" });
+  });
+
+  it("doesn't offer a tax category for an account that isn't capital gains (#900)", async () => {
+    const store = createStore();
+    store.setState({ assets: [{ ...asset, assetClass: "debt", instrumentType: "fixedDeposit" }] });
+    const screen = await render(<ReviewAssetScreen assetId={asset.id} onCancel={jest.fn()} onComplete={jest.fn()} store={store} />);
+    expect(screen.queryByTestId("asset-tax-category-picker")).toBeNull();
+  });
+
   it("shows exact cascade impact and deletes linked records once", async () => {
     const store = createStore();
     const trade: Trade = {

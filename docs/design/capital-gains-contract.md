@@ -120,7 +120,9 @@ shares, property, indexation, and section 54 exemptions.
 
 1. **The confirmed tax category is stored on the asset** in an optional
    `taxCategory` field, saved when the user confirms or changes the suggestion
-   (schema bump and migration). Assets without it show the suggestion as
+   on the asset's edit screen. Like the international marker (#823), the
+   optional field needs no schema bump or migration: older records load
+   unchanged, and backups carry it. Assets without it show the suggestion as
    "suggested, check".
 2. **Imported "taxes" are left out.** Broker files combine STT, which isn't
    deductible, with stamp duty and GST, which are. Only fees count toward cost

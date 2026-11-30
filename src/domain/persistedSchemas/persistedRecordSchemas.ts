@@ -168,6 +168,7 @@ export const assetSchema = z.object({
     .optional(),
   stockSplits: stockSplitsSchema.optional(),
   symbol: nonEmptyStringSchema,
+  taxCategory: z.enum(["crypto", "debtFund", "equityFund", "listedEquity", "otherFund"]).optional(),
   ticker: nonEmptyStringSchema,
 });
 

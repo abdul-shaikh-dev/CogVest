@@ -79,7 +79,7 @@ export type CapitalGainsInput = {
   openingPositions: readonly OpeningPosition[];
   /** The financial year by its starting calendar year: 2025 for FY 2025-26. */
   financialYearStart: number;
-  /** Categories the user confirmed; the rest are suggested. */
+  /** Categories the user confirmed, over each asset's saved `taxCategory`; the rest are suggested. */
   confirmedCategories?: Readonly<Record<string, TaxCategory>>;
   /** Price per unit as traded on 31 January 2018, by asset (decision 3: the fetched close). */
   jan2018Prices?: Readonly<Record<string, number>>;
@@ -136,7 +136,7 @@ export function buildCapitalGainsReport(input: CapitalGainsInput): CapitalGainsR
       if (soldInYear(asset.id)) issues.push({ assetId: asset.id, reason: "foreignCurrency", message: "Sales in other currencies aren't covered." });
       continue;
     }
-    const confirmed = input.confirmedCategories?.[asset.id];
+    const confirmed = input.confirmedCategories?.[asset.id] ?? asset.taxCategory;
     const category = confirmed ?? suggestTaxCategory(asset);
     if (!category) {
       if (soldInYear(asset.id)) issues.push({ assetId: asset.id, reason: "notCovered", message: "This holding's sales aren't capital gains in this report." });

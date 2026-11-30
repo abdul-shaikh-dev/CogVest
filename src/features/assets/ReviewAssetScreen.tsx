@@ -33,11 +33,12 @@ import {
   sectorTypeLabel,
   sectorTypeOptions,
 } from "@/src/domain/assets";
+import { suggestTaxCategory, taxCategoryLabels } from "@/src/domain/capitalGains";
 import { getOpeningPositionHistoryDate } from "@/src/domain/openingPositions";
 import { getV1AssetCurrencyIssue } from "@/src/domain/portfolioCurrency";
 import { describeSaveFailure, getPortfolioStore, type PortfolioStoreState } from "@/src/store";
 import { interaction, radii, spacing, createThemedStyles } from "@/src/theme";
-import type { Asset, AssetClass, AssetExchange, InstrumentType, SectorType } from "@/src/types";
+import { taxCategories, type Asset, type AssetClass, type AssetExchange, type InstrumentType, type SectorType, type TaxCategory } from "@/src/types";
 import type { HoldingsStatus } from "@/src/features/holdings/holdingsStatus";
 import { useModalAnimation, usePortfolioFields } from "@/src/hooks";
 
@@ -81,12 +82,15 @@ function failureMessage(reason?: string) {
 
 function ChoiceGroup<T extends string>({
   label,
+  labelFor,
   onChange,
   options,
   testIDPrefix,
   value,
 }: {
   label: string;
+  /** Overrides the default option label. */
+  labelFor?: (value: T) => string;
   onChange: (value: T) => void;
   options: readonly T[];
   testIDPrefix: string;
@@ -95,7 +99,7 @@ function ChoiceGroup<T extends string>({
   const modalAnimation = useModalAnimation();
   const styles = useStyles();
   const [isOpen, setIsOpen] = useState(false);
-  const selectedLabel =
+  const selectedLabel = labelFor ? labelFor(value) :
     label === "Asset class"
       ? assetClassLabel(value as AssetClass)
       : label === "Sector"
@@ -134,7 +138,7 @@ function ChoiceGroup<T extends string>({
             <ScrollView showsVerticalScrollIndicator={false}>
               {options.map((option, index) => {
                 const selected = option === value;
-                const optionLabel =
+                const optionLabel = labelFor ? labelFor(option) :
                   label === "Asset class"
                     ? assetClassLabel(option as AssetClass)
                     : label === "Sector"
@@ -195,6 +199,8 @@ export function ReviewAssetScreen({
   const [isTaxEligible, setIsTaxEligible] = useState(() => Boolean(initialAsset?.isTaxEligible));
   // "india" covers an unset marker; the saved value changes only if the user picks (#823).
   const [market, setMarket] = useState<"india" | "international">(() => initialAsset?.international ? "international" : "india");
+  // Saved only once the user picks a category; until then it is a suggestion (#900).
+  const [taxCategory, setTaxCategory] = useState<TaxCategory | undefined>(() => initialAsset?.taxCategory);
   const [error, setError] = useState<string>();
   const [isSaving, setIsSaving] = useState(false);
   const [isConfirmingDelete, setIsConfirmingDelete] = useState(false);
@@ -267,9 +273,13 @@ export function ReviewAssetScreen({
   }
 
   const sectorBasis = reviewedSectorBasis(sectorType, stableAsset);
+  const suggestedTaxCategory = suggestTaxCategory({
+    ...stableAsset, assetClass, exchange, instrumentType, international: market === "international", sectorType,
+  });
+  const shownTaxCategory = stableAsset.currency === "INR" ? taxCategory ?? suggestedTaxCategory : null;
 
   function correctedAsset(): Asset {
-    const { international: savedInternational, sectorBasis: _savedBasis, ...base } = stableAsset;
+    const { international: savedInternational, sectorBasis: _savedBasis, taxCategory: _savedCategory, ...base } = stableAsset;
     const international = market === (savedInternational ? "international" : "india")
       ? savedInternational
       : market === "international";
@@ -286,6 +296,7 @@ export function ReviewAssetScreen({
       quoteSourceId: quoteSourceId.trim() || ticker.trim(),
       sectorType,
       symbol: symbol.trim().toUpperCase(),
+      ...(taxCategory ? { taxCategory } : {}),
       ticker: ticker.trim().toUpperCase(),
     };
   }
@@ -380,6 +391,23 @@ export function ReviewAssetScreen({
           </AppText>
           <ChoiceGroup label="Market" onChange={setMarket} options={["india", "international"] as const} testIDPrefix="asset-market" value={market} />
           <ChoiceGroup label="Tax eligibility" onChange={(value) => setIsTaxEligible(value === "eligible")} options={["eligible", "notEligible"] as const} testIDPrefix="asset-tax" value={isTaxEligible ? "eligible" : "notEligible"} />
+          {shownTaxCategory ? (
+            <>
+              <ChoiceGroup
+                label="Tax category"
+                labelFor={(value) => taxCategoryLabels[value]}
+                onChange={setTaxCategory}
+                options={taxCategories}
+                testIDPrefix="asset-tax-category"
+                value={shownTaxCategory}
+              />
+              <AppText color="secondary" testID="asset-tax-category-status" variant="caption">
+                {taxCategory
+                  ? "Confirmed. The capital gains report uses this category."
+                  : "Suggested, check it. Choose a category to confirm it."}
+              </AppText>
+            </>
+          ) : null}
         </PremiumCard>
 
         {error && !isConfirmingDelete ? <AppText accessibilityLiveRegion="polite" style={styles.error} variant="caption">{error}</AppText> : null}
