@@ -4,6 +4,55 @@ Record every full-tier run (weekly and before a release gate) and any smoke run
 used as PR evidence. Newest first. See [`maestro-e2e.md`](maestro-e2e.md) for
 the run cadence.
 
+## 2026-12-01: Smoke tier back under budget (#905), 15 passed, 11m 19s
+
+- Emulator: `CogVest_UX_Proof`, API 36, 1280x2856 at 480 dpi, font scale 1.0,
+  host GPU. Build: E2E APK (release config, QA harness on) for x86_64 from
+  `ca419dfd` (main with #903). Command:
+  `COGVEST_APP_ID=com.abdulshaikh.cogvest.e2e ANDROID_SERIAL=emulator-5554 npm run maestro:smoke`.
+- Where the time went, from Maestro's per-command records:
+  - Each flow paid about 4 to 7 seconds of Maestro start-up (JVM and driver):
+    about 80 seconds across the tier.
+  - Each tap or text entry costs 2 to 4 seconds: a view-hierarchy dump to find
+    the element and another to see the screen change.
+  - trade-correction spent 89 of its 121 seconds building a holding and Cash
+    through the UI, which cash, value-masking and record-purchase already cover.
+  - The emulator had been up for many hours: the same flow ran about 25%
+    slower than after a cold boot (record-purchase 63 to 65 seconds against
+    41), with the host at 19% CPU and 10 GB free.
+- Changes: the runner runs consecutive flows in one Maestro session (a flow
+  that needs device setup starts a new one); trade-correction starts from the
+  visual QA seed. Its data assertions are unchanged in kind: the corrected
+  quantity, Cash debit and balance, trade and Cash entry counts, and stored
+  invested, current and quantity values.
+- Runs, in order:
+  - Baseline, long-running emulator, one session per flow: 15 passed, 15m 02s.
+  - Long-running emulator, batched sessions: 15 passed, 15m 57s. The flows
+    themselves ran slower; record-purchase alone also took 63 to 65 seconds.
+  - Same emulator, four short flows back to back: 151s and 156s in separate
+    sessions, 131s batched.
+  - Cold-booted emulator, batched sessions: 15 passed, 11m 19s.
+
+| Flow | Duration |
+| --- | --- |
+| smoke-launch | 0m 05s |
+| navigation | 0m 13s |
+| add-holding-lookup | 0m 51s |
+| record-purchase | 0m 41s |
+| payouts | 0m 42s |
+| xirr-holding | 0m 32s |
+| cash | 0m 45s |
+| trade-correction | 1m 00s |
+| holdings-csv-import | 1m 02s |
+| epf-accounts | 0m 54s |
+| ppf-account | 1m 06s |
+| progress-snapshot-history | 0m 34s |
+| value-masking | 0m 56s |
+| persistence | 0m 28s |
+| backup-roundtrip | 1m 09s |
+
+Flow times are Maestro's own; the total also counts session start-up and setup.
+
 ## 2026-11-28: Full tier on 1.0.43, 77 passed and 4 failed, all 4 resolved
 
 First full tier since 19 November; nine previews shipped in between (#846).

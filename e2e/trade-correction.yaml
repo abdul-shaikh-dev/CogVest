@@ -1,88 +1,28 @@
 appId: ${APP_ID}
 ---
+# Correcting a Cash-funded buy (#905: the visual QA seed replaces building the
+# holding and Cash through the UI; cash, value-masking and record-purchase
+# cover those). Seed: HDFC Bank 25 units, ₹36,250 invested at ₹1,678.25;
+# Cash ₹50,000 in 4 entries; no trades.
 - launchApp:
     clearState: true
 - extendedWaitUntil:
     visible:
       id: dashboard-screen
     timeout: 120000
-- tapOn:
-    id: "tab-cash"
-    retryTapIfNoChange: true
-- assertVisible:
-    id: "cash-screen"
-- tapOn:
-    id: "cash-entry-deposit"
-- tapOn:
-    id: "cash-amount-input"
-- inputText: "1000"
-- tapOn:
-    id: "cash-label-input"
-# Typed values avoid "rr": a debug build reloads on a double R keystroke that
-# reaches the app instead of a focused field.
-- inputText: "Fix test cash"
-# Label and date stay above the keyboard; hideKeyboard here can act as Back
-# and leave the Cash tab.
-- tapOn:
-    id: "cash-date-input"
-- tapOn: "OK"
-- scrollUntilVisible:
-    element:
-      id: "save-cash-entry-button"
-    direction: DOWN
-- tapOn:
-    id: "save-cash-entry-button"
-# Manual holding first, then a Cash-funded purchase of 2 x 100 to correct.
-- openLink: "${SCHEME}:///add-holding"
-- tapOn:
-    id: "toggle-manual-asset-entry"
-- tapOn:
-    id: "asset-input"
-- inputText: "Fix Test Asset"
-- hideKeyboard
-- tapOn:
-    id: "symbol-input"
-- inputText: "FIXT"
-- tapOn:
-    id: "ticker-input"
-- inputText: "FIXT.NS"
-- hideKeyboard
-- tapOn:
-    id: "continue-class-button"
-- tapOn:
-    id: "continue-position-button"
-- tapOn:
-    id: "quantity-input"
-- inputText: "1"
-- tapOn:
-    id: "average-cost-input"
-- inputText: "50"
-- tapOn:
-    id: "price-input"
-- inputText: "100"
-- hideKeyboard
-- scrollUntilVisible:
-    element:
-      id: "review-holding-button"
-    direction: DOWN
-- tapOn:
-    id: "review-holding-button"
-- scrollUntilVisible:
-    element:
-      id: "save-holding-button"
-    direction: DOWN
-- tapOn:
-    id: "save-holding-button"
-    retryTapIfNoChange: true
-- assertVisible:
-    id: "holding-save-complete"
+- openLink: "${SCHEME}:///visual-qa-seed?token=cogvest-local-visual-qa"
+- tapOn: Replace with visual QA data
+- extendedWaitUntil:
+    visible: Visual QA portfolio seeded.
+    timeout: 30000
+# A Cash-funded purchase of 2 x 100 to correct.
 - openLink: "${SCHEME}:///holdings"
 - tapOn:
     id: holdings-add-button
 - tapOn:
     id: record-purchase-option
 - tapOn:
-    id: "existing-asset-.*"
+    id: existing-asset-visual-qa-asset-hdfc
 - tapOn:
     id: purchase-quantity
 - inputText: "2"
@@ -107,9 +47,7 @@ appId: ${APP_ID}
       id: holdings-screen
     timeout: 15000
 - tapOn:
-    id: "tab-holdings"
-- tapOn:
-    id: "holding-row-.*"
+    id: holding-row-visual-qa-asset-hdfc
 - scrollUntilVisible:
     element:
       id: "holding-view-records"
@@ -118,10 +56,10 @@ appId: ${APP_ID}
     id: "holding-view-records"
 - scrollUntilVisible:
     element:
-      id: "review-transactions-.*"
+      id: review-transactions-visual-qa-asset-hdfc
     direction: DOWN
 - tapOn:
-    id: "review-transactions-.*"
+    id: review-transactions-visual-qa-asset-hdfc
 - assertVisible:
     id: "trade-history-screen"
 - tapOn:
@@ -139,26 +77,29 @@ appId: ${APP_ID}
     direction: DOWN
 - doubleTapOn:
     id: "save-trade-correction-button"
-# Saving a correction returns to the open holding's details: 1 opening + 3 bought.
+# Saving a correction returns to the open holding's details: 25 opening + 3 bought.
+# selector: the save confirmation is under test
 - assertVisible: "Transaction saved. Portfolio and cash records updated."
 - scrollUntilVisible:
     element:
-      id: "holding-quantity-.*"
+      id: holding-quantity-visual-qa-asset-hdfc
     direction: UP
-- assertVisible: "4"
+# selector: the corrected quantity is under test; only the Quantity reads 28 here
+- assertVisible: "28"
 - tapOn:
     id: "holding-detail-back"
 - tapOn:
     id: "tab-cash"
-- assertVisible: "₹700.00"
+# selector: the corrected Cash balance is under test
+- assertVisible: "₹49,700.00"
 - runFlow: helpers/open-e2e-evidence.yaml
 - assertVisible: "Trade count: 1"
-- assertVisible: "Cash entry count: 2"
-- assertVisible: "Cash balance: ₹700.00"
+- assertVisible: "Cash entry count: 5"
+- assertVisible: "Cash balance: ₹49,700.00"
 - scrollUntilVisible:
     element:
-      id: "e2e-asset-fixt-ns-values"
+      id: "e2e-asset-hdfcbank-ns-values"
     direction: DOWN
 - assertVisible:
-    id: "e2e-asset-fixt-ns-values"
-    text: "Values: invested ₹350.00 [|] current ₹400.00 [|] quantity 4"
+    id: "e2e-asset-hdfcbank-ns-values"
+    text: "Values: invested ₹36,550.00 [|] current ₹46,991.00 [|] quantity 28"
