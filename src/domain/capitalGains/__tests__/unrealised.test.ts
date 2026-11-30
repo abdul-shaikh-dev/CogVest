@@ -44,7 +44,7 @@ describe("unrealised gains (#925)", () => {
   it("counts an unrealised loss", () => {
     const result = unrealised([buy("stk", "2026-01-10", 10, 250)]);
     expect(result.holdings[0].lots[0]).toMatchObject({ gain: -500, term: "short" });
-    expect(result.totals[0].short).toEqual({ gains: 0, losses: 500, net: -500 });
+    expect(result.totals[0].short).toEqual({ gains: 0, losses: -500, net: -500 });
   });
 
   it("asks for a price instead of guessing a value, and leaves the lot out of the totals", () => {

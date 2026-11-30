@@ -61,7 +61,7 @@ function EnabledQa({ page }: { page?: string }) {
       assetClass: "etf", instrumentType: "etf", exchange: "NSE", sectorType: "commodities" });
     trade("cgqa-gold-buy", "cgqa-gold", "buy", "2024-01-02", 5, 50);
     trade("cgqa-gold-sell", "cgqa-gold", "sell", "2025-08-01", 5, 60);
-    // Still held at 150 (#925): a long-term lot up 1,000 and a short-term lot down 500, long-term from 2 Jun 2027.
+    // Still held at 150 (#925): a long-term lot up 1,000 and a short-term lot down 500, long-term from 02 Jun 2027.
     stock("cgqa-held", "Synthetic Holdco Ltd");
     trade("cgqa-held-buy-1", "cgqa-held", "buy", "2025-03-03", 20, 100);
     trade("cgqa-held-buy-2", "cgqa-held", "buy", "2026-06-01", 10, 200);

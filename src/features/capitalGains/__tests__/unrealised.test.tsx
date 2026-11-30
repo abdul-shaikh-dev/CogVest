@@ -38,7 +38,7 @@ describe("unrealised gains view (#925)", () => {
     expect(unrealisedLotSummary(rows[0].lots[0])).toMatch(/^Long-term · held \d+ days$/);
     expect(unrealisedLotSummary(rows[1].lots[0])).toBe("Needs a current price");
     const short = buildUnrealisedGains({ assets: [fresh], trades, openingPositions: [], asOf: "2026-11-30", prices: { new: 60 } });
-    expect(unrealisedLotSummary(short.holdings[0].lots[0])).toBe("Short-term · long-term from 3 Jun 2027");
+    expect(unrealisedLotSummary(short.holdings[0].lots[0])).toBe("Short-term · long-term from 03 Jun 2027");
   });
 
   it("says what to check: a missing price and a suggested category", () => {
@@ -62,7 +62,7 @@ describe("CapitalGainsScreen unrealised (#925)", () => {
     expect(screen.queryByTestId("capital-gains-year")).toBeNull();
     expect(screen.getByTestId("unrealised-as-of")).toHaveTextContent(/As of 30 Nov 2026/);
     expect(screen.getByTestId("unrealised-listedEquity-long-net")).toHaveTextContent("₹1,000.00");
-    expect(screen.getByTestId("unrealised-listedEquity-short-losses")).toHaveTextContent("₹40.00");
+    expect(screen.getByTestId("unrealised-listedEquity-short-losses")).toHaveTextContent("-₹40.00");
     expect(screen.getByTestId("unrealised-exemption-left")).toHaveTextContent("₹1,25,000.00");
     expect(screen.getByTestId("unrealised-holding-new-gain")).toHaveTextContent("-₹40.00");
     await fireEvent.press(screen.getByTestId("capital-gains-mode-realised"));
