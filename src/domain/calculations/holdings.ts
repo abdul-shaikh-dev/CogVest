@@ -689,11 +689,14 @@ export function calculateAllocation({
   holdings,
   ppfConfirmedBalance = 0,
   epfRecordedBalance = 0,
+  fixedDepositValue = 0,
 }: {
   cashBalance: number;
   holdings: Holding[];
   ppfConfirmedBalance?: number;
   epfRecordedBalance?: number | null;
+  /** Held fixed deposits, valued per receipt (#763); Debt. */
+  fixedDepositValue?: number;
 }): AllocationItem[] {
   if (epfRecordedBalance === null || !Number.isFinite(epfRecordedBalance) || holdings.some((holding) => holding.valuation.status === "pending")) {
     return [];
@@ -710,10 +713,10 @@ export function calculateAllocation({
     );
   }
 
-  if (ppfConfirmedBalance !== 0 || epfRecordedBalance !== 0) {
+  if (ppfConfirmedBalance !== 0 || epfRecordedBalance !== 0 || fixedDepositValue !== 0) {
     values.set(
       "debt",
-      decimal(values.get("debt") ?? 0).plus(ppfConfirmedBalance).plus(epfRecordedBalance),
+      decimal(values.get("debt") ?? 0).plus(ppfConfirmedBalance).plus(epfRecordedBalance).plus(fixedDepositValue),
     );
   }
 

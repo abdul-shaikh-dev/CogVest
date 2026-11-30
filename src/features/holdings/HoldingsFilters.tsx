@@ -10,6 +10,7 @@ import {
 } from "@/src/components/common";
 import { interaction, useTheme } from "@/src/theme";
 
+import type { HoldingsDestination } from "./destinationSwipe";
 import type { HoldingFilter, HoldingSort, HoldingTypeFilter } from "./holdingsReview";
 import { useStyles } from "./holdingsStyles";
 import { filterOrder, getFilterLabel, getSortLabel, getSortMark, getTypeLabel, sortOrder } from "./holdingsViewModel";
@@ -210,5 +211,36 @@ export function HoldingTypeMenu({ onSelect, selected, types }: {
         </Modal>
       ) : null}
     </>
+  );
+}
+
+const destinationNames: Record<HoldingsDestination, string> = { market: "Market", ppf: "PPF", epf: "EPF", fd: "FD" };
+
+/** The Market, PPF, EPF and FD tabs, shown once there is more than one. */
+export function DestinationTabs({
+  active,
+  counts,
+  destinations,
+  onSelect,
+}: {
+  active: HoldingsDestination;
+  counts: Record<HoldingsDestination, number>;
+  destinations: readonly HoldingsDestination[];
+  onSelect: (destination: HoldingsDestination) => void;
+}) {
+  const styles = useStyles();
+  if (destinations.length < 2) return null;
+  return (
+    <View accessibilityRole="tablist" testID="holdings-destination-tabs" style={styles.destinationTabs}>
+      {destinations.map((destination) => (
+        <DestinationTab
+          active={active === destination}
+          key={destination}
+          label={`${destinationNames[destination]} ${counts[destination]}`}
+          onPress={() => onSelect(destination)}
+          testID={`holdings-${destination}-tab`}
+        />
+      ))}
+    </View>
   );
 }

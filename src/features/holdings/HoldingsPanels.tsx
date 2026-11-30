@@ -85,6 +85,7 @@ type AddOption = { meta: string; onPress: () => void; testID: string; title: str
 export function AddHoldingsPanel({
   hasCash,
   onAddEpfAccount,
+  onAddFixedDeposit,
   onAddPpfAccount,
   onAddTrade,
   onClose,
@@ -99,6 +100,7 @@ export function AddHoldingsPanel({
 }: {
   hasCash: boolean;
   onAddEpfAccount?: () => void;
+  onAddFixedDeposit?: () => void;
   onAddPpfAccount?: (legacy?: { assetId?: string; name?: string }) => void;
   onAddTrade?: () => void;
   onClose: () => void;
@@ -146,6 +148,7 @@ export function AddHoldingsPanel({
       rows: [
         ...option(onAddPpfAccount && (() => onAddPpfAccount()), "PPF account", "Public Provident Fund balance", "add-ppf-account"),
         ...option(onAddEpfAccount, "EPF account", "Employees' Provident Fund", "add-epf-account-option"),
+        ...option(onAddFixedDeposit, "Fixed deposit", "Bank FD valued from its receipt", "add-fixed-deposit-option"),
         ...option(onOpenFutures, "Futures wallet", "Manual USDT positions · separate from holdings", "holdings-open-futures"),
       ],
       title: "Add an account",

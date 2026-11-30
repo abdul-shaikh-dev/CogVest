@@ -1,4 +1,4 @@
-export type HoldingsDestination = "market" | "ppf" | "epf";
+export type HoldingsDestination = "market" | "ppf" | "epf" | "fd";
 
 export function isHorizontalIntent(dx: number, dy: number) {
   return Math.abs(dx) >= 24 && Math.abs(dx) > Math.abs(dy) * 1.5;

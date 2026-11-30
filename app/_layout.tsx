@@ -318,6 +318,7 @@ function RootContents() {
               <Stack.Screen name="ppf-account" options={{ headerShown: false }} />
               <Stack.Screen name="ppf-entry" options={{ headerShown: false }} />
               <Stack.Screen name="epf-account" options={{ headerShown: false }} />
+              <Stack.Screen name="fixed-deposit" options={{ headerShown: false }} />
               <Stack.Screen name="epf-update" options={{ headerShown: false }} />
               <Stack.Screen name="epf-entry" options={{ headerShown: false }} />
               <Stack.Screen name="epf-import" options={{ headerShown: false }} />

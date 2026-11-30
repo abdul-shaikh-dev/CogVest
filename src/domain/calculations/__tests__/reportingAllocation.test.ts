@@ -34,6 +34,11 @@ describe("reporting allocation", () => {
     expect(result.find(row => row.assetClass === "debt")?.value).toBe(150000);
     expect(result.find(row => row.assetClass === "cash")?.value).toBe(10000);
   });
+  it("adds held fixed deposits to Debt (#763)", () => {
+    const result = calculateReportingAllocation({ ...input, futuresEquityInr: 0, fixedDepositValue: 40000 });
+    expect(result.find(row => row.assetClass === "debt")?.value).toBe(90000);
+    expect(calculateReportingAllocation({ ...input, fixedDepositValue: Number.NaN })).toEqual([]);
+  });
   it("keeps negative Cash signed, suppressing percentages for nonpositive net wealth", () => {
     const result = calculateReportingAllocation({ ...input, cashBalance: -500000 });
     expect(result.every(row => row.percentage === null)).toBe(true);

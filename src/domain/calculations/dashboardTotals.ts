@@ -9,7 +9,7 @@ import {
 import { getTradeNetAmount } from "@/src/domain/transactionSemantics";
 import type { UsdmPortfolioContribution } from "@/src/domain/usdmFutures";
 import type { EpfState } from "@/src/domain/epf/persistence";
-import type { CashEntry, OpeningPosition, PpfLedgerEntry, Trade } from "@/src/types";
+import type { CashEntry, FixedDeposit, OpeningPosition, PpfLedgerEntry, Trade } from "@/src/types";
 
 import {
   isInMonthToDate,
@@ -25,12 +25,13 @@ export type MonthlyInvestmentMetrics = {
 
 /**
  * This month's investment and cash movement for the Dashboard: buys and
- * opening positions in supported holdings, PPF and EPF contributions, and
- * cash added and withdrawn. Records dated after `now` are left out.
+ * opening positions in supported holdings, PPF and EPF contributions, fixed
+ * deposits opened, and cash added and withdrawn. Records dated after `now` are left out.
  */
 export function calculateMonthlyInvestmentMetrics({
   cashEntries,
   epf,
+  fixedDeposits = [],
   now,
   openingPositions,
   ppfLedgerEntries,
@@ -39,6 +40,7 @@ export function calculateMonthlyInvestmentMetrics({
 }: {
   cashEntries: readonly CashEntry[];
   epf: EpfState;
+  fixedDeposits?: readonly FixedDeposit[];
   now: Date;
   openingPositions: readonly OpeningPosition[];
   ppfLedgerEntries: readonly PpfLedgerEntry[];
@@ -74,9 +76,13 @@ export function calculateMonthlyInvestmentMetrics({
     ppfLedgerEntries.flatMap((entry) =>
       entry.type === "contribution" && isInMonthToDate(entry.date, now) ? [entry.amount] : []),
   );
+  const fixedDepositInvestment = sumFinancialValues(
+    fixedDeposits.flatMap((deposit) => (isInMonthToDate(deposit.startDate, now) ? [deposit.principal] : [])),
+  );
   const investment = tradeInvestment
     .plus(openingInvestment)
     .plus(ppfInvestment)
+    .plus(fixedDepositInvestment)
     .plus(epfContributionsForMonth(epf, formatLocalCalendarDate(now)));
 
   return {

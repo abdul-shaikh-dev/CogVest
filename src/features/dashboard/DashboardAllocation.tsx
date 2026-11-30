@@ -75,6 +75,7 @@ export function DashboardAllocation({
     futuresEquityInr: dashboard.futuresEquityInr,
     ppfConfirmedBalance: dashboard.ppfConfirmedBalance,
     epfRecordedBalance: dashboard.epfSummary.value,
+    fixedDepositValue: dashboard.fixedDepositSummary.value,
   };
   const fullAllocation = calculateReportingAllocation(allocationInput);
   // While a holding has no price, show the priced part and name what is left
@@ -199,7 +200,8 @@ export function DashboardAllocation({
         </Pressable>
       </View>
       <AppText color="secondary" testID="dashboard-allocation-scope" variant="caption">
-        Share of portfolio value · includes recorded {dashboard.epfSummary.accountCount ? "PPF/EPF" : "PPF"} and Futures equity
+        Share of portfolio value · includes recorded {["PPF", dashboard.epfSummary.accountCount ? "EPF" : null,
+          dashboard.fixedDepositSummary.heldCount ? "FDs" : null].filter(Boolean).join("/")} and Futures equity
       </AppText>
       {hasNegativeCash ? (
         <AppText color="secondary" variant="caption">

@@ -57,6 +57,19 @@ describe("calculateMonthlyInvestmentMetrics (#663)", () => {
   });
 });
 
+describe("calculateMonthlyInvestmentMetrics with fixed deposits (#763)", () => {
+  it("counts the principal of FDs started this month up to today", () => {
+    const fd = (id: string, startDate: string, principal: number) => ({
+      id, nickname: id, institution: "Synthetic Bank", principal, maturityAmount: principal, startDate,
+      maturityDate: "2027-05-01", fundedFromCash: false, createdAt: "2026-05-01T00:00:00.000Z",
+    });
+    expect(calculateMonthlyInvestmentMetrics({
+      cashEntries: [], epf: emptyEpfState(), now, openingPositions: [], ppfLedgerEntries: [], supportedAssetIds: new Set(), trades: [],
+      fixedDeposits: [fd("this-month", "2026-05-04", 50_000), fd("last-month", "2026-04-30", 9_000), fd("later", "2026-05-25", 7_000)],
+    }).investment).toBe(50_000);
+  });
+});
+
 describe("combineFuturesWithRollupTotals (#663)", () => {
   const spot: PortfolioRollupTotals = {
     cashBalance: 0,

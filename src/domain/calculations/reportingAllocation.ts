@@ -10,14 +10,17 @@ export function calculateReportingAllocation(input: {
   cashBalance: number;
   ppfConfirmedBalance: number;
   epfRecordedBalance?: number | null;
+  /** Held fixed deposits, valued per receipt (#763); Debt. */
+  fixedDepositValue?: number;
   futuresEquityInr: number | null;
 }) {
   const epf = input.epfRecordedBalance === undefined ? 0 : input.epfRecordedBalance;
+  const fixedDeposits = input.fixedDepositValue ?? 0;
   if (epf === null || !Number.isFinite(epf) || epf < 0 || input.futuresEquityInr === null || input.futuresEquityInr < 0 ||
-      ![input.cashBalance, input.ppfConfirmedBalance, input.futuresEquityInr].every(Number.isFinite) ||
+      ![input.cashBalance, input.ppfConfirmedBalance, input.futuresEquityInr, fixedDeposits].every(Number.isFinite) ||
       input.holdings.some(holding => holding.valuation.status === "pending")) return [];
   const values = {
-    equity: decimal(0), debt: decimal(input.ppfConfirmedBalance).plus(epf),
+    equity: decimal(0), debt: decimal(input.ppfConfirmedBalance).plus(epf).plus(fixedDeposits),
     crypto: decimal(input.futuresEquityInr), cash: decimal(input.cashBalance),
   };
   let spotCrypto = decimal(0);

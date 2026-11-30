@@ -235,6 +235,19 @@ record from visible holdings and totals so the confirmed account replaces it
 without double counting. Do not show synthetic ticker, units, average cost,
 live quote, market P&L, or loan controls for PPF.
 
+Fixed deposits (#763) use a counted `FD` destination after Market, PPF and EPF.
+Its header shows the held FDs' value, labelled as Debt. Rows lead with nickname
+and bank, then the value today and a status line: "Accrued per receipt ·
+matures …", "Matured … · record the payout", or the closure and its date.
+Held FDs come first by maturity, closed ones after, latest first. The FD detail
+shows the value (or amount received), the receipt fields, and Record payout,
+Edit details and Delete. Record payout is primary once an FD has matured and
+prefills the maturity date and receipt amount; before maturity it prefills an
+early closure today. Paid from Cash and Paid into Cash are explicit Yes/No
+choices; deleting an FD with Cash entries says Cash will change. The value is a
+constant-rate estimate between the principal and the receipt amount; never
+show an interest calculation, market P&L or a live quote for an FD.
+
 Holdings should answer:
 
 - What do I own?
@@ -408,7 +421,7 @@ consequences remain visible outside those disclosures.
 Use Quick Portfolio Setup when the user is entering several existing holdings.
 
 Dashboard and Holdings `Set up portfolio` open the same entry chooser as
-Holdings `+`: single entry, multiple-entry setup, PPF, holdings CSV, and
+Holdings `+`: single entry, multiple-entry setup, PPF, EPF, fixed deposit, holdings CSV, and
 transaction/statement import. A saved setup session remains resumable.
 
 Saving or editing a PPF account shows its saved details, not the initial asset
