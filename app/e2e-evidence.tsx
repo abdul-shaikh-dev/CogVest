@@ -130,16 +130,6 @@ export default function E2eEvidenceScreen() {
         ))}
       </PremiumCard>
 
-      <PremiumCard style={styles.card} testID="e2e-fixed-deposits">
-        <SectionHeader title="Fixed deposits" />
-        <EvidenceText testID="e2e-fixed-deposit-count">
-          Fixed deposit count: {evidence.fixedDeposits.length} | value {evidence.fixedDepositValue}
-        </EvidenceText>
-        {evidence.fixedDeposits.map(({ key, line }) => (
-          <EvidenceText key={key} testID={`e2e-fd-${key}`}>{line}</EvidenceText>
-        ))}
-      </PremiumCard>
-
       {evidence.ppfAccounts.map(({ account, confirmedBalance }) => (
         <PremiumCard
           key={account.id}
@@ -197,6 +187,15 @@ export default function E2eEvidenceScreen() {
           ))}
         </PremiumCard>
       ))}
+      <PremiumCard style={styles.card} testID="e2e-fixed-deposits">
+        <SectionHeader title="Fixed deposits" />
+        <EvidenceText testID="e2e-fixed-deposit-count">
+          Fixed deposit count: {evidence.fixedDeposits.length} | value {evidence.fixedDepositValue}
+        </EvidenceText>
+        {evidence.fixedDeposits.map(({ key, line }) => (
+          <EvidenceText key={key} testID={`e2e-fd-${key}`}>{line}</EvidenceText>
+        ))}
+      </PremiumCard>
     </ScreenContainer>
   );
 }
