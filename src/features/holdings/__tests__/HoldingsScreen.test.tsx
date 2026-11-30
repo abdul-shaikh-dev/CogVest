@@ -1832,4 +1832,34 @@ describe("HoldingsScreen", () => {
     await fireEvent.press(getByTestId(`ppf-account-${account.id}`));
     expect(onReviewPpfAccount).toHaveBeenCalledWith(account.id);
   });
+
+  it("switches the P&L column to today and remembers it (#901)", async () => {
+    const fund: Asset = {
+      assetClass: "etf", currency: "INR", id: "asset-fund", instrumentType: "mutualFund", name: "Synthetic Flexi Cap Fund",
+      symbol: "SYNFLEXI", ticker: "SYNFLEXI",
+    };
+    const store = createPortfolioStore({ storage: createMemoryJsonStorage() });
+    store.getState().addAsset(asset);
+    store.getState().addAsset(fund);
+    store.getState().addTrade(buyTrade);
+    store.getState().addTrade({ ...buyTrade, assetId: fund.id, id: "trade-fund" });
+    store.getState().upsertQuote({
+      asOf: "2026-04-20T10:00:00.000Z", assetId: asset.id, currency: "INR", dayChangePct: 10, price: 125, source: "yahoo",
+    });
+    // The last NAV is from the trading day before, so today's isn't out yet.
+    store.getState().upsertQuote({ asOf: "2026-04-17", assetId: fund.id, currency: "INR", price: 110, source: "amfi" });
+    const screen = await render(<HoldingsScreen now={new Date("2026-04-20T10:10:00.000Z")} store={store} />);
+
+    expect(within(screen.getByTestId(`holding-pnl-percent-${asset.id}`)).getByText("+25.00%")).toBeTruthy();
+    expect(screen.getByTestId("holdings-list-footnote")).toHaveTextContent(/since investment/u);
+    await fireEvent.press(screen.getByTestId("holdings-change-today"));
+
+    expect(store.getState().preferences.holdingsChangeBasis).toBe("today");
+    // ₹250 now, up 10% on the day: ₹22.73 today, against ₹50 since purchase.
+    expect(within(screen.getByTestId(`holding-pnl-${asset.id}`)).getByText("+₹23")).toBeTruthy();
+    expect(within(screen.getByTestId(`holding-pnl-percent-${asset.id}`)).getByText("+10.00%")).toBeTruthy();
+    expect(screen.getByTestId(`holding-today-note-${fund.id}`)).toHaveTextContent("NAV after 9 pm");
+    expect(screen.getByTestId(`holding-row-${fund.id}`).props.accessibilityLabel).toContain("Today's change: NAV after 9 pm");
+    expect(screen.getByTestId("holdings-list-footnote")).toHaveTextContent(/Change on today's prices/u);
+  });
 });

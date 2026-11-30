@@ -75,6 +75,21 @@ describe("useQuoteRefresh (#666)", () => {
 
     expect(held).toMatchObject({ dayChangePct: 1.5, lastUpdated: "2026-04-21T10:00:00.000Z", quoteSource: "yahoo" });
   });
+
+  it("gives a manual price no day change, even if one was saved with it (#901)", () => {
+    const store = seededStore();
+    store.getState().upsertQuote({ ...quote("held"), source: "manual" });
+    const state = store.getState();
+    const holdings = calculateHoldings({
+      assets: state.assets, now, openingPositions: state.openingPositions, quoteCache: state.quoteCache, trades: state.trades,
+    });
+
+    const [held] = withQuoteMetadata(holdings, state.quoteCache);
+
+    expect(held.quoteSource).toBe("manual");
+    expect(held.dayChangePct).toBeUndefined();
+    expect(held.dayChangeDate).toBeUndefined();
+  });
 });
 
 describe("useQuoteRefresh writes (#717)", () => {

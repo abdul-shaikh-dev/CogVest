@@ -49,6 +49,7 @@ import {
 import { getInternationalShare, getSectorRows, reviewableSuggestions, unknownSectorAssets } from "./holdingsSectors";
 import { useStyles } from "./holdingsStyles";
 import {
+  getHoldingsListFootnote,
   getHoldingsSubtitle,
   getQuoteStatus,
 } from "./holdingsViewModel";
@@ -167,6 +168,9 @@ export function HoldingsScreen({
     timedOut,
     toggleMaskWealthValues,
     trades,
+    changeBasis,
+    changeDay,
+    setChangeBasis,
   } = useHoldings({
     now: observedAt,
     refreshQuotes,
@@ -302,6 +306,7 @@ export function HoldingsScreen({
           item.holding.asset.instrumentType !== "ppf" &&
           item.holding.asset.assetClass !== "cash"
         }
+        changeDay={changeBasis === "today" ? changeDay : undefined}
         item={item}
         key={item.holding.asset.id}
         // Only rows without a price change while quotes load, so the other
@@ -328,7 +333,7 @@ export function HoldingsScreen({
       ) : undefined}
       footer={activeDestination === "market" && hasMarketHoldings && !isMinimalMode ? (
         <AppText color="secondary" style={styles.listGap} testID="holdings-list-footnote" variant="caption">
-          Returns are since investment, not today. Weight excludes cash and PPF.
+          {getHoldingsListFootnote(changeBasis, changeDay)}
         </AppText>
       ) : undefined}
       itemGap={0}
@@ -478,10 +483,12 @@ export function HoldingsScreen({
           />
         ) : activeDestination === "market" ? (
           <MarketListControls
+            changeBasis={changeBasis}
             filter={listFilters.filter}
             minimal={isMinimalMode}
             onOpenFilters={() => setActivePanel("filter")}
             onOpenInsights={() => setActivePanel("insights")}
+            onSelectChangeBasis={setChangeBasis}
             onSelectType={listFilters.setType}
             sort={listFilters.sort}
             type={listFilters.type}

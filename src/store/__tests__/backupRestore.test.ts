@@ -283,3 +283,16 @@ describe("capital gains slab rate (#926)", () => {
     expect(store.getState().preferences.capitalGainsSlabRate).toBe(30);
   });
 });
+
+describe("holdings change basis (#901)", () => {
+  it("survives a cold start and comes back from a backup", () => {
+    const { store, storage } = destination();
+    store.getState().updatePreferences({ holdingsChangeBasis: "today" });
+    expect(createPortfolioStore({ storage, now }).getState().preferences.holdingsChangeBasis).toBe("today");
+
+    const withBasis = payload();
+    withBasis.portfolio.preferences = { ...withBasis.portfolio.preferences, holdingsChangeBasis: "overall" };
+    store.getState().replaceFromBackup(withBasis, store.getState().captureBackup().revision);
+    expect(store.getState().preferences.holdingsChangeBasis).toBe("overall");
+  });
+});

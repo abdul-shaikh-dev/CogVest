@@ -1,4 +1,5 @@
 import { useMemo } from "react";
+import { calculateDayChangeSummary, type PortfolioDayChangeSummary } from "@/src/domain/dayChange";
 import { summarizeFixedDeposits, type FixedDepositSummary } from "@/src/domain/fixedDeposits";
 import { decimal, normalizeMoney } from "@/src/domain/precision";
 import { summarizeEpfForReporting, includeEpfInPortfolioTotals, type EpfReportingSummary } from "@/src/domain/epf/reporting";
@@ -11,7 +12,6 @@ import {
   calculateConsolidatedHoldingRows,
   calculateHoldings,
   calculateInstrumentAllocation,
-  calculatePortfolioDayChange,
   calculatePortfolioRollupTotals,
   calculateMonthlyInvestmentMetrics,
   calculateSectorAllocation,
@@ -22,7 +22,6 @@ import {
   type ConvictionReadiness,
   type MetadataAllocationItem,
   type MonthlyInvestmentMetrics,
-  type PortfolioDayChange,
   type PortfolioRollupTotals,
 } from "@/src/domain/calculations";
 import {
@@ -77,7 +76,8 @@ export type DashboardState = {
   cashBalance: number;
   convictionReadiness: ConvictionReadiness;
   currencyIssues: PortfolioCurrencyIssue[];
-  dayChange: PortfolioDayChange;
+  /** Today's change, or the last trading day's, over the holdings priced that day (#901). */
+  dayChange: PortfolioDayChangeSummary;
   displayMode: DisplayMode;
   holdings: Holding[];
   hasPortfolioRecords: boolean;
@@ -181,7 +181,7 @@ export function useDashboard({
         ),
       ),
       currencyIssues,
-      dayChange: calculatePortfolioDayChange(holdings),
+      dayChange: calculateDayChangeSummary(holdings, asOf),
       epfSummary,
       fixedDepositSummary,
       holdings,

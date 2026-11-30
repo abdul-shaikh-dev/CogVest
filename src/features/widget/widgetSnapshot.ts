@@ -2,7 +2,7 @@ import type { WidgetSnapshot } from "@/modules/cogvest-widget";
 import { formatCompactINR, formatDayMonthYear, formatPercentage } from "@/src/domain/formatters";
 import type { Quote } from "@/src/types";
 
-import { formatSignedCompactINR } from "../dashboard/dashboardViewModel";
+import { formatDayChangeLabel, formatSignedCompactINR } from "../dashboard/dashboardViewModel";
 import type { DashboardState } from "../dashboard/useDashboard";
 
 export type WidgetPrivacy = {
@@ -53,10 +53,10 @@ export function buildWidgetSnapshot({
   const updated = describePrices(dashboard, quoteCache, now);
   if (dashboard.totalValue === null) return { kind: "pending", updated };
 
-  const showChange = hasCompleteValuation && dashboard.quoteFreshness.total > 0;
+  const day = dashboard.dayChange;
   return {
-    change: showChange
-      ? `${formatSignedCompactINR(dashboard.dayChange.absolute)} (${formatPercentage(dashboard.dayChange.percentage)}) at saved quotes`
+    change: hasCompleteValuation && day.status === "available"
+      ? `${formatSignedCompactINR(day.absolute)} (${formatPercentage(day.percentage)}) ${day.isToday ? "today" : formatDayChangeLabel(day.date, false)}`
       : null,
     kind: "value",
     updated,

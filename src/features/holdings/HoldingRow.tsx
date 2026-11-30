@@ -17,10 +17,13 @@ import {
   formatSignedCompactINR,
   getHoldingRowAccessibilityLabel,
   getHoldingRowIdentity,
+  getHoldingTodayChange,
 } from "./holdingsViewModel";
+import type { HoldingChangeDay } from "./useHoldings";
 
 export function HoldingRow({
   allocationAvailable,
+  changeDay,
   item,
   loadingPrice = false,
   masked,
@@ -30,6 +33,11 @@ export function HoldingRow({
   HoldingDetailsProps,
   "allocationAvailable" | "item" | "masked" | "minimal"
 > & {
+  /**
+   * Set when the list shows Today (#901): the trading day covered, or null
+   * when no holding has a day change. Undefined shows the overall P&L.
+   */
+  changeDay?: HoldingChangeDay | null;
   /** Quotes are loading and this holding has no price yet: show placeholders (#783). */
   loadingPrice?: boolean;
   onPress: () => void;
@@ -46,6 +54,7 @@ export function HoldingRow({
     <Pressable
       accessibilityRole="button"
       accessibilityLabel={getHoldingRowAccessibilityLabel({
+        changeDay,
         identity,
         item,
         masked,
@@ -73,6 +82,7 @@ export function HoldingRow({
         />
       ) : (
         <StandardRowBody
+          changeDay={changeDay}
           identity={identity}
           item={item}
           loadingPrice={loadingPrice}
@@ -101,6 +111,7 @@ export function HoldingRow({
 }
 
 type RowBodyProps = Pick<HoldingDetailsProps, "item" | "masked"> & {
+  changeDay?: HoldingChangeDay | null;
   identity: string;
   loadingPrice: boolean;
   stackIdentity: boolean;
@@ -131,11 +142,13 @@ function CurrentValue({ item, loadingPrice, masked, variant }: Pick<RowBodyProps
  * and its current value; line two is identity and weight, then signed P&L.
  * Invested lives in the holding detail sheet.
  */
-function StandardRowBody({ identity, item, loadingPrice, masked, stackIdentity, weightAvailable }: RowBodyProps) {
+function StandardRowBody({ changeDay, identity, item, loadingPrice, masked, stackIdentity, weightAvailable }: RowBodyProps) {
   const styles = useStyles();
   const { holding } = item;
-  const pnl = holding.unrealisedPnL;
-  const pnlPct = holding.unrealisedPnLPct;
+  // Today (#901) swaps the overall P&L for the day's change, in the same place.
+  const today = changeDay === undefined ? null : getHoldingTodayChange(holding, changeDay);
+  const pnl = today ? (today.kind === "value" ? today.amount : null) : holding.unrealisedPnL;
+  const pnlPct = today ? (today.kind === "value" ? today.percentage : null) : holding.unrealisedPnLPct;
   const toneStyle = (value: number) => (value >= 0 ? styles.positiveText : styles.negativeText);
   return (
     <View style={styles.holdingLines}>
@@ -170,6 +183,10 @@ function StandardRowBody({ identity, item, loadingPrice, masked, stackIdentity, 
               variant="caption"
               weight="medium"
             />
+          </View>
+        ) : today?.kind === "note" ? (
+          <View style={styles.holdingSublineEnd} testID={`holding-today-note-${holding.asset.id}`}>
+            <AppText color="secondary" variant="caption">{today.text}</AppText>
           </View>
         ) : (
         <View style={styles.holdingSublineEnd}>

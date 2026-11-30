@@ -88,6 +88,7 @@ const defaultFlows = [
   "e2e/allocation-targets.yaml",
   "e2e/sip-templates.yaml",
   "e2e/benchmark-xirr.yaml",
+  "e2e/todays-change.yaml",
 ];
 
 // One flow per primary journey, each asserting stored results. Run it for every

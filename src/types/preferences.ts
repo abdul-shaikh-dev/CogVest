@@ -1,3 +1,6 @@
+export const holdingsChangeBases = ["overall", "today"] as const;
+export type HoldingsChangeBasis = (typeof holdingsChangeBases)[number];
+
 export type ChartRange = "1D" | "1W" | "1M" | "3M" | "6M" | "1Y" | "ALL";
 
 export type DisplayMode = "minimal" | "standard";
@@ -27,6 +30,11 @@ export type Preferences = {
   defaultChartRange: ChartRange;
   displayMode: DisplayMode;
   hasCompletedOnboarding: boolean;
+  /**
+   * What the Holdings list's P&L column shows: the gain since purchase, or
+   * the change for the latest trading day (#901). Absent means "overall".
+   */
+  holdingsChangeBasis?: HoldingsChangeBasis;
   maskWealthValues: boolean;
   nudgeVersions?: Partial<Record<"metadata" | "minimal" | "insights", number>>;
   /**

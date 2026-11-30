@@ -1,8 +1,9 @@
 import { Ionicons } from "@expo/vector-icons";
 import { Pressable, TextInput, useWindowDimensions, View } from "react-native";
 
-import { AppButton, AppText, CategoryIcon, EmptyState } from "@/src/components/common";
+import { AppButton, AppText, CategoryIcon, EmptyState, SegmentedControl, type SegmentedOption } from "@/src/components/common";
 import { useTheme } from "@/src/theme";
+import type { HoldingsChangeBasis } from "@/src/types";
 
 import { HoldingTypeMenu } from "./HoldingsFilters";
 import type { HoldingFilter, HoldingSort, HoldingTypeFilter } from "./holdingsReview";
@@ -181,20 +182,30 @@ export function NoHoldingsState({
 }
 
 /** The market list's heading, Filter button and insights link (#860). */
+const changeBasisOptions: SegmentedOption<HoldingsChangeBasis>[] = [
+  { accessibilityLabel: "Overall gain since purchase", label: "Overall", testID: "holdings-change-overall", value: "overall" },
+  { accessibilityLabel: "Change on the latest trading day", label: "Today", testID: "holdings-change-today", value: "today" },
+];
+
 export function MarketListControls({
+  changeBasis,
   filter,
   minimal,
   onOpenFilters,
   onOpenInsights,
+  onSelectChangeBasis,
   onSelectType,
   sort,
   type,
   types,
 }: {
+  /** What each row's P&L shows (#901); the switch appears only where rows show P&L. */
+  changeBasis: HoldingsChangeBasis;
   filter: HoldingFilter;
   minimal: boolean;
   onOpenFilters: () => void;
   onOpenInsights: () => void;
+  onSelectChangeBasis: (basis: HoldingsChangeBasis) => void;
   onSelectType: (type: HoldingTypeFilter) => void;
   sort: HoldingSort;
   type: HoldingTypeFilter;
@@ -257,6 +268,15 @@ export function MarketListControls({
           ) : null}
         </View>
       </View>
+      {!minimal ? (
+        <SegmentedControl
+          accessibilityLabel="Show gain"
+          onSelect={onSelectChangeBasis}
+          options={changeBasisOptions}
+          selected={changeBasis}
+          testID="holdings-change-basis"
+        />
+      ) : null}
     </>
   );
 }

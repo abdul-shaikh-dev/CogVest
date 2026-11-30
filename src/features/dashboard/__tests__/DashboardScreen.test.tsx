@@ -319,7 +319,7 @@ describe("DashboardScreen", () => {
 
     await act(async () => store.getState().updatePreferences({ showWidgetValue: true }));
     expect(sent).toHaveBeenLastCalledWith(expect.objectContaining({
-      change: "+₹27 (+10.00%) at saved quotes",
+      change: "+₹27 (+10.00%) today",
       kind: "value",
       value: "₹300",
     }));
@@ -371,19 +371,17 @@ describe("DashboardScreen", () => {
     expect(details.getByTestId("dashboard-exact-values")).toHaveTextContent(
       "Exact values: portfolio ₹300.00 · invested ₹200.00 · holdings P&L +₹100.00",
     );
-    expect(details.getByText("+₹27.27 (+10.00%) at saved quotes")).toBeTruthy();
-    expect(
-      details.getByText(
-        "Saved-quote movement is not your portfolio return and may cover different price dates.",
-      ),
-    ).toBeTruthy();
+    expect(screen.getByTestId("dashboard-day-change-amount")).toHaveTextContent("+₹27.27");
+    expect(details.getByTestId("dashboard-day-change-note")).toHaveTextContent(
+      "Today's change counts only holdings priced that day. It isn't your portfolio return.",
+    );
 
     await fireEvent.press(toggle);
 
     expect(toggle.props.accessibilityState).toEqual({ expanded: false });
     expect(screen.queryByTestId("dashboard-price-details")).toBeNull();
     expect(screen.queryByText("Current 1 · Stale 0 · Manual 0 · Missing 0")).toBeNull();
-    expect(screen.queryByText("+₹27.27 (+10.00%) at saved quotes")).toBeNull();
+    expect(screen.getByTestId("dashboard-day-change-amount")).toHaveTextContent("+₹27.27");
   });
 
   it("labels a manual quote and keeps its count behind the disclosure", async () => {
@@ -719,9 +717,9 @@ describe("DashboardScreen", () => {
     expect(screen.getByTestId("dashboard-allocation-bar-equity", { includeHiddenElements: true })).toHaveStyle({ width: "90.9090909090909%" });
     expect(screen.getByText("Using older saved prices")).toBeTruthy();
     expect(screen.queryByText("Current 0 · Stale 1 · Manual 0 · Missing 0")).toBeNull();
-    expect(screen.queryByText("+₹27.27 (+10.00%) at saved quotes")).toBeNull();
+    expect(screen.getByTestId("dashboard-day-change-amount")).toHaveTextContent("+₹27.27");
     await expandPriceDetails(screen);
-    expect(screen.getByText("+₹27.27 (+10.00%) at saved quotes")).toBeTruthy();
+    expect(screen.getByTestId("dashboard-day-change-percent")).toHaveTextContent("(+10.00%)");
     expect(screen.getByText("Current 0 · Stale 1 · Manual 0 · Missing 0")).toBeTruthy();
     expect(screen.getByText("Month-end snapshot")).toBeTruthy();
     expect(screen.getByText("Stored values, not current prices")).toBeTruthy();
@@ -803,9 +801,9 @@ describe("DashboardScreen", () => {
     expect(screen.getByText("Stored values, not current prices")).toBeTruthy();
     expect(screen.queryByText("Progress shows stored month-end values. They can differ from current holdings and prices here.")).toBeNull();
     expect(screen.queryByTestId("dashboard-insights")).toBeNull();
-    expect(screen.queryByText("+₹27.27 (+10.00%) at saved quotes")).toBeNull();
+    expect(screen.getByTestId("dashboard-day-change-amount")).toHaveTextContent("+₹27.27");
     await expandPriceDetails(screen);
-    expect(screen.getByText("+₹27.27 (+10.00%) at saved quotes")).toBeTruthy();
+    expect(screen.getByTestId("dashboard-day-change-percent")).toHaveTextContent("(+10.00%)");
   });
 
   it.each(["standard", "minimal"] as const)("hides the daily monetary change in masked %s mode", async (displayMode) => {
@@ -835,9 +833,9 @@ describe("DashboardScreen", () => {
       }
     }
 
-    expect(screen.queryByText("+10.00% at saved quotes")).toBeNull();
+    expect(screen.getByTestId("dashboard-day-change-percent")).toHaveTextContent("(+10.00%)");
     await expandPriceDetails(screen);
-    expect(screen.getByText("+10.00% at saved quotes")).toBeTruthy();
+    expect(screen.getByTestId("dashboard-day-change-amount")).not.toHaveTextContent(/27/u);
     expect(screen.queryByText(/today/u)).toBeNull();
     expect(screen.queryByText(/27\.27/u)).toBeNull();
   });

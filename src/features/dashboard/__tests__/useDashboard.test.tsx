@@ -127,9 +127,17 @@ describe("useDashboard", () => {
       },
     });
     expect(result.current.cashBalance).toBe(50);
+    // Today only (#901): the ETF was last priced the day before, so it is left
+    // out rather than mixed in, and the percentage is of the stock alone.
     expect(result.current.dayChange).toEqual({
-      absolute: 16.75,
-      percentage: 3.47,
+      absolute: 27.27,
+      covered: 1,
+      date: "2026-04-22",
+      fundsPending: 0,
+      isToday: true,
+      percentage: 10,
+      status: "available",
+      total: 2,
     });
     expect(result.current.quoteFreshness).toEqual({
       current: 1,

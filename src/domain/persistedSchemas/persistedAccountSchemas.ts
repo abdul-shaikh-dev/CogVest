@@ -178,6 +178,7 @@ export const preferencesSchema = z
       .optional(),
     displayMode: z.enum(["minimal", "standard"]).optional(),
     hasCompletedOnboarding: z.boolean().optional(),
+    holdingsChangeBasis: z.enum(["overall", "today"]).optional().catch(undefined),
     maskWealthValues: z.boolean().optional(),
     nudgeVersions: z.object({
       metadata: z.number().int().positive().optional().catch(undefined),

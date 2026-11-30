@@ -29,8 +29,8 @@ export type {
   OpeningPosition,
   OpeningPositionManualValuation,
 } from "./openingPosition";
-export type { AllocationTargets, ChartRange, DisplayMode, Preferences, SlabRate } from "./preferences";
-export { slabRates } from "./preferences";
+export type { AllocationTargets, ChartRange, DisplayMode, HoldingsChangeBasis, Preferences, SlabRate } from "./preferences";
+export { holdingsChangeBases, slabRates } from "./preferences";
 export type {
   PpfAccount,
   PpfAccountStatus,
