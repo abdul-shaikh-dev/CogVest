@@ -52,7 +52,8 @@ function EnabledQa({ page }: { page?: string }) {
     trade("cgqa-fund-buy", "cgqa-fund", "buy", "2023-01-02", 1000, 100);
     trade("cgqa-fund-sell", "cgqa-fund", "sell", "2025-06-02", 1000, 230);
     // Crypto: 4,000 with no term.
-    state.addAsset({ id: "cgqa-coin", name: "Synthetic Coin", symbol: "CGQAC", ticker: "cgqa-coin", currency: "INR", assetClass: "crypto" });
+    state.addAsset({ id: "cgqa-coin", name: "Synthetic Coin", symbol: "CGQAC", ticker: "cgqa-coin", quoteSourceId: "cgqa-coin",
+      currency: "INR", assetClass: "crypto", exchange: "CRYPTO", instrumentType: "crypto", sectorType: "digitalAsset" });
     trade("cgqa-coin-buy", "cgqa-coin", "buy", "2022-03-01", 1, 1000);
     trade("cgqa-coin-sell", "cgqa-coin", "sell", "2025-10-01", 1, 5000);
     // A gold ETF bought in the unsettled window: listed to check, left out of the totals.
