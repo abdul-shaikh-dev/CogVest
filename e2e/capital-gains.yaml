@@ -35,6 +35,13 @@ appId: ${APP_ID}
     text: "₹1,30,000.00"
 - scrollUntilVisible:
     element:
+      id: otherFund-long-net
+    direction: DOWN
+- assertVisible:
+    id: otherFund-long-net
+    text: "₹50.00"
+- scrollUntilVisible:
+    element:
       id: crypto-noTerm-net
     direction: DOWN
 - assertVisible:
@@ -50,10 +57,6 @@ appId: ${APP_ID}
 - assertVisible:
     id: capital-gains-equity-above
     text: "₹6,500.00"
-- scrollUntilVisible:
-    element:
-      id: capital-gains-fix-cgqa-gold:otherFundWindow
-    direction: DOWN
 - takeScreenshot: .expo/capital-gains-${SHOT}-totals
 # Masking hides every amount.
 - scrollUntilVisible:

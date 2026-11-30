@@ -225,12 +225,22 @@ describe("categories (#900)", () => {
     ]);
   });
 
-  it("needs review for non-equity fund units bought between April 2023 and March 2025", () => {
-    const result = report([buy("gold", "2022-01-10", 10, 50), buy("gold", "2024-01-10", 10, 60), sell("gold", "2025-06-01", 20, 80)]);
-    expect(result.sales[0].lots.map((lot) => [lot.acquiredOn, lot.term, lot.status])).toEqual([
-      ["2022-01-10", "long", "ok"], ["2024-01-10", null, "needsReview"],
+  it("treats gold units bought from April 2023 as specified only for sales before 1 April 2025", () => {
+    const trades = [buy("gold", "2022-01-10", 10, 50), buy("gold", "2024-01-10", 20, 60),
+      sell("gold", "2025-03-03", 15, 70), sell("gold", "2025-06-02", 15, 80)];
+    const before = report(trades, { financialYearStart: 2024 }).sales[0];
+    expect(before.lots.map((lot) => [lot.acquiredOn, lot.term, lot.rate])).toEqual([
+      ["2022-01-10", "long", "12.5%"], ["2024-01-10", "short", "Slab rate"],
     ]);
-    expect(result.sales[0].status).toBe("partial");
+    const after = report(trades).sales[0];
+    expect(after.lots.map((lot) => [lot.acquiredOn, lot.quantity, lot.term, lot.status])).toEqual([["2024-01-10", 15, "long", "ok"]]);
+  });
+
+  it("uses 24 months for unlisted non-equity fund units, such as a gold fund of funds", () => {
+    const fof: Asset = { ...fund, id: "fof", sectorType: "commodities" };
+    const result = report([buy("fof", "2024-01-10", 10, 10), sell("fof", "2025-06-02", 5, 12), sell("fof", "2026-02-02", 5, 12)],
+      { assets: [fof] });
+    expect(result.sales.map((sale) => sale.lots[0].term)).toEqual(["short", "long"]);
   });
 
   it("gives crypto no term and a flat rate", () => {

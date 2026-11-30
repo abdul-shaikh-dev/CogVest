@@ -64,11 +64,14 @@ Equity rules:
   is the highest traded price that day for shares and the NAV for fund units
   (decision 3).
 
-Uncertain rules, marked "needs review" in the report rather than guessed:
+Gold and international fund units **bought from 1 April 2023** were
+specified funds (always short-term) for sales **before 1 April 2025**. From
+1 April 2025 a specified fund is only one with more than 65% in debt, so these
+units follow the normal holding period whatever their purchase date. This
+replaces the earlier "needs review" placeholder (rule check below).
 
-- Non-equity fund units (gold, international) **bought between 1 April 2023
-  and 31 March 2025**. The specified-fund definition was narrowed from
-  1 April 2025, and sources disagree on how it applies by sale date.
+Out of scope:
+
 - **Sovereign gold bonds** are not a CogVest asset type yet, and their
   secondary-market treatment changed in Budget 2026. They are out of scope.
 
@@ -156,6 +159,27 @@ Each step is one PR, "Related to #907", with the last one closing #900:
 - Critical change (financial model): failure-path tests and adversarial
   review.
 
+## Rule check (30 November 2026)
+
+Checked against the AMC tax reckoners for FY 2025-26 (Finance Act, 2025) and
+tax year 2026-27 (Finance Act, 2026; Income-tax Act, 2025):
+
+- Listed equity and equity-oriented funds: long-term after 12 months, 12.5%
+  long-term above the ₹1,25,000 yearly exemption, 20% short-term. Unchanged
+  for 2026-27.
+- Debt-oriented (specified) funds: units bought from 1 April 2023 are always
+  short-term at slab rate; older units are long-term after 12 months if listed
+  and 24 months if not, at 12.5%. Unchanged; the definition is now section
+  76(5)(b) of the Income-tax Act, 2025.
+- Gold, silver and international ETFs: long-term after 12 months, 12.5%.
+  Funds of funds holding them: 24 months (unlisted). No purchase-date carve-out
+  for sales from 1 April 2025.
+- Budget 2026's capital-gains change is to sovereign gold bonds, which are out
+  of scope.
+
+The official section 50AA page refused automated reads, so the reckoners are
+the primary sources here. Check again after each Finance Act.
+
 ## Sources (checked 30 November 2026)
 
 - Income Tax Department, section 50AA:
@@ -170,6 +194,7 @@ Each step is one PR, "Related to #907", with the last one closing #900:
   https://www.tatamutualfund.com/blogs/post-budget-2026-new-tax-map-equity-investors
 - ICICI Prudential tax reckoner 2025-26:
   https://www.icicipruamc.com/blob/knowledgecentre/tax_reckoner/Tax_Reckoner_2025_26.pdf
+- ICICI Prudential tax reckoner 2026-27:
+  https://www.icicipruamc.com/blob/knowledgecentre/tax_reckoner/Tax%20Reckoner%202026-27.pdf
 
-Before release, the rates and dates above are checked again against the
-Income-tax Act, 2025 text and the latest Finance Act.
+The rates and dates were rechecked on 30 November 2026 (see Rule check).

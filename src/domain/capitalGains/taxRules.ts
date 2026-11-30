@@ -22,8 +22,13 @@ export const firstSupportedSaleDate = "2024-04-01";
 export const july2024ChangeDate = "2024-07-23";
 /** Debt-fund units bought from this date are short-term however long they are held (section 50AA). */
 export const specifiedFundStartDate = "2023-04-01";
-/** Non-equity fund units bought in this window have an unsettled treatment and need review. */
-export const unsettledOtherFundWindow = { from: "2023-04-01", to: "2025-03-31" } as const;
+/**
+ * From this sale date a specified fund is only one with more than 65% in debt
+ * (Finance (No. 2) Act, 2024; section 76(5)(b) of the Income-tax Act, 2025).
+ * Before it, funds with at most 35% in Indian equity, such as gold and
+ * international funds, were also specified.
+ */
+export const narrowedSpecifiedFundDate = "2025-04-01";
 /** Shares and equity fund units bought before this date use the 31 January 2018 value rule. */
 export const grandfatheringCutoff = "2018-02-01";
 
@@ -58,8 +63,7 @@ export function isListedUnit(asset: Asset) {
 export type HoldingRule =
   | { kind: "term"; months: number }
   | { kind: "alwaysShort"; reason: "specifiedFund" }
-  | { kind: "noTerm" }
-  | { kind: "needsReview"; reason: "otherFundWindow" };
+  | { kind: "noTerm" };
 
 /** How long a lot must be held to be long-term, given what it is and when it was bought and sold. */
 export function holdingRule(category: TaxCategory, listed: boolean, acquiredOn: string, soldOn: string): HoldingRule {
@@ -74,8 +78,10 @@ export function holdingRule(category: TaxCategory, listed: boolean, acquiredOn: 
       if (acquiredOn >= specifiedFundStartDate) return { kind: "alwaysShort", reason: "specifiedFund" };
       return { kind: "term", months: afterChange ? (listed ? 12 : 24) : 36 };
     case "otherFund":
-      if (acquiredOn >= unsettledOtherFundWindow.from && acquiredOn <= unsettledOtherFundWindow.to) {
-        return { kind: "needsReview", reason: "otherFundWindow" };
+      // Gold and international units bought from 1 April 2023 were specified
+      // funds only for sales before the definition narrowed on 1 April 2025.
+      if (acquiredOn >= specifiedFundStartDate && soldOn < narrowedSpecifiedFundDate) {
+        return { kind: "alwaysShort", reason: "specifiedFund" };
       }
       return { kind: "term", months: afterChange ? (listed ? 12 : 24) : 36 };
   }

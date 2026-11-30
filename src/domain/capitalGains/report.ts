@@ -23,7 +23,7 @@ export type LotStatus =
   | "needsDate"
   /** Bought before 1 February 2018 and no 31 January 2018 value is available. */
   | "needsJan2018Value"
-  /** A rule the contract leaves unsettled. */
+  /** Part of an oversold sale or a transfer out: no trustworthy gain. */
   | "needsReview";
 
 export type GainLot = {
@@ -179,7 +179,6 @@ export function buildCapitalGainsReport(input: CapitalGainsInput): CapitalGainsR
         const acquiredOn = match.lot.acquiredOn;
         if (acquiredOn === null || match.cost === null) return unavailable("needsDate");
         const rule = holdingRule(category, listed, acquiredOn, disposal.soldOn);
-        if (rule.kind === "needsReview") return unavailable("needsReview");
         const term: Term | null = rule.kind === "noTerm" ? null
           : rule.kind === "alwaysShort" ? "short" : isLongTerm(acquiredOn, disposal.soldOn, rule.months) ? "long" : "short";
         let costUsed = match.cost;
