@@ -34,6 +34,7 @@
       "./plugins/withStartupLinks",
       "./plugins/withShareTarget",
       "./plugins/withAndroidBuildSettings",
+      "./plugins/withAdvanceTextWidth",
       [
         "expo-splash-screen",
         {
