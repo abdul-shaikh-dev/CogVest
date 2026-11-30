@@ -144,7 +144,7 @@ appId: ${APP_ID}
     direction: DOWN
 - assertVisible:
     id: e2e-goal-Emergency
-    text: 'Goal: Emergency \| target 300000 by 20\d\d-\d\d-\d\d \| return 7% \| scope fd-.*'
+    text: 'Goal: Emergency \| target 300000 by 20\d\d-\d\d-\d\d \| return 7% \| scope fd_.*'
 
 # Open it from Holdings and record an early payout into Cash.
 - openLink: "${SCHEME}:///holdings?destination=fd"
