@@ -20,6 +20,7 @@ import { useTheme } from "@/src/theme";
 
 import { useStyles } from "./dashboardStyles";
 import { DashboardXirrDetails, DashboardXirrTile } from "./DashboardXirr";
+import { DashboardDayChange } from "./DashboardDayChange";
 import {
   formatPendingPricesLabel,
   formatSignedCompactINR,
@@ -74,7 +75,6 @@ export function DashboardPortfolioHero({
   const styles = useStyles();
   const { colors } = useTheme();
   const [showXirrDetails, setShowXirrDetails] = useState(false);
-  const dayChangeAmount = formatSignedINR(dashboard.dayChange.absolute);
   const totalInvested = dashboard.rollupTotals.totalInvested;
   const totalPnL = dashboard.rollupTotals.pnl;
   const totalPnLPct = dashboard.rollupTotals.pnlPct;
@@ -117,6 +117,9 @@ export function DashboardPortfolioHero({
         variant="hero"
         weight="bold"
       />
+      {dashboard.totalValue !== null ? (
+        <DashboardDayChange masked={dashboard.maskWealthValues} summary={dashboard.dayChange} />
+      ) : null}
       {showInvestedHero ? (
         <AppText color="secondary" variant="caption">Current value needs every price</AppText>
       ) : null}
@@ -263,15 +266,8 @@ export function DashboardPortfolioHero({
               Current holdings, cash and recorded {dashboard.epfSummary.accountCount ? "PPF/EPF" : "PPF"} balances, using available prices. Not a month-end snapshot.
             </AppText>
             <AppText color="secondary" variant="caption">{quoteStatus.detail}</AppText>
-            {hasCompleteValuation && dashboard.quoteFreshness.total > 0 ? (
-              <AppText color="secondary" variant="caption">
-                {dashboard.maskWealthValues
-                  ? `${formatPercentage(dashboard.dayChange.percentage)} at saved quotes`
-                  : `${dayChangeAmount} (${formatPercentage(dashboard.dayChange.percentage)}) at saved quotes`}
-              </AppText>
-            ) : null}
             <AppText color="secondary" variant="caption">
-              Saved-quote movement is not your portfolio return and may cover different price dates.
+              The day change counts only holdings priced on that day; it isn't your portfolio return.
             </AppText>
             {!dashboard.maskWealthValues && dashboard.totalValue !== null ? (
               <AppText color="secondary" testID="dashboard-exact-values" variant="caption">

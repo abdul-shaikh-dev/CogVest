@@ -182,3 +182,21 @@ export function getMonthlyActivitySummary({ cashChange, investment }: { cashChan
     invested: investment === 0 ? null : formatCompactINR(investment),
   };
 }
+
+const weekdayNames = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+const monthNames = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+
+/** "Today", or the trading day by name, such as "Fri 28 Nov" (#901). */
+export function formatDayChangeLabel(date: string, isToday: boolean) {
+  if (isToday) return "Today";
+  const [year, month, day] = date.split("-").map(Number);
+  const weekday = new Date(Date.UTC(year, month - 1, day)).getUTCDay();
+  return `${weekdayNames[weekday]} ${day} ${monthNames[month - 1]}`;
+}
+
+/** Says what the day change covers when it isn't every priced holding (#901). */
+export function formatDayChangeScope(summary: { covered: number; fundsPending: number; total: number }) {
+  if (summary.covered >= summary.total) return null;
+  const count = `${summary.covered} of ${summary.total} holdings`;
+  return summary.fundsPending > 0 ? `${count} · fund NAVs update after 9 pm` : count;
+}

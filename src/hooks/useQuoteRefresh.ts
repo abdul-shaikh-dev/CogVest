@@ -3,6 +3,7 @@ import type { StoreApi } from "zustand/vanilla";
 
 import { calculateHoldings } from "@/src/domain/calculations";
 import { formatLocalCalendarDate } from "@/src/domain/dates";
+import { quoteSessionDate, withFundDayChange } from "@/src/domain/dayChange";
 import { getLinkedLegacyPpfAssetIds } from "@/src/domain/ppf";
 import {
   refreshQuotes as defaultRefreshQuotes,
@@ -12,13 +13,17 @@ import {
   type RefreshQuotesInput,
 } from "@/src/services/quotes";
 import { describeSaveFailure, type PortfolioStoreState } from "@/src/store";
-import type { Holding } from "@/src/types";
+import { getAssetHistoryRequest } from "@/src/services/quotes/assetHistoryProvider";
+import { createDailyPriceCache } from "@/src/services/quotes/dailyPriceCache";
+import type { Asset, Holding, Quote } from "@/src/types";
 
 export type RefreshQuotes = (
   input: RefreshQuotesInput,
 ) => Promise<QuoteRefreshResult>;
 
 export type HoldingWithQuoteMetadata = Holding & {
+  /** The trading day of the quote behind `dayChangePct` (#901). */
+  dayChangeDate?: string;
   quoteSource?: string;
 };
 
@@ -40,6 +45,7 @@ export function withQuoteMetadata(
     return {
       ...holding,
       dayChangePct: quote?.dayChangePct,
+      dayChangeDate: quote && quote.dayChangePct !== undefined ? quoteSessionDate(quote) ?? undefined : undefined,
       lastUpdated:
         quote?.asOf ??
         (holding.valuation.status === "manual"
@@ -57,6 +63,21 @@ type UseQuoteRefreshInput = {
   refreshQuotes?: RefreshQuotes;
   store: StoreApi<PortfolioStoreState>;
 };
+
+/** NAVs already cached for the price chart, up to the fund NAV date; empty when none are cached. */
+export function readFundHistory(asset: Asset, quote: Quote, cache: Pick<ReturnType<typeof createDailyPriceCache>, "read"> = createDailyPriceCache()) {
+  const navDate = quoteSessionDate(quote);
+  if (!navDate) return [];
+  const from = new Date(Date.parse(`${navDate}T00:00:00Z`) - 14 * 86_400_000).toISOString().slice(0, 10);
+  const request = getAssetHistoryRequest(asset, from, navDate);
+  if (!request) return [];
+  try {
+    const result = cache.read(request);
+    return result.status === "hit" ? result.entry.points : [];
+  } catch {
+    return [];
+  }
+}
 
 export type QuoteRefreshState = {
   failed: QuoteRefreshFailure[];
@@ -126,7 +147,12 @@ export function useQuoteRefresh({
           latest.assets.find((asset) => asset.id === assetId) ===
             currentState.assets.find((asset) => asset.id === assetId) &&
           latest.quoteCache[assetId] === currentState.quoteCache[assetId];
-        return quote && unchanged ? [quote] : [];
+        if (!quote || !unchanged) return [];
+        // A fund NAV gets its day change from the previous published NAV (#901).
+        const asset = latest.assets.find((item) => item.id === assetId);
+        return [quote.source === "amfi" && asset
+          ? withFundDayChange({ cached: latest.quoteCache[assetId], history: readFundHistory(asset, quote), next: quote })
+          : quote];
       });
       try {
         store.getState().upsertQuotes(fetched);
