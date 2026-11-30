@@ -1,7 +1,7 @@
 # Capital Gains Report Contract (#900)
 
-Status: **draft for owner approval** (30 November 2026). No code starts until
-this contract is approved. Rules were checked on 30 November 2026 against the
+Status: **approved** by the owner on 30 November 2026, with the decisions below.
+Rules were checked on 30 November 2026 against the
 sources listed at the end. Tax rules change with each budget, so each rule
 names the dates it applies to.
 
@@ -116,26 +116,21 @@ Tax payable, slab rates, surcharge, cess, rebates, set-off and
 carry-forward of losses, TDS, NRI rules, intraday or F&O income, unlisted
 shares, property, indexation, and section 54 exemptions.
 
-## Decisions for the owner
+## Owner decisions (30 November 2026)
 
-1. **Store the confirmed tax category on the asset.** Add an optional
-   `taxCategory` field, saved when the user confirms or changes the
-   suggestion. Assets without it show the suggestion as "suggested, check".
-   This is a new stored field with a schema bump and migration, so it needs
-   approval. *Recommended: yes.* The alternative is to suggest it every time
-   and store nothing, which leaves debt and international funds guessed.
-2. **Imported "taxes".** Broker files combine STT, which isn't deductible,
-   with stamp duty and GST, which are. CogVest can't separate them.
-   *Recommended:* leave imported taxes out of cost and sale value, count only
-   fees, and note it on the report.
-3. **31 January 2018 value.** CogVest's stored history has closing prices,
-   not the day's high. *Recommended:* the user enters the value once per asset
-   held from before 1 February 2018. CogVest shows the fetched 31 January 2018
-   close beside it as a hint labelled "close, not the high". Until it is
-   entered, those lots show "needs the 31 Jan 2018 value" and are left out of
+1. **The confirmed tax category is stored on the asset** in an optional
+   `taxCategory` field, saved when the user confirms or changes the suggestion
+   (schema bump and migration). Assets without it show the suggestion as
+   "suggested, check".
+2. **Imported "taxes" are left out.** Broker files combine STT, which isn't
+   deductible, with stamp duty and GST, which are. Only fees count toward cost
+   and sale value, and the report says so.
+3. **The 31 January 2018 value is the fetched closing price** (the NAV for
+   fund units), used automatically and labelled "31 Jan 2018 close, used in
+   place of the day's high". This can understate the cost a little. If no close
+   is available, the lot shows "needs the 31 Jan 2018 value" and is left out of
    the totals.
-4. **Unrealised section.** Showing what selling today would realise, by
-   category. *Recommended:* leave it for a later step.
+4. **Unrealised gains come later**, as a follow-up step.
 
 ## Delivery
 
@@ -143,8 +138,8 @@ Each step is one PR, "Related to #907", with the last one closing #900:
 
 1. Domain: category suggestion, FIFO lot matching with corporate actions, the
    2018 rule, the yearly report. Pure functions with tests.
-2. Storage, if decision 1 is approved: `taxCategory` and the 31 January 2018
-   values, with migration and backup.
+2. Storage: `taxCategory` on assets, with migration, backup, and a way to
+   confirm or change the category.
 3. Screen and CSV export, with a Maestro flow asserting totals for a known
    synthetic year.
 
