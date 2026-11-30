@@ -94,9 +94,17 @@ to `app/` or `src/`, since it does not load JavaScript from Metro.
 
 With more than one device attached, set `ANDROID_SERIAL` to the target's
 `adb devices` serial. The runner's own `adb` calls and Maestro (`--device`) then
-both use that device; without it, setup fails as soon as a second device
-appears. A physical phone needs an arm64 build
-(`-PreactNativeArchitectures=arm64-v8a`).
+both use that device. The runner checks this before any flow: with several
+devices attached and no `ANDROID_SERIAL`, or with a serial that isn't
+attached, it stops without running anything. A physical phone needs an arm64
+build (`-PreactNativeArchitectures=arm64-v8a`).
+
+The runner also guards against a frozen device. Before each flow it checks that
+the device answers a shell command. A flow that prints nothing for 5 minutes
+(`MAESTRO_STALL_MINUTES` changes this) is stopped and fails as stalled. If the
+device then doesn't answer, the remaining flows are listed as not run instead
+of hanging. Restart the emulator and rerun them. Avoid running Jest or Gradle
+builds during a Maestro run: they load the PC enough to freeze the emulator.
 
 ## Run Cadence
 
