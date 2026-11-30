@@ -90,6 +90,7 @@ const defaultFlows = [
   "e2e/benchmark-xirr.yaml",
   "e2e/dashboard-value-chart.yaml",
   "e2e/todays-change.yaml",
+  "e2e/error-log.yaml",
 ];
 
 // One flow per primary journey, each asserting stored results. Run it for every

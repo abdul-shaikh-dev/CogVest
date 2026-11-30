@@ -383,6 +383,14 @@ export function SettingsScreen({
               meta="CogVest for Android."
               value={Constants.expoConfig?.version ?? "Not available"}
             />
+            <GroupedListRow
+              icon="bug-outline"
+              meta="Unexpected errors, kept on this phone without your data."
+              onPress={() => router.push("/error-log")}
+              showChevron
+              testID="settings-error-log"
+              title="Error log"
+            />
           </PremiumCard>
         </View>
       </View>

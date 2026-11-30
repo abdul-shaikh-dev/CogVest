@@ -2,6 +2,7 @@ import { useEffect, useRef } from "react";
 import type { StoreApi } from "zustand/vanilla";
 
 import { getPortfolioStore, type PortfolioStoreState } from "@/src/store";
+import { recordBackgroundFailure } from "@/src/services/errorLog";
 import { resolveHistoricalPrice } from "@/src/services/quotes";
 
 import { ensureMonthEndSnapshotForStore } from "./useProgress";
@@ -28,11 +29,14 @@ export function useMonthEndSnapshotAutomation({
     }
 
     hasRunRef.current = true;
-    void ensureMonthEndSnapshotForStore({
-      historicalPriceFetcher,
-      now,
-      retryProvisional: false,
-      store,
-    });
+    // Nothing else waits on this run, so an unexpected failure is saved to the error log (#903).
+    void Promise.resolve()
+      .then(() => ensureMonthEndSnapshotForStore({
+        historicalPriceFetcher,
+        now,
+        retryProvisional: false,
+        store,
+      }))
+      .catch((error: unknown) => recordBackgroundFailure("Month-end check", error));
   }, [enabled, historicalPriceFetcher, now, store]);
 }

@@ -4,6 +4,7 @@ import type { StoreApi } from "zustand/vanilla";
 
 import { autoBackupChangeDelayMs } from "@/src/domain/autoBackup";
 import type { AutoBackupStoreState } from "@/src/services/backup/autoBackup";
+import { recordBackgroundFailure } from "@/src/services/errorLog";
 import type { PortfolioStoreState } from "@/src/store";
 
 type AppStateSource = {
@@ -32,7 +33,8 @@ export function startAutoBackupScheduler({
 }) {
   let timer: ReturnType<typeof setTimeout> | undefined;
   const run = () => {
-    void autoBackupStore.getState().runIfDue().catch(() => undefined);
+    // Expected failures are saved on the backup record; a throw here is unexpected (#903).
+    void autoBackupStore.getState().runIfDue().catch((error: unknown) => recordBackgroundFailure("Automatic backup", error));
   };
   run();
   const unsubscribe = portfolioStore.subscribe(() => {

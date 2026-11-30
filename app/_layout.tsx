@@ -26,6 +26,7 @@ import { SafeAreaProvider } from "react-native-safe-area-context";
 import { useAutoBackupScheduler } from "@/src/features/backup/useAutoBackupScheduler";
 import { useMonthEndSnapshotAutomation } from "@/src/features/progress";
 import { AppButton, AppText, PremiumCard, ScreenContainer } from "@/src/components/common";
+import { AppErrorBoundary } from "@/src/features/errorLog";
 import { SharedFileReceiver } from "@/src/features/importFile";
 import { RecoveryScreen } from "@/src/features/recovery";
 import { AppLockGate } from "@/src/features/security";
@@ -35,6 +36,7 @@ import { getPortfolioStore } from "@/src/store";
 import { exportRecoveryCopies } from "@/src/services/backup";
 import { getAutoBackupStore } from "@/src/services/backup/autoBackupRuntime";
 import { getAppLockStore } from "@/src/services/security/appLock";
+import { installErrorCapture, setErrorLogScreen } from "@/src/services/errorLog";
 import { deleteStaleCasCacheFiles } from "@/src/services/import-export/casPdfExtraction";
 import { takeStartupLinkPath } from "@/src/services/linking";
 import { navigationOwnership, sessionMemory } from "@/src/services/session";
@@ -168,6 +170,13 @@ function RootContents() {
     router.replace("/");
   }, [restoreEpoch]);
   const pathname = usePathname();
+  // Unexpected errors are saved to the on-phone log (#903), with the screen they happened on.
+  useEffect(() => {
+    installErrorCapture();
+  }, []);
+  useEffect(() => {
+    setErrorLogScreen(pathname);
+  }, [pathname]);
   const [fontLoadAttempt, setFontLoadAttempt] = useState(0);
   const [fontState, setFontState] = useState<"loading" | "ready" | "error">(
     "loading",
@@ -277,6 +286,7 @@ function RootContents() {
         ) : (
           <>
           <FontRelaunchNavigationGuard />
+          <AppErrorBoundary autoBackupStore={getAutoBackupStore}>
           <Fragment key={restoreEpoch}>
             <StartupLinkReplay />
             <SharedFileReceiver />
@@ -358,6 +368,8 @@ function RootContents() {
               <Stack.Screen name="futures" options={{ headerShown: false }} />
               <Stack.Screen name="backup" options={{ headerShown: false }} />
               <Stack.Screen name="auto-backup" options={{ headerShown: false }} />
+              <Stack.Screen name="error-log" options={{ headerShown: false }} />
+              <Stack.Screen name="error-qa" options={{ headerShown: false }} />
               <Stack.Screen
                 name="review-snapshot"
                 options={{ headerShown: false }}
@@ -372,6 +384,7 @@ function RootContents() {
               />
             </Stack>
           </Fragment>
+          </AppErrorBoundary>
           </>
         )}
       </SafeAreaProvider>

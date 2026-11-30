@@ -1,0 +1,53 @@
+appId: ${APP_ID}
+---
+# The error screen and the on-phone error log (#903). A QA-only screen throws
+# during render; the app shows a way out, and the error is saved without data.
+- launchApp:
+    clearState: true
+- extendedWaitUntil:
+    visible:
+      id: dashboard-screen
+    timeout: 120000
+- openLink: "${SCHEME}:///error-qa?token=cogvest-local-visual-qa"
+- tapOn:
+    id: error-qa-throw
+- extendedWaitUntil:
+    visible:
+      id: app-error-screen
+    timeout: 20000
+# selector: the error screen's wording is under test
+- assertVisible: "Something went wrong"
+- assertVisible:
+    id: app-error-share
+# Automatic backup isn't set up in a fresh install, so there is no backup button.
+- assertNotVisible:
+    id: app-error-backup
+- tapOn:
+    id: app-error-restart
+- extendedWaitUntil:
+    visible:
+      id: dashboard-screen
+    timeout: 20000
+
+# Settings › Error log shows the saved entry.
+- openLink: "${SCHEME}:///settings"
+- scrollUntilVisible:
+    element:
+      id: settings-error-log
+    direction: DOWN
+- tapOn:
+    id: settings-error-log
+- assertVisible:
+    id: error-log-count
+    text: "1 error, newest first."
+- assertVisible:
+    id: error-log-entry-0-message
+    text: "Error: Test error from the QA screen"
+
+# Clearing asks first, then empties the log.
+- tapOn:
+    id: error-log-clear
+- tapOn:
+    id: error-log-clear-confirm-button
+- assertVisible:
+    id: error-log-empty
