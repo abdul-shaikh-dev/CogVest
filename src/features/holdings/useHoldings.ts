@@ -9,6 +9,7 @@ import {
   type PortfolioRollupTotals,
 } from "@/src/domain/calculations";
 import { formatLocalCalendarDate } from "@/src/domain/dates";
+import { calculateDayChangeSummary } from "@/src/domain/dayChange";
 import {
   calculatePpfPortfolioSummary,
   getLinkedLegacyPpfAssetIds,
@@ -22,7 +23,7 @@ import {
   summarizeQuoteFreshness,
 } from "@/src/services/quotes";
 import { getPortfolioStore, type PortfolioStoreState } from "@/src/store";
-import type { Asset, DisplayMode, OpeningPosition, Trade } from "@/src/types";
+import type { Asset, DisplayMode, HoldingsChangeBasis, OpeningPosition, Trade } from "@/src/types";
 import {
   type HoldingWithQuoteMetadata,
   type RefreshQuotes,
@@ -37,8 +38,15 @@ type UseHoldingsInput = {
   store?: StoreApi<PortfolioStoreState>;
 };
 
+export type HoldingChangeDay = { date: string; isToday: boolean };
+
 export type UseHoldingsResult = {
   assets: Asset[];
+  /** What the list's P&L column shows (#901). */
+  changeBasis: HoldingsChangeBasis;
+  /** The trading day the Today column covers, or null when no holding has a day change. */
+  changeDay: HoldingChangeDay | null;
+  setChangeBasis: (basis: HoldingsChangeBasis) => void;
   displayMode: DisplayMode;
   failed: QuoteRefreshFailure[];
   /** Any Cash entry is recorded, so a funded purchase is the natural next step. */
@@ -117,6 +125,18 @@ export function useHoldings({
     now,
   );
 
+  // The day the Today column covers, the same day the Dashboard line uses (#901).
+  const dayChange = useMemo(() => calculateDayChangeSummary(holdings, asOf), [holdings, asOf]);
+  // Kept stable so memoised rows skip re-renders when nothing changed (#138).
+  const changeDay = useMemo(
+    () => (dayChange.status === "available" ? { date: dayChange.date, isToday: dayChange.isToday } : null),
+    [dayChange],
+  );
+
+  function setChangeBasis(basis: HoldingsChangeBasis) {
+    store.getState().updatePreferences({ holdingsChangeBasis: basis });
+  }
+
   function toggleMaskWealthValues() {
     store.getState().updatePreferences({
       maskWealthValues: !store.getState().preferences.maskWealthValues,
@@ -125,6 +145,9 @@ export function useHoldings({
 
   return {
     assets: snapshot.assets,
+    changeBasis: snapshot.preferences.holdingsChangeBasis ?? "overall",
+    changeDay,
+    setChangeBasis,
     displayMode: snapshot.preferences.displayMode,
     failed,
     hasCash: snapshot.cashEntries.length > 0,

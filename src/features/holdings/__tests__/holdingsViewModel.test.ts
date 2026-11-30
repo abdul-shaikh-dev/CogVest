@@ -1,3 +1,4 @@
+import type { DayChangeHolding } from "@/src/domain/dayChange";
 import {
   matchesHoldingType,
   sortHoldingReviewItems,
@@ -17,7 +18,9 @@ import {
   hasFilterChanges,
   getHoldingRowAccessibilityLabel,
   getHoldingRowIdentity,
+  getHoldingsListFootnote,
   getHoldingsSubtitle,
+  getHoldingTodayChange,
   getQuoteStatus,
   isRawIsin,
 } from "@/src/features/holdings/holdingsViewModel";
@@ -279,5 +282,31 @@ describe("holding row formatting", () => {
     expect(label).not.toContain("Invested");
     expect(label).not.toContain("P and L");
     expect(label).toContain("Weight unavailable");
+  });
+});
+
+describe("today's change column (#901)", () => {
+  const stock = (overrides: Partial<DayChangeHolding> = {}) => ({
+    asset: { id: "syn", instrumentType: "stock" },
+    currentValue: 110,
+    dayChangeDate: "2026-11-27",
+    dayChangePct: 10,
+    valuation: { status: "fetched" },
+    ...overrides,
+  }) as DayChangeHolding;
+
+  it("shows the change on the covered day, or a short reason", () => {
+    expect(getHoldingTodayChange(stock(), { date: "2026-11-27", isToday: false })).toEqual({ amount: 10, kind: "value", percentage: 10 });
+    expect(getHoldingTodayChange(stock(), { date: "2026-11-30", isToday: true })).toEqual({ kind: "note", text: "Not priced today" });
+    expect(getHoldingTodayChange(stock({ asset: { id: "f", instrumentType: "mutualFund" } }), { date: "2026-11-30", isToday: true }))
+      .toEqual({ kind: "note", text: "NAV after 9 pm" });
+    expect(getHoldingTodayChange(stock(), null)).toEqual({ kind: "note", text: "—" });
+  });
+
+  it("explains what the column covers", () => {
+    expect(getHoldingsListFootnote("overall", null)).toMatch(/^Returns are since investment/);
+    expect(getHoldingsListFootnote("today", { date: "2026-11-27", isToday: false }))
+      .toBe("No prices yet today. Showing Fri 27 Nov, the last trading day. Weight excludes cash and PPF.");
+    expect(getHoldingsListFootnote("today", null)).toMatch(/^No day change yet/);
   });
 });

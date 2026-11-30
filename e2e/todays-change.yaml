@@ -1,0 +1,68 @@
+appId: ${APP_ID}
+---
+# Today's change (#901). The visual QA seed's prices are all from Friday
+# 29 May 2026, so nothing is priced "today" on the device: the Dashboard and
+# the Holdings Today column must name that day rather than call it today.
+- launchApp:
+    clearState: true
+- extendedWaitUntil:
+    visible:
+      id: dashboard-screen
+    timeout: 120000
+- openLink: "${SCHEME}:///visual-qa-seed?token=cogvest-local-visual-qa"
+- assertVisible: "Replace local developer data?"
+- tapOn: "Replace with visual QA data"
+- extendedWaitUntil:
+    visible: "Visual QA portfolio seeded."
+    timeout: 30000
+- openLink: "${SCHEME}:///dashboard"
+# selector: the day label is under test
+- assertVisible:
+    id: dashboard-day-change-label
+    text: "Fri 29 May"
+- assertVisible:
+    id: dashboard-day-change-amount
+- openLink: "${SCHEME}:///holdings"
+- extendedWaitUntil:
+    visible:
+      id: holdings-change-basis
+    timeout: 20000
+- assertVisible:
+    id: holdings-change-overall
+    checked: true
+- tapOn:
+    id: holdings-change-today
+- assertVisible:
+    id: holdings-change-today
+    checked: true
+# selector: the footnote and the row's day percentage are under test
+- scrollUntilVisible:
+    element:
+      id: holding-pnl-percent-visual-qa-asset-hdfc
+    direction: DOWN
+- assertVisible:
+    id: holding-pnl-percent-visual-qa-asset-hdfc
+    text: "\\+1.09%"
+- takeScreenshot: .expo/todays-change-${SHOT}-holdings
+- scrollUntilVisible:
+    element:
+      id: holdings-list-footnote
+    direction: DOWN
+- assertVisible:
+    id: holdings-list-footnote
+    text: "No prices yet today. Showing Fri 29 May, the last trading day.*"
+# The choice is remembered across a restart.
+- stopApp
+- launchApp
+- extendedWaitUntil:
+    visible:
+      id: dashboard-screen
+    timeout: 120000
+- openLink: "${SCHEME}:///holdings"
+- extendedWaitUntil:
+    visible:
+      id: holdings-change-today
+      checked: true
+    timeout: 20000
+- tapOn:
+    id: holdings-change-overall
