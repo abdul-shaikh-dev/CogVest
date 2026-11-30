@@ -1,0 +1,79 @@
+import { fireEvent, render } from "@testing-library/react-native";
+
+import { buildUnrealisedGains } from "@/src/domain/capitalGains";
+import { createMemoryJsonStorage } from "@/src/services/storage";
+import { createPortfolioStore } from "@/src/store";
+import type { Asset, Holding, Quote, Trade } from "@/src/types";
+
+import { CapitalGainsScreen } from "../CapitalGainsScreen";
+import { unrealisedFixItems, unrealisedHoldingRows, unrealisedLotSummary, unrealisedPrices } from "../unrealisedView";
+
+// Synthetic holdings only.
+const stock: Asset = { id: "syn", name: "Synthetic Industries", symbol: "SYN", ticker: "SYN.NS", currency: "INR",
+  assetClass: "stock", exchange: "NSE", instrumentType: "stock", sectorType: "industrial" };
+const fresh: Asset = { ...stock, id: "new", name: "New Synthetic", symbol: "NEW", ticker: "NEW.NS", taxCategory: "listedEquity" };
+const trades: Trade[] = [
+  { id: "b1", assetId: "syn", type: "buy", date: "2024-05-02", quantity: 10, pricePerUnit: 100, totalValue: 1000 },
+  { id: "b2", assetId: "new", type: "buy", date: "2026-06-02", quantity: 4, pricePerUnit: 50, totalValue: 200 },
+] as Trade[];
+const quote = (assetId: string, price: number): Quote => ({
+  assetId, asOf: "2026-11-30T09:00:00.000Z", currency: "INR", price, source: "yahoo",
+});
+
+describe("unrealised gains view (#925)", () => {
+  const report = buildUnrealisedGains({ assets: [stock, fresh], trades, openingPositions: [], asOf: "2026-11-30", prices: { syn: 200 } });
+
+  it("takes INR prices from holdings and skips pending or foreign ones", () => {
+    const holding = (asset: Asset, currentPrice: number | null, valuation: Holding["valuation"]) => ({ asset, currentPrice, valuation }) as Holding;
+    expect(unrealisedPrices([
+      holding(stock, 200, { asOf: null, currency: "INR", price: 200, source: "yahoo", status: "fetched" }),
+      holding(fresh, null, { status: "pending" }),
+      holding({ ...stock, id: "us", currency: "USD" }, 10, { asOf: null, currency: "USD", price: 10, source: "yahoo", status: "fetched" }),
+    ])).toEqual({ syn: 200 });
+  });
+
+  it("lists holdings by value, with the date a short-term lot turns long-term", () => {
+    const rows = unrealisedHoldingRows(report, [stock, fresh]);
+    expect(rows.map((row) => [row.title, row.value, row.gain])).toEqual([["Synthetic Industries", 2000, 1000], ["New Synthetic", 0, 0]]);
+    expect(unrealisedLotSummary(rows[0].lots[0])).toMatch(/^Long-term · held \d+ days$/);
+    expect(unrealisedLotSummary(rows[1].lots[0])).toBe("Needs a current price");
+    const short = buildUnrealisedGains({ assets: [fresh], trades, openingPositions: [], asOf: "2026-11-30", prices: { new: 60 } });
+    expect(unrealisedLotSummary(short.holdings[0].lots[0])).toBe("Short-term · long-term from 3 Jun 2027");
+  });
+
+  it("says what to check: a missing price and a suggested category", () => {
+    expect(unrealisedFixItems(report, [stock, fresh]).map((item) => item.key)).toEqual(["syn:suggested", "new:needsPrice"]);
+  });
+});
+
+describe("CapitalGainsScreen unrealised (#925)", () => {
+  function setup(masked = false) {
+    const store = createPortfolioStore({ now: () => new Date("2026-11-30T10:00:00"), storage: createMemoryJsonStorage() });
+    store.setState({ assets: [stock, fresh], trades, quoteCache: { syn: quote("syn", 200), new: quote("new", 40) } });
+    store.getState().updatePreferences({ maskWealthValues: masked });
+    return store;
+  }
+
+  it("switches to gains on what is still held, with the exemption left this year", async () => {
+    const screen = await render(<CapitalGainsScreen fetchHistoricalPrice={jest.fn()} now={new Date("2026-11-30T10:00:00")}
+      onClose={jest.fn()} store={setup()} />);
+    expect(screen.queryByTestId("unrealised-totals")).toBeNull();
+    await fireEvent.press(screen.getByTestId("capital-gains-mode-unrealised"));
+    expect(screen.queryByTestId("capital-gains-year")).toBeNull();
+    expect(screen.getByTestId("unrealised-as-of")).toHaveTextContent(/As of 30 Nov 2026/);
+    expect(screen.getByTestId("unrealised-listedEquity-long-net")).toHaveTextContent("₹1,000.00");
+    expect(screen.getByTestId("unrealised-listedEquity-short-losses")).toHaveTextContent("₹40.00");
+    expect(screen.getByTestId("unrealised-exemption-left")).toHaveTextContent("₹1,25,000.00");
+    expect(screen.getByTestId("unrealised-holding-new-gain")).toHaveTextContent("-₹40.00");
+    await fireEvent.press(screen.getByTestId("capital-gains-mode-realised"));
+    expect(screen.getByTestId("capital-gains-year")).toBeTruthy();
+  });
+
+  it("hides amounts when masked", async () => {
+    const screen = await render(<CapitalGainsScreen fetchHistoricalPrice={jest.fn()} now={new Date("2026-11-30T10:00:00")}
+      onClose={jest.fn()} store={setup(true)} />);
+    await fireEvent.press(screen.getByTestId("capital-gains-mode-unrealised"));
+    expect(screen.getByTestId("unrealised-listedEquity-long-net")).toHaveTextContent("₹••••");
+    expect(screen.queryByText(/1,000/)).toBeNull();
+  });
+});

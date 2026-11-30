@@ -89,11 +89,11 @@ export type CapitalGainsInput = {
 
 const money = (value: FinancialDecimalInstance) => normalizeMoney(value);
 
-function emptyTerm(): TermTotals {
+export function emptyTerm(): TermTotals {
   return { gains: 0, losses: 0, net: 0 };
 }
 
-function addToTerm(totals: TermTotals, gain: number): TermTotals {
+export function addToTerm(totals: TermTotals, gain: number): TermTotals {
   const gains = gain > 0 ? normalizeMoney(decimal(totals.gains).plus(gain)) : totals.gains;
   const losses = gain < 0 ? normalizeMoney(decimal(totals.losses).plus(gain)) : totals.losses;
   return { gains, losses, net: normalizeMoney(decimal(gains).plus(losses)) };
@@ -105,17 +105,31 @@ function groupByAsset<T extends { assetId: string }>(items: readonly T[]) {
   return groups;
 }
 
-export function buildCapitalGainsReport(input: CapitalGainsInput): CapitalGainsReport {
-  const year = financialYearRange(input.financialYearStart);
-  if (year.from < firstSupportedSaleDate) return { status: "unsupported", year };
+export type ReplayInput = Pick<CapitalGainsInput, "assets" | "trades" | "openingPositions" | "confirmedCategories" | "jan2018Prices" | "through">;
+
+export type AssetReplay = {
+  asset: Asset;
+  category: TaxCategory;
+  categorySource: "confirmed" | "suggested";
+  listed: boolean;
+  grandfathered: boolean;
+  result: Extract<ReturnType<typeof buildAssetLots>, { status: "ok" }>;
+};
+
+/**
+ * Replays every covered asset's records into FIFO lots (#900, #925). Issues
+ * are listed only for assets `relevant` says matter to the caller.
+ */
+export function replayAssets(
+  input: ReplayInput,
+  relevant: (assetId: string, trades: readonly Trade[], openings: readonly OpeningPosition[]) => boolean,
+  messages: { foreignCurrency: string; notCovered: string },
+) {
   const trades = input.trades.filter((trade) => (getCalendarDatePart(trade.date) ?? "") <= input.through);
   const tradesByAsset = groupByAsset(trades);
   const openingsByAsset = groupByAsset(input.openingPositions);
   const issues: ReportIssue[] = [];
-  const soldInYear = (assetId: string) => (tradesByAsset.get(assetId) ?? []).some((trade) => {
-    const day = getCalendarDatePart(trade.date);
-    return (trade.type === "sell" || trade.type === "transferOut") && day !== null && day >= year.from && day <= year.to;
-  });
+  const matters = (assetId: string) => relevant(assetId, tradesByAsset.get(assetId) ?? [], openingsByAsset.get(assetId) ?? []);
 
   let demergers = new Map<string, DemergerAdjustment[]>();
   let demergerFailure: string | null = null;
@@ -130,16 +144,16 @@ export function buildCapitalGainsReport(input: CapitalGainsInput): CapitalGainsR
   // Parents first, so a demerged child can mirror the parent's lots.
   const ordered = [...input.assets].sort((a, b) => Number(Boolean(b.demerger)) - Number(Boolean(a.demerger)));
   const snapshots = new Map<string, Lot[]>();
-  const sales: GainSale[] = [];
+  const entries: AssetReplay[] = [];
   for (const asset of ordered) {
     if (asset.currency !== "INR") {
-      if (soldInYear(asset.id)) issues.push({ assetId: asset.id, reason: "foreignCurrency", message: "Sales in other currencies aren't covered." });
+      if (matters(asset.id)) issues.push({ assetId: asset.id, reason: "foreignCurrency", message: messages.foreignCurrency });
       continue;
     }
     const confirmed = input.confirmedCategories?.[asset.id] ?? asset.taxCategory;
     const category = confirmed ?? suggestTaxCategory(asset);
     if (!category) {
-      if (soldInYear(asset.id)) issues.push({ assetId: asset.id, reason: "notCovered", message: "This holding's sales aren't capital gains in this report." });
+      if (matters(asset.id)) issues.push({ assetId: asset.id, reason: "notCovered", message: messages.notCovered });
       continue;
     }
     if (demergerFailure && linkedToDemerger.has(asset.id)) {
@@ -158,11 +172,28 @@ export function buildCapitalGainsReport(input: CapitalGainsInput): CapitalGainsR
       parentSnapshots: snapshots,
     });
     if (result.status === "unavailable") {
-      if (soldInYear(asset.id)) issues.push({ assetId: asset.id, reason: "unavailable", message: result.reason });
+      if (matters(asset.id)) issues.push({ assetId: asset.id, reason: "unavailable", message: result.reason });
       continue;
     }
     for (const [eventId, lots] of result.demergerSnapshots) snapshots.set(eventId, lots);
-    const listed = isListedUnit(asset);
+    entries.push({ asset, category, categorySource: confirmed ? "confirmed" : "suggested", listed: isListedUnit(asset), grandfathered, result });
+  }
+  return { entries, issues };
+}
+
+export function buildCapitalGainsReport(input: CapitalGainsInput): CapitalGainsReport {
+  const year = financialYearRange(input.financialYearStart);
+  if (year.from < firstSupportedSaleDate) return { status: "unsupported", year };
+  const soldInYear = (_assetId: string, trades: readonly Trade[]) => trades.some((trade) => {
+    const day = getCalendarDatePart(trade.date);
+    return (trade.type === "sell" || trade.type === "transferOut") && day !== null && day >= year.from && day <= year.to;
+  });
+  const { entries, issues } = replayAssets(input, soldInYear, {
+    foreignCurrency: "Sales in other currencies aren't covered.",
+    notCovered: "This holding's sales aren't capital gains in this report.",
+  });
+  const sales: GainSale[] = [];
+  for (const { asset, category, categorySource, listed, grandfathered, result } of entries) {
     for (const disposal of result.disposals) {
       if (disposal.soldOn < year.from || disposal.soldOn > year.to) continue;
       const quantity = decimal(disposal.trade.quantity);
@@ -200,7 +231,7 @@ export function buildCapitalGainsReport(input: CapitalGainsInput): CapitalGainsR
         : disposal.oversold ? "oversold" : lots.every((lot) => lot.status === "ok") ? "ok" : "partial";
       sales.push({
         assetId: asset.id, tradeId: disposal.trade.id, soldOn: disposal.soldOn, quantity: quantity.toNumber(),
-        saleValue: money(disposal.saleValue), category, categorySource: confirmed ? "confirmed" : "suggested",
+        saleValue: money(disposal.saleValue), category, categorySource,
         // A transfer out or an oversold sale has no trustworthy gain, so none of its lots count.
         lots: status === "transferOut" || status === "oversold"
           ? lots.map((lot) => ({ ...lot, costUsed: null, gain: null, term: null, rate: null, status: "needsReview" as const }))

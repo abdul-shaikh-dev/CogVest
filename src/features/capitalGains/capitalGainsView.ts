@@ -95,7 +95,7 @@ export const termLabels = { short: "Short-term", long: "Long-term", noTerm: "No 
 export type TotalsRow = { key: string; label: string; gains: number; losses: number; net: number };
 
 /** Category totals as rows, skipping a term with nothing in it. */
-export function totalsRows(report: ReadyReport): { category: TaxCategory; title: string; rows: TotalsRow[] }[] {
+export function totalsRows(report: Pick<ReadyReport, "totals">): { category: TaxCategory; title: string; rows: TotalsRow[] }[] {
   const order: TaxCategory[] = ["listedEquity", "equityFund", "debtFund", "otherFund", "crypto"];
   return [...report.totals]
     .sort((a, b) => order.indexOf(a.category) - order.indexOf(b.category))
