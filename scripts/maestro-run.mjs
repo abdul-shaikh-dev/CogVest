@@ -52,6 +52,7 @@ const defaultFlows = [
   "e2e/trade-correction.yaml",
   "e2e/bulk-transaction-delete.yaml",
   "e2e/asset-correction.yaml",
+  "e2e/capital-gains.yaml",
   "e2e/cash.yaml",
   "e2e/cash-entry-focus.yaml",
   "e2e/funded-buy-cash.yaml",

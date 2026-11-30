@@ -42,32 +42,32 @@ export function useCapitalGains({
       mounted.current = false;
     };
   }, []);
-  const [pending, setPending] = useState(0);
-  const neededKey = assetsNeedingJan2018Value(report).filter((assetId) => !attempted.current.has(assetId)).join(",");
+  // Assets whose fetch has finished this visit, whether or not it found a close.
+  const [finished, setFinished] = useState<ReadonlySet<string>>(() => new Set());
+  const needed = assetsNeedingJan2018Value(report);
+  const neededKey = needed.join(",");
   useEffect(() => {
-    if (!neededKey) return;
-    const ids = neededKey.split(",");
+    const ids = neededKey ? neededKey.split(",").filter((id) => !attempted.current.has(id)) : [];
+    if (ids.length === 0) return;
     for (const id of ids) attempted.current.add(id);
-    setPending((count) => count + 1);
     // Not cancelled when the report changes: each fetched close is kept.
     void (async () => {
       for (const id of ids) {
         const asset = store.getState().assets.find((item) => item.id === id);
-        if (!asset) continue;
         try {
-          const result = await fetchHistoricalPrice({ asset, targetMonth: jan2018Month });
-          if (result.ok && mounted.current) store.getState().upsertHistoricalQuote(result.quote);
+          const result = asset ? await fetchHistoricalPrice({ asset, targetMonth: jan2018Month }) : null;
+          if (result?.ok && mounted.current) store.getState().upsertHistoricalQuote(result.quote);
         } catch {
           // Left as "needs the 31 Jan 2018 value"; tried again on the next visit.
         }
+        if (mounted.current) setFinished((previous) => new Set(previous).add(id));
       }
-      if (mounted.current) setPending((count) => count - 1);
     })();
   }, [fetchHistoricalPrice, neededKey, store]);
 
   return {
     assets: state.assets,
-    fetchingJan2018: pending > 0,
+    fetchingJan2018: needed.some((id) => !finished.has(id)),
     masked: state.preferences.maskWealthValues,
     report,
     setYear,

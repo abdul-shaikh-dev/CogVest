@@ -1,8 +1,7 @@
 import { StyleSheet, View } from "react-native";
 
 import { AppText, MaskedValue, PremiumCard, SectionHeader } from "@/src/components/common";
-import { formatINR } from "@/src/domain/formatters";
-import { formatDate } from "@/src/domain/formatters";
+import { formatDate, formatINR } from "@/src/domain/formatters";
 import { spacing, createThemedStyles } from "@/src/theme";
 import type { Asset } from "@/src/types";
 
