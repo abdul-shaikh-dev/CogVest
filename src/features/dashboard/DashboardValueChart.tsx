@@ -126,7 +126,8 @@ function ChartBody({ masked, model, onOpenProgress }: { masked: boolean; model: 
           data={chart.data}
           domain={{ x: [chart.data[0].x, chart.data.at(-1)!.x], y: chart.y }}
           frame={{ lineWidth: 0 }}
-          padding={{ left: 2, right: 2, top: 6, bottom: 6 }}
+          // Room for a lone point's dot at either edge.
+          padding={{ left: 5, right: 5, top: 6, bottom: 6 }}
           xKey="x"
           yKeys={chart.withInvested ? ["value", "invested"] : ["value"]}
         >
