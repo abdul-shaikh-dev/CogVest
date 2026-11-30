@@ -1,5 +1,5 @@
-import { DashPathEffect } from "@shopify/react-native-skia";
-import { useMemo, useState } from "react";
+import { Circle, DashPathEffect } from "@shopify/react-native-skia";
+import { Fragment, useMemo, useState } from "react";
 import { Pressable, StyleSheet, View } from "react-native";
 import type { StoreApi } from "zustand/vanilla";
 import { CartesianChart, Line } from "victory-native";
@@ -132,12 +132,21 @@ function ChartBody({ masked, model, onOpenProgress }: { masked: boolean; model: 
         >
           {({ points }) => (
             <>
-              {chart.withInvested ? (
-                <Line color={colors.text.secondary} points={points.invested} strokeWidth={1.5}>
-                  <DashPathEffect intervals={[6, 4]} />
-                </Line>
-              ) : null}
-              <Line color={colors.primary} points={points.value} strokeWidth={2} />
+              {/* Each run of nearby points is joined; a lone point is a dot, so missing months stay a gap. */}
+              {model.segments.map(([start, end]) => (
+                <Fragment key={`${start}-${end}`}>
+                  {chart.withInvested && end > start ? (
+                    <Line color={colors.text.secondary} points={points.invested.slice(start, end + 1)} strokeWidth={1.5}>
+                      <DashPathEffect intervals={[6, 4]} />
+                    </Line>
+                  ) : null}
+                  {end > start ? (
+                    <Line color={colors.primary} points={points.value.slice(start, end + 1)} strokeWidth={2} />
+                  ) : typeof points.value[start]?.y === "number" ? (
+                    <Circle color={colors.primary} cx={points.value[start].x} cy={points.value[start].y as number} r={3.5} />
+                  ) : null}
+                </Fragment>
+              ))}
             </>
           )}
         </CartesianChart>
@@ -151,6 +160,7 @@ function ChartBody({ masked, model, onOpenProgress }: { masked: boolean; model: 
         {model.dailyFrom
           ? `Daily values from ${formatDate(model.dailyFrom)}; earlier points are month-ends.`
           : "Each point is a saved value; missing days are left out."}
+        {model.segments.length > 1 ? " A break means no value was saved for that stretch." : ""}
       </AppText>
     </View>
   );

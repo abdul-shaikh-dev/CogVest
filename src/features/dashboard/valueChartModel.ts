@@ -31,7 +31,30 @@ export type ValueChartModel =
     from: string;
     /** The first daily or live point, when the range also has earlier month-ends: the caption says where daily values begin. */
     dailyFrom: string | null;
+    /**
+     * Runs of points to join, as [first, last] indexes. Points further apart
+     * than a month-end gap aren't joined, so missing months show as a break
+     * rather than a straight line through them.
+     */
+    segments: [number, number][];
   };
+
+/** Month-ends are at most 31 days apart; anything wider is missing data. */
+export const valueChartMaxGapDays = 45;
+
+const daysBetween = (from: string, to: string) => Math.round((Date.parse(`${to}T00:00:00Z`) - Date.parse(`${from}T00:00:00Z`)) / 86_400_000);
+
+function joinedSegments(points: readonly ValueChartPoint[]): [number, number][] {
+  const segments: [number, number][] = [];
+  let start = 0;
+  for (let index = 1; index <= points.length; index += 1) {
+    if (index === points.length || daysBetween(points[index - 1].date, points[index].date) > valueChartMaxGapDays) {
+      segments.push([start, index - 1]);
+      start = index;
+    }
+  }
+  return segments;
+}
 
 const shiftMonths = (date: string, months: number) => {
   const [year, month, day] = date.split("-").map(Number);
@@ -97,5 +120,6 @@ export function buildValueChartModel({ live, log, range, snapshots, today }: {
     changePct: first.value > 0 ? normalizePercentage((change / first.value) * 100) : null,
     from: first.date,
     dailyFrom: firstDaily && hasEarlierMonthEnd ? firstDaily.date : null,
+    segments: joinedSegments(points),
   };
 }

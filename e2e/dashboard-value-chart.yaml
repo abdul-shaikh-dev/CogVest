@@ -25,9 +25,14 @@ appId: ${APP_ID}
     checked: true
 # selector: the change label and the note are under test
 - assertVisible: "Change including money added"
+- scrollUntilVisible:
+    element:
+      id: dashboard-value-note
+    direction: DOWN
+# June to today has no saved value, so the line breaks and the note says so.
 - assertVisible:
     id: dashboard-value-note
-    text: ".*Daily values from .*; earlier points are month-ends\\."
+    text: ".*Daily values from .*; earlier points are month-ends\\. A break means no value was saved for that stretch\\."
 - takeScreenshot: .expo/dashboard-value-chart-${SHOT}-1y
 # All also starts at the first month-end, Nov 2025.
 - tapOn:

@@ -42,6 +42,19 @@ describe("Dashboard value chart model (#902)", () => {
     expect(model.status === "ready" && model.dailyFrom).toBeNull();
   });
 
+  it("breaks the line across months with no saved value, rather than drawing through them", () => {
+    const model = buildValueChartModel({
+      live: daily(today, 1100), log: [], range: "1Y",
+      snapshots: [snapshot("2026-04", 900), snapshot("2026-05", 950)], today,
+    });
+    // 31 May to 3 Dec is six months: two runs, the second a lone point.
+    expect(model.status === "ready" && model.segments).toEqual([[0, 1], [2, 2]]);
+    const joined = buildValueChartModel({
+      live: null, log: [], range: "1Y", snapshots: [snapshot("2026-09", 900), snapshot("2026-10", 950), snapshot("2026-11", 990)], today,
+    });
+    expect(joined.status === "ready" && joined.segments).toEqual([[0, 2]]);
+  });
+
   it("needs two points to draw", () => {
     expect(buildValueChartModel({ live: daily(today, 1000), log: [], range: "1M", snapshots: [], today }))
       .toEqual({ status: "empty", range: "1M" });
