@@ -337,6 +337,7 @@ function RootContents() {
               <Stack.Screen name="cash-entry" options={{ headerShown: false }} />
               <Stack.Screen name="investing-cash-qa" options={{ headerShown: false }} />
               <Stack.Screen name="xirr-qa" options={{ headerShown: false }} />
+              <Stack.Screen name="capital-gains-qa" options={{ headerShown: false }} />
               <Stack.Screen
                 name="opening-position"
                 options={{ headerShown: false }}
@@ -348,6 +349,7 @@ function RootContents() {
               <Stack.Screen name="trade" options={{ headerShown: false }} />
               <Stack.Screen name="insight" options={{ headerShown: false }} />
               <Stack.Screen name="holding-duration" options={{ headerShown: false }} />
+              <Stack.Screen name="capital-gains" options={{ headerShown: false }} />
               <Stack.Screen name="sector-suggestions" options={{ headerShown: false }} />
               <Stack.Screen name="manage-assets" options={{ headerShown: false }} />
               <Stack.Screen name="asset" options={{ headerShown: false }} />

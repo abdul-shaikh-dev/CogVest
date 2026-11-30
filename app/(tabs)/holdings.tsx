@@ -50,6 +50,7 @@ export default function HoldingsScreen() {
       openAddMenu={params.openAddMenu === "true"}
       onAddMenuOpened={() => router.setParams({ openAddMenu: undefined })}
       onOpenDuration={() => router.push("/holding-duration")}
+      onOpenCapitalGains={() => router.push("/capital-gains")}
       onReviewSectors={() => router.push("/sector-suggestions")}
       onOpenFutures={() => router.push("/futures")}
       onOpenSips={() => router.push("/sips")}

@@ -306,6 +306,7 @@ export function PortfolioInsightsPanel({
   exposureSegments,
   onClose,
   onOpenDuration,
+  onOpenCapitalGains,
   masked,
   onReviewSectors,
   sectorInternationalPct,
@@ -319,6 +320,7 @@ export function PortfolioInsightsPanel({
   exposureSegments: ExposureSegment[];
   onClose: () => void;
   onOpenDuration?: () => void;
+  onOpenCapitalGains?: () => void;
   masked: boolean;
   onReviewSectors?: () => void;
   sectorInternationalPct?: number;
@@ -400,6 +402,19 @@ export function PortfolioInsightsPanel({
           onPress={() => {
             onClose();
             onOpenDuration();
+          }}
+        />
+      ) : null}
+      {onOpenCapitalGains ? (
+        <GroupedListRow
+          icon="receipt-outline"
+          meta="Realised gains by financial year, to check before filing"
+          showChevron
+          testID="holdings-capital-gains-button"
+          title="Capital gains"
+          onPress={() => {
+            onClose();
+            onOpenCapitalGains();
           }}
         />
       ) : null}

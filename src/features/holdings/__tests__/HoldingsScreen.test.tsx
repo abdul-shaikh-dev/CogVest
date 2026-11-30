@@ -329,6 +329,18 @@ describe("HoldingsScreen", () => {
     expect(queryByText("Dominant position")).toBeNull();
   });
 
+  it("opens the capital gains report from the insights sheet (#900)", async () => {
+    const store = seedMixedHoldings();
+    const onOpenCapitalGains = jest.fn();
+    const { getByTestId, queryByText } = await render(
+      <HoldingsScreen onOpenCapitalGains={onOpenCapitalGains} store={store} />,
+    );
+    await fireEvent.press(getByTestId("holdings-insights-button"));
+    await fireEvent.press(getByTestId("holdings-capital-gains-button"));
+    expect(onOpenCapitalGains).toHaveBeenCalledTimes(1);
+    expect(queryByText("Dominant position")).toBeNull();
+  });
+
   it("uses counted market and PPF destinations for mixed accounts", async () => {
     const { getByTestId, getByText, queryByText } = await render(
       <HoldingsScreen store={seedMarketAndPpf()} />,

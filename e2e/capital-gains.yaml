@@ -1,0 +1,92 @@
+appId: ${APP_ID}
+---
+# Capital gains report (#900) on a known synthetic FY 2025-26.
+- launchApp:
+    clearState: true
+- extendedWaitUntil:
+    visible:
+      id: dashboard-screen
+    timeout: 120000
+- openLink: "${SCHEME}:///capital-gains-qa?token=cogvest-local-visual-qa"
+- tapOn:
+    id: capital-gains-qa-reset
+- assertVisible:
+    id: capital-gains-qa-status
+    text: "Fixture ready"
+- tapOn:
+    id: capital-gains-qa-open
+- tapOn:
+    id: capital-gains-year-earlier
+# selector: the period label and every total below are the values under test
+- assertVisible:
+    id: capital-gains-year
+    text: "FY 2025-26"
+- assertVisible:
+    id: listedEquity-short-net
+    text: "₹80.00"
+- assertVisible:
+    id: listedEquity-short-losses
+    text: "-₹40.00"
+- assertVisible:
+    id: listedEquity-long-net
+    text: "₹1,500.00"
+- assertVisible:
+    id: equityFund-long-net
+    text: "₹1,30,000.00"
+- scrollUntilVisible:
+    element:
+      id: crypto-noTerm-net
+    direction: DOWN
+- assertVisible:
+    id: crypto-noTerm-net
+    text: "₹4,000.00"
+- scrollUntilVisible:
+    element:
+      id: capital-gains-equity-above
+    direction: DOWN
+- assertVisible:
+    id: capital-gains-equity-net
+    text: "₹1,31,500.00"
+- assertVisible:
+    id: capital-gains-equity-above
+    text: "₹6,500.00"
+- scrollUntilVisible:
+    element:
+      id: capital-gains-fix-cgqa-gold:otherFundWindow
+    direction: DOWN
+- takeScreenshot: .expo/capital-gains-${SHOT}-totals
+# Masking hides every amount.
+- scrollUntilVisible:
+    element:
+      id: capital-gains-mask
+    direction: UP
+- tapOn:
+    id: capital-gains-mask
+- scrollUntilVisible:
+    element:
+      id: capital-gains-equity-above
+    direction: DOWN
+# selector: the masked text is under test
+- assertVisible:
+    id: capital-gains-equity-above
+    text: "₹••••"
+- scrollUntilVisible:
+    element:
+      id: capital-gains-mask
+    direction: UP
+- tapOn:
+    id: capital-gains-mask
+# Export asks first; cancelling saves nothing.
+- scrollUntilVisible:
+    element:
+      id: capital-gains-export
+    direction: DOWN
+- tapOn:
+    id: capital-gains-export
+- assertVisible:
+    id: capital-gains-export-confirm
+- takeScreenshot: .expo/capital-gains-${SHOT}-export
+- tapOn:
+    id: capital-gains-export-cancel
+- assertNotVisible:
+    id: capital-gains-export-confirm
