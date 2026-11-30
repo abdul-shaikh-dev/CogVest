@@ -8,6 +8,7 @@ import { usePortfolioFields } from "@/src/hooks";
 import { resolveHistoricalPrice } from "@/src/services/quotes";
 import type { HistoricalPriceProviderInput } from "@/src/services/quotes/types";
 import type { PortfolioStoreState } from "@/src/store";
+import type { SlabRate } from "@/src/types";
 
 import { assetsNeedingJan2018Value, capitalGainsYears, jan2018Month, jan2018Prices } from "./capitalGainsView";
 import { unrealisedAssetsNeedingJan2018Value, unrealisedPrices } from "./unrealisedView";
@@ -92,9 +93,11 @@ export function useCapitalGains({
     assets: state.assets,
     fetchingJan2018: needed.some((id) => !finished.has(id)),
     masked: state.preferences.maskWealthValues,
+    slabRate: state.preferences.capitalGainsSlabRate,
     mode,
     report,
     setMode,
+    setSlabRate: (rate: SlabRate | undefined) => state.updatePreferences({ capitalGainsSlabRate: rate }),
     setYear,
     toggleMask: () => state.updatePreferences({ maskWealthValues: !state.preferences.maskWealthValues }),
     unrealised,

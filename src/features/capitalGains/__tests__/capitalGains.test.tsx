@@ -85,12 +85,13 @@ describe("CapitalGainsScreen (#900)", () => {
     expect(screen.getByTestId("capital-gains-year")).toHaveTextContent("Tax year 2026-27");
     await fireEvent.press(screen.getByTestId("capital-gains-year-earlier"));
     expect(screen.getByTestId("capital-gains-year")).toHaveTextContent("FY 2025-26");
-    await waitFor(() => expect(screen.getByTestId("listedEquity-long-net")).toHaveTextContent("₹2,000.00"));
+    await waitFor(() => expect(screen.getByTestId("listedEquity-long-net")).toHaveTextContent("+₹2,000.00"));
     expect(fetchHistoricalPrice).toHaveBeenCalledTimes(1);
     expect(fetchHistoricalPrice).toHaveBeenCalledWith({ asset: expect.objectContaining({ id: "old" }), targetMonth: "2018-01" });
     expect(screen.getByTestId("capital-gains-equity-above")).toHaveTextContent("₹0.00");
     expect(screen.queryByTestId("capital-gains-fix-old:jan2018")).toBeNull();
-    expect(screen.getByTestId("otherFund-long-net")).toHaveTextContent("₹50.00");
+    expect(screen.getByTestId("otherFund-long-net")).toHaveTextContent("+₹50.00");
+    await fireEvent.press(screen.getByTestId("capital-gains-about"));
     expect(screen.getByTestId("capital-gains-disclaimer")).toHaveTextContent(/Not tax advice/);
   });
 
@@ -99,7 +100,8 @@ describe("CapitalGainsScreen (#900)", () => {
     store.setState({ trades: [] });
     const screen = await render(<CapitalGainsScreen fetchHistoricalPrice={jest.fn()} now={new Date("2026-11-30T10:00:00")}
       onClose={jest.fn()} store={store} />);
-    expect(screen.getByTestId("capital-gains-no-totals")).toHaveTextContent("No sales recorded in Tax year 2026-27.");
+    expect(screen.getByTestId("capital-gains-no-totals")).toHaveTextContent(/No sales in Tax year 2026-27/);
+    expect(screen.queryByTestId("capital-gains-export")).toBeNull();
     expect(screen.queryByTestId("capital-gains-equity-exemption")).toBeNull();
     expect(screen.queryByTestId("capital-gains-first-year")).toBeNull();
     await fireEvent.press(screen.getByTestId("capital-gains-year-earlier"));
@@ -115,7 +117,7 @@ describe("CapitalGainsScreen (#900)", () => {
       onClose={jest.fn()} store={store} />);
     await fireEvent.press(screen.getByTestId("capital-gains-year-earlier"));
     await waitFor(() => expect(screen.queryByTestId("capital-gains-fetching")).toBeNull());
-    expect(screen.getByTestId("listedEquity-long-net")).toHaveTextContent("₹500.00");
+    expect(screen.getByTestId("listedEquity-long-net")).toHaveTextContent("+₹500.00");
     expect(screen.getByTestId("capital-gains-fix-old:jan2018")).toBeTruthy();
   });
 
@@ -133,5 +135,29 @@ describe("CapitalGainsScreen (#900)", () => {
     await fireEvent.press(screen.getByTestId("capital-gains-export-confirm"));
     await waitFor(() => expect(screen.getByTestId("capital-gains-export-status")).toHaveTextContent("Saved cogvest-capital-gains-2025-26.csv."));
     expect(saveCsv).toHaveBeenCalledWith("cogvest-capital-gains-2025-26.csv", expect.stringContaining(",3000.00,1500.00,"));
+  });
+
+  it("estimates tax, and adds slab-rate gains once a slab rate is chosen (#926)", async () => {
+    const store = setup();
+    const debt: Asset = { id: "debt", name: "Synthetic Short Duration", symbol: "SDEBT", ticker: "SDEBT", currency: "INR",
+      assetClass: "debt", instrumentType: "mutualFund" };
+    store.setState({ assets: [stock, debt], trades: [
+      trades[0], trades[1],
+      { id: "b9", assetId: "debt", type: "buy", date: "2024-05-02", quantity: 100, pricePerUnit: 10, totalValue: 1000 },
+      { id: "s9", assetId: "debt", type: "sell", date: "2025-10-01", quantity: 100, pricePerUnit: 12, totalValue: 1200 },
+    ] as Trade[] });
+    const screen = await render(<CapitalGainsScreen fetchHistoricalPrice={jest.fn()} now={new Date("2026-11-30T10:00:00")}
+      onClose={jest.fn()} store={store} />);
+    await fireEvent.press(screen.getByTestId("capital-gains-year-earlier"));
+    expect(screen.getByTestId("capital-gains-hero-value")).toHaveTextContent("+₹700.00");
+    // 500 long-term equity is inside the exemption; the 200 debt gain waits for a slab rate.
+    expect(screen.getByTestId("capital-gains-tax-total")).toHaveTextContent("₹0.00");
+    expect(screen.getByText("Estimated tax, so far")).toBeTruthy();
+    await fireEvent.press(screen.getByTestId("capital-gains-slab-row"));
+    expect(screen.getByText("Income above ₹24L")).toBeTruthy();
+    await fireEvent.press(screen.getByTestId("capital-gains-slab-30"));
+    expect(store.getState().preferences.capitalGainsSlabRate).toBe(30);
+    expect(screen.getByTestId("capital-gains-tax-total")).toHaveTextContent("₹60.00");
+    expect(screen.getByText("Estimated tax")).toBeTruthy();
   });
 });

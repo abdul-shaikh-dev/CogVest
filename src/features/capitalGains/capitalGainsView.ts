@@ -1,7 +1,12 @@
 import {
-  financialYearOf, firstSupportedSaleDate, taxCategoryLabels, type CapitalGainsReport, type GainLot, type GainSale, type TaxCategory,
+  financialYearOf, firstSupportedSaleDate, taxCategoryLabels, type CapitalGainsReport, type CategoryTotals, type EstimateLine,
+  type EstimateLineKind, type GainLot, type GainSale, type TaxCategory,
 } from "@/src/domain/capitalGains";
-import { historicalQuoteCacheKey, type Asset, type HistoricalPriceBasis, type HistoricalQuoteCache } from "@/src/types";
+import { formatINR } from "@/src/domain/formatters";
+import { normalizeMoney, sumFinancialValues } from "@/src/domain/precision";
+import {
+  historicalQuoteCacheKey, type Asset, type HistoricalPriceBasis, type HistoricalQuoteCache, type SlabRate,
+} from "@/src/types";
 
 /** Pure view logic for the capital gains report screen (#900). */
 
@@ -119,4 +124,44 @@ export function lotSummary(lot: GainLot) {
 
 export function saleTitle(sale: GainSale, assets: readonly Asset[]) {
   return assets.find((asset) => asset.id === sale.assetId)?.name ?? "Unknown holding";
+}
+
+/** A signed amount, so a gain doesn't rely on colour alone. */
+export function signedINR(value: number) {
+  const amount = formatINR(value);
+  return value > 0 ? `+${amount}` : amount;
+}
+
+/** Net of every category and term: the hero figure. */
+export function netOfTotals(totals: readonly CategoryTotals[]) {
+  return normalizeMoney(sumFinancialValues(totals.flatMap((item) => [item.short.net, item.long.net, item.noTerm.net])));
+}
+
+/** New-regime slab rates with the income band each covers (FY 2025-26 onwards, unchanged for 2026-27). */
+export const slabBands: { rate: SlabRate; band: string }[] = [
+  { rate: 0, band: "Income up to ₹4L" },
+  { rate: 5, band: "₹4L to ₹8L" },
+  { rate: 10, band: "₹8L to ₹12L" },
+  { rate: 15, band: "₹12L to ₹16L" },
+  { rate: 20, band: "₹16L to ₹20L" },
+  { rate: 25, band: "₹20L to ₹24L" },
+  { rate: 30, band: "Income above ₹24L" },
+];
+
+const estimateLabels: Record<EstimateLineKind, string> = {
+  equityShort: "Short-term equity",
+  equityLong: "Long-term equity above the exemption",
+  otherLong: "Long-term, other funds",
+  otherLongIndexed: "Long-term, other funds sold before 23 Jul 2024",
+  crypto: "Crypto, losses not set off",
+  slab: "Taxed at your slab rate",
+};
+
+export function estimateLineLabel(line: EstimateLine) {
+  return estimateLabels[line.kind];
+}
+
+export function estimateLineDetail(line: EstimateLine) {
+  if (line.rate !== null) return `${formatINR(line.taxable)} at ${line.rate}%`;
+  return line.kind === "slab" ? `${formatINR(line.taxable)} · choose your slab rate` : `${formatINR(line.taxable)} · needs indexation, not estimated`;
 }

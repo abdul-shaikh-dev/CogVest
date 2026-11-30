@@ -60,10 +60,12 @@ describe("CapitalGainsScreen unrealised (#925)", () => {
     expect(screen.queryByTestId("unrealised-totals")).toBeNull();
     await fireEvent.press(screen.getByTestId("capital-gains-mode-unrealised"));
     expect(screen.queryByTestId("capital-gains-year")).toBeNull();
-    expect(screen.getByTestId("unrealised-as-of")).toHaveTextContent(/As of 30 Nov 2026/);
-    expect(screen.getByTestId("unrealised-listedEquity-long-net")).toHaveTextContent("₹1,000.00");
-    expect(screen.getByTestId("unrealised-listedEquity-short-losses")).toHaveTextContent("-₹40.00");
+    expect(screen.getByTestId("unrealised-as-of")).toHaveTextContent(/If sold on 30 Nov 2026/);
+    expect(screen.getByTestId("unrealised-totals-value")).toHaveTextContent("+₹960.00");
+    expect(screen.getByTestId("unrealised-listedEquity-long-net")).toHaveTextContent("+₹1,000.00");
+    expect(screen.getByTestId("unrealised-listedEquity-short-net")).toHaveTextContent("-₹40.00");
     expect(screen.getByTestId("unrealised-exemption-left")).toHaveTextContent("₹1,25,000.00");
+    await fireEvent.press(screen.getByTestId("unrealised-holdings-toggle"));
     expect(screen.getByTestId("unrealised-holding-new-gain")).toHaveTextContent("-₹40.00");
     await fireEvent.press(screen.getByTestId("capital-gains-mode-realised"));
     expect(screen.getByTestId("capital-gains-year")).toBeTruthy();

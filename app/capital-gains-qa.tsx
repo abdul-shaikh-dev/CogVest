@@ -61,6 +61,12 @@ function EnabledQa({ page }: { page?: string }) {
       assetClass: "etf", instrumentType: "etf", exchange: "NSE", sectorType: "commodities" });
     trade("cgqa-gold-buy", "cgqa-gold", "buy", "2024-01-02", 5, 50);
     trade("cgqa-gold-sell", "cgqa-gold", "sell", "2025-08-01", 5, 60);
+    // A debt fund bought after March 2023: 200 taxed at the slab rate (#926).
+    state.addAsset({ id: "cgqa-debt", name: "Synthetic Short Duration Fund", symbol: "CGQADEBT", ticker: "CGQADEBT", currency: "INR",
+      assetClass: "debt", instrumentType: "mutualFund" });
+    trade("cgqa-debt-buy", "cgqa-debt", "buy", "2024-05-02", 100, 10);
+    trade("cgqa-debt-sell", "cgqa-debt", "sell", "2025-10-01", 100, 12);
+    state.updatePreferences({ capitalGainsSlabRate: undefined });
     // Still held at 150 (#925): a long-term lot up 1,000 and a short-term lot down 500, long-term from 02 Jun 2027.
     stock("cgqa-held", "Synthetic Holdco Ltd");
     trade("cgqa-held-buy-1", "cgqa-held", "buy", "2025-03-03", 20, 100);

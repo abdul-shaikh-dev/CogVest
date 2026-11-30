@@ -115,8 +115,8 @@ Out of scope:
 
 ## Not done
 
-Tax payable, slab rates, surcharge, cess, rebates, set-off and
-carry-forward of losses, TDS, NRI rules, intraday or F&O income, unlisted
+Exact tax payable (see the estimate under #926), surcharge, cess, rebates, set-off across
+categories and carry-forward of losses, TDS, NRI rules, intraday or F&O income, unlisted
 shares, property, indexation, and section 54 exemptions.
 
 ## Unrealised gains (#925)
@@ -144,6 +144,41 @@ the units still held would gain if sold today; nothing computes tax.
   suggested category, and holdings in other currencies. Accounts that aren't
   capital gains, such as PPF or deposits, are left out without a note.
 - Values follow masking. There is no CSV export for unrealised gains.
+
+## Layout and estimated tax (#926)
+
+The screen leads with one figure:
+- Realised: the net capital gain for the year, with the long-term equity
+  exemption used and the amount above it.
+- Unrealised: the gain if sold today, with the exemption left this year.
+
+An empty year says so and links to Unrealised. Below the figure come the
+estimated tax, what to check, and a net per category and term. Each net is
+signed, so a gain doesn't rely on colour alone.
+
+Sales (lot by lot) and unrealised holdings sit behind a disclosure. Export
+CSV appears only when the year has sales. The disclaimer and method notes
+move to an "About this report" sheet. The first-year note stays visible.
+
+Estimated tax, for the realised view only:
+- Short-term equity: 20% (15% for sales before 23 July 2024).
+- Long-term equity: 12.5% (10% before 23 July 2024) of the net above the
+  yearly exemption. In FY 2024-25 the exemption comes off the 12.5% gains
+  first.
+- Long-term gold, international and other funds: 12.5%. Sales before
+  23 July 2024 needed indexation, so they show "Not estimated".
+- Crypto: 30% of gains; losses aren't set off.
+- Slab rate (debt units bought from April 2023, short-term non-equity):
+  the user's slab rate, when chosen. Until then, "Not estimated", and the
+  total reads "Estimated tax, so far".
+
+Losses are set off only within a line. The estimate is before surcharge,
+cess, rebates and other income.
+
+Slab rate: an optional preference, `capitalGainsSlabRate`, set to one of
+0, 5, 10, 15, 20, 25 or 30. The picker shows each new-regime income band
+(unchanged for 2026-27). Only the rate is stored, never income (#441). It
+is kept in backups.
 
 ## Owner decisions (30 November 2026)
 
