@@ -171,6 +171,47 @@ if (appId !== debugAppId && appId !== e2eAppId) {
 const scheme = appId === e2eAppId ? "cogvest-e2e" : "cogvest";
 console.log(`Target app: ${appId} (${scheme}://)`);
 
+// Device guard: a run never picks a device by itself. With several attached
+// (the emulator plus a phone), ANDROID_SERIAL must name the one to test.
+const guardAdbPath = findExecutable("adb");
+const deviceTimeoutMs = 20_000;
+function attachedDevices() {
+  const result = spawnSync(guardAdbPath, ["devices"], { encoding: "utf8", timeout: deviceTimeoutMs });
+  if (result.status !== 0) return null;
+  return result.stdout.split(/\r?\n/u).slice(1)
+    .map((line) => line.trim().split(/\s+/u))
+    .filter(([serial, state]) => serial && state === "device")
+    .map(([serial]) => serial);
+}
+if (guardAdbPath) {
+  const devices = attachedDevices();
+  const serial = process.env.ANDROID_SERIAL;
+  if (!devices) {
+    console.log("FAIL adb devices did not answer; check the adb server and the device");
+    process.exit(1);
+  }
+  if (!serial && devices.length > 1) {
+    console.log(`FAIL several devices attached (${devices.join(", ")}); set ANDROID_SERIAL to the one to test`);
+    process.exit(1);
+  }
+  if (serial && !devices.includes(serial)) {
+    console.log(`FAIL ANDROID_SERIAL ${serial} is not attached (attached: ${devices.join(", ") || "none"})`);
+    process.exit(1);
+  }
+  console.log(`Target device: ${serial ?? devices[0] ?? "none attached"}`);
+}
+
+/** Whether the device still answers a shell command; a frozen emulator hangs Maestro. */
+function deviceResponds() {
+  if (!guardAdbPath) return true;
+  const result = spawnSync(guardAdbPath, ["shell", "getprop", "sys.boot_completed"], { encoding: "utf8", timeout: deviceTimeoutMs });
+  return result.status === 0 && result.stdout.trim() === "1";
+}
+
+// A flow that prints nothing for this long is stopped: Maestro can wait forever
+// on a frozen device (a driver call that never returns).
+const stallMs = Number(process.env.MAESTRO_STALL_MINUTES ?? 5) * 60 * 1000;
+
 const isSmoke = process.argv.includes("--smoke");
 const requestedFlows = process.argv.slice(2).filter((arg) => arg !== "--smoke");
 const flows = requestedFlows.length > 0 ? requestedFlows : isSmoke ? smokeFlows : defaultFlows;
@@ -299,6 +340,8 @@ function runMaestro(flow) {
   const deviceArgs = process.env.ANDROID_SERIAL ? ["--device", process.env.ANDROID_SERIAL] : [];
   return new Promise((resolve) => {
     let output = "";
+    let lastOutputAt = Date.now();
+    let stalled = false;
     const child = spawn(maestroPath, [...deviceArgs, "test", "-e", `APP_ID=${appId}`, "-e", `SCHEME=${scheme}`, flow, ...outputArgs], {
       shell: process.platform === "win32" && /\.(cmd|bat)$/iu.test(maestroPath),
       stdio: ["inherit", "pipe", "pipe"],
@@ -306,11 +349,26 @@ function runMaestro(flow) {
     const collect = (stream, target) => stream.on("data", (chunk) => {
       target.write(chunk);
       output += chunk.toString();
+      lastOutputAt = Date.now();
     });
+    const watchdog = setInterval(() => {
+      if (Date.now() - lastOutputAt < stallMs) return;
+      stalled = true;
+      clearInterval(watchdog);
+      console.log(`\nSTALL no Maestro output for ${Math.round(stallMs / 60000)} min; stopping ${flow}`);
+      if (process.platform === "win32") spawnSync("taskkill", ["/PID", String(child.pid), "/T", "/F"], { stdio: "ignore" });
+      else child.kill("SIGKILL");
+    }, 5_000);
     collect(child.stdout, process.stdout);
     collect(child.stderr, process.stderr);
-    child.on("error", (error) => resolve({ output: error.message, status: 1 }));
-    child.on("close", (status) => resolve({ output, status: status ?? 1 }));
+    child.on("error", (error) => {
+      clearInterval(watchdog);
+      resolve({ output: error.message, stalled, status: 1 });
+    });
+    child.on("close", (status) => {
+      clearInterval(watchdog);
+      resolve({ output: stalled ? `${output}\nstalled: no output for ${Math.round(stallMs / 60000)} min` : output, stalled, status: stalled ? 1 : status ?? 1 });
+    });
   });
 }
 
@@ -334,8 +392,15 @@ function formatDuration(ms) {
 
 const results = [];
 const suiteStart = Date.now();
+let deviceLost = false;
 for (const flow of flows) {
   const flowStart = Date.now();
+  if (deviceLost || !deviceResponds()) {
+    // Later flows would only hang on the same device; stop and say so.
+    deviceLost = true;
+    results.push({ flow, passed: false, durationMs: 0, step: "not run: the device stopped responding; restart it and rerun" });
+    continue;
+  }
   const setupError = prepareFlow(flow);
   if (setupError) {
     console.log(`FAIL setup for ${flow}: ${setupError}`);
@@ -343,7 +408,11 @@ for (const flow of flows) {
     continue;
   }
   console.log(`RUN maestro test ${flow}`);
-  const { output, status } = await runMaestro(flow);
+  const { output, stalled, status } = await runMaestro(flow);
+  if (stalled && !deviceResponds()) {
+    deviceLost = true;
+    console.log("FAIL the device stopped responding; the remaining flows are skipped");
+  }
   const passed = status === 0;
   if (!passed) console.log(`FAIL Maestro flow failed: ${flow}`);
   results.push({ flow, passed, durationMs: Date.now() - flowStart, step: passed ? "" : failingStep(output) });
