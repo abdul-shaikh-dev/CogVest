@@ -75,10 +75,26 @@ export function withGroupedSuggestions(items: readonly FixItem[]): FixItem[] {
     assetId: "",
     title: count === 1 ? "Category suggested for 1 holding" : `Categories suggested for ${count} holdings`,
     detail: "Guessed from each holding's name. They count in the totals until you confirm or change them.",
-    children: suggested.map((item) => ({
-      key: item.key, assetId: item.assetId, title: item.title, detail: item.detail, category: item.category,
-    })),
+    // By category, then name, so an odd one out stands out when reviewing.
+    children: suggested
+      .map((item) => ({ key: item.key, assetId: item.assetId, title: item.title, detail: item.detail, category: item.category }))
+      .sort((a, b) => categoryRank(a.category) - categoryRank(b.category) || a.title.localeCompare(b.title)),
   }];
+}
+
+const categoryOrder: TaxCategory[] = ["listedEquity", "equityFund", "debtFund", "otherFund", "crypto"];
+const categoryRank = (category: TaxCategory | undefined) => (category ? categoryOrder.indexOf(category) : categoryOrder.length);
+
+/** How many of each category a grouped entry suggests, largest first: what Confirm all would save (#932). */
+export function suggestionBreakdown(item: FixItem) {
+  const counts = new Map<TaxCategory, number>();
+  for (const child of item.children ?? []) {
+    if (child.category) counts.set(child.category, (counts.get(child.category) ?? 0) + 1);
+  }
+  return [...counts.entries()]
+    .sort((a, b) => b[1] - a[1] || categoryRank(a[0]) - categoryRank(b[0]))
+    .map(([category, count]) => `${count} ${taxCategoryLabels[category]}`)
+    .join(" · ");
 }
 
 /** The changes that confirm every suggestion in a grouped entry (#932). */

@@ -10,7 +10,7 @@ import type { TaxCategoryChange } from "@/src/store";
 import { spacing, createThemedStyles } from "@/src/theme";
 import { taxCategories, type TaxCategory } from "@/src/types";
 
-import { confirmAllChanges, type FixChild, type FixItem } from "./capitalGainsView";
+import { confirmAllChanges, suggestionBreakdown, type FixChild, type FixItem } from "./capitalGainsView";
 
 /** Saves tax categories; returns false when the store rejected them. */
 export type SetCategories = (changes: TaxCategoryChange[]) => boolean;
@@ -96,6 +96,9 @@ function SuggestionGroup({ item, onSave }: { item: FixItem; onSave: (changes: Ta
     <View style={styles.fix} testID={`capital-gains-fix-${item.key}`}>
       <AppText weight="medium">{item.title}</AppText>
       <AppText color="secondary" variant="caption">{item.detail}</AppText>
+      {count > 1 ? (
+        <AppText testID="capital-gains-suggestion-breakdown" variant="caption" weight="medium">{suggestionBreakdown(item)}</AppText>
+      ) : null}
       <AppButton
         onPress={() => onSave(all, count === 1 ? "Confirmed 1 category." : `Confirmed ${count} categories.`)}
         testID="capital-gains-confirm-all"
@@ -114,9 +117,15 @@ function SuggestionGroup({ item, onSave }: { item: FixItem; onSave: (changes: Ta
             <AppText variant="caption" weight="medium">{child.title}</AppText>
             <AppText color="secondary" variant="caption">{child.detail}</AppText>
           </View>
-          <TextAction label="Change" onPress={() => setChanging(child)} testID={`capital-gains-change-${child.assetId}`} />
+          <TextAction
+            accessibilityLabel={`Change the tax category of ${child.title}`}
+            label="Change"
+            onPress={() => setChanging(child)}
+            testID={`capital-gains-change-${child.assetId}`}
+          />
           {child.category ? (
             <TextAction
+              accessibilityLabel={`Confirm ${child.title} as ${taxCategoryLabels[child.category]}`}
               label="Confirm"
               onPress={() => onSave([{ assetId: child.assetId, taxCategory: child.category! }],
                 `Confirmed ${child.title} as ${taxCategoryLabels[child.category!]}.`)}
@@ -172,10 +181,13 @@ function CategorySheet({ child, onClose, onSelect }: {
   );
 }
 
-function TextAction({ label, onPress, testID }: { label: string; onPress: () => void; testID: string }) {
+function TextAction({ accessibilityLabel, label, onPress, testID }: {
+  accessibilityLabel?: string; label: string; onPress: () => void; testID: string;
+}) {
   const styles = useStyles();
   return (
     <Pressable
+      accessibilityLabel={accessibilityLabel ?? label}
       accessibilityRole="button"
       android_ripple={androidRipple()}
       onPress={onPress}

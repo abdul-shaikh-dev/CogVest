@@ -6,7 +6,7 @@ import { createPortfolioStore } from "@/src/store";
 import type { Asset, HistoricalQuote, Trade } from "@/src/types";
 
 import { CapitalGainsScreen } from "../CapitalGainsScreen";
-import { assetsNeedingJan2018Value, capitalGainsYears, confirmAllChanges, fixItems, jan2018Prices } from "../capitalGainsView";
+import { assetsNeedingJan2018Value, capitalGainsYears, confirmAllChanges, fixItems, jan2018Prices, suggestionBreakdown } from "../capitalGainsView";
 
 // Synthetic holdings only.
 const stock: Asset = { id: "syn", name: "Synthetic Industries", symbol: "SYN", ticker: "SYN.NS", currency: "INR",
@@ -61,6 +61,8 @@ describe("capital gains view (#900)", () => {
     expect(confirmAllChanges(items[1])).toEqual([
       { assetId: "syn", taxCategory: "listedEquity" }, { assetId: "gold", taxCategory: "otherFund" },
     ]);
+    // What Confirm all would save, at a glance.
+    expect(suggestionBreakdown(items[1])).toBe("1 Listed equity · 1 Gold and other non-equity fund");
   });
 
   it("writes one CSV row per lot, quoting text and guarding formulas, never masked", () => {
