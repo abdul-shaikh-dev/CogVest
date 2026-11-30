@@ -52,7 +52,7 @@ export type {
 } from "./progressSnapshotModel";
 
 function usePortfolioSnapshot(store: StoreApi<PortfolioStoreState>) {
-  return usePortfolioFields(store, ["assets", "cashEntries", "distributions", "historicalQuoteCache", "monthlySnapshots", "openingPositions", "ppfAccounts", "ppfLedgerEntries", "preferences", "quoteCache", "trades"]);
+  return usePortfolioFields(store, ["assets", "cashEntries", "distributions", "fixedDeposits", "historicalQuoteCache", "monthlySnapshots", "openingPositions", "ppfAccounts", "ppfLedgerEntries", "preferences", "quoteCache", "trades"]);
 }
 
 type UseProgressInput = {
@@ -88,6 +88,7 @@ export function useProgress({
     assets: snapshot.assets,
     cashEntries: snapshot.cashEntries,
     existingSnapshots: snapshot.monthlySnapshots,
+    fixedDeposits: snapshot.fixedDeposits,
     historicalQuotes: snapshot.historicalQuoteCache,
     now: new Date(`${currentCalendarMonth}-15T12:00:00Z`),
     openingPositions: snapshot.openingPositions,
@@ -95,7 +96,7 @@ export function useProgress({
     ppfLedgerEntries: snapshot.ppfLedgerEntries,
     quoteCache: snapshot.quoteCache,
     trades: snapshot.trades,
-  }), [snapshot.assets, snapshot.cashEntries, snapshot.monthlySnapshots,
+  }), [snapshot.assets, snapshot.cashEntries, snapshot.monthlySnapshots, snapshot.fixedDeposits,
     snapshot.historicalQuoteCache, snapshot.openingPositions, snapshot.ppfAccounts,
     snapshot.ppfLedgerEntries, snapshot.quoteCache, snapshot.trades, currentCalendarMonth]);
   const chartSnapshots = ppfExcludedHistory?.snapshots ?? snapshot.monthlySnapshots;
@@ -149,6 +150,7 @@ export function useProgress({
     () => calculateProgressPortfolio({
       assets: snapshot.assets,
       cashEntries: snapshot.cashEntries,
+      fixedDeposits: snapshot.fixedDeposits,
       openingPositions: snapshot.openingPositions,
       ppfAccounts: snapshot.ppfAccounts,
       ppfLedgerEntries: snapshot.ppfLedgerEntries,
@@ -157,7 +159,7 @@ export function useProgress({
     }, now, asOf),
     // eslint-disable-next-line react-hooks/exhaustive-deps -- keyed on the calendar day (asOf), not the per-render Date.
     [snapshot.assets, snapshot.openingPositions, snapshot.trades, snapshot.quoteCache,
-      snapshot.cashEntries, snapshot.ppfAccounts, snapshot.ppfLedgerEntries, asOf],
+      snapshot.cashEntries, snapshot.fixedDeposits, snapshot.ppfAccounts, snapshot.ppfLedgerEntries, asOf],
   );
   // Saved months that no longer match current records (#747). Prices play no
   // part, so quote updates don't restart the check.
@@ -165,13 +167,14 @@ export function useProgress({
     assets: snapshot.assets,
     cashEntries: snapshot.cashEntries,
     distributions: snapshot.distributions,
+    fixedDeposits: snapshot.fixedDeposits,
     monthlySnapshots: snapshot.monthlySnapshots,
     now: new Date(`${currentCalendarMonth}-15T12:00:00Z`),
     openingPositions: snapshot.openingPositions,
     ppfAccounts: snapshot.ppfAccounts,
     ppfLedgerEntries: snapshot.ppfLedgerEntries,
     trades: snapshot.trades,
-  }), [snapshot.assets, snapshot.cashEntries, snapshot.distributions, snapshot.monthlySnapshots,
+  }), [snapshot.assets, snapshot.cashEntries, snapshot.distributions, snapshot.fixedDeposits, snapshot.monthlySnapshots,
     snapshot.openingPositions, snapshot.ppfAccounts, snapshot.ppfLedgerEntries, snapshot.trades,
     currentCalendarMonth]);
   const snapshotDrift = useSnapshotDrift(snapshotDriftInput);
@@ -189,6 +192,7 @@ export function useProgress({
         assets: state.assets,
         cashEntries: state.cashEntries,
         distributions: state.distributions,
+        fixedDeposits: state.fixedDeposits,
         historicalQuotes: state.historicalQuoteCache,
         now: new Date(`${currentCalendarMonth}-15T12:00:00Z`),
         openingPositions: state.openingPositions,

@@ -109,6 +109,7 @@ const limitationNotes: Record<XirrLimitation, (n: number) => string> = {
   "manual-price": (n) => `${count(n, "holding uses", "holdings use")} a manually entered price.`,
   "ppf-interest-accrual": () => "PPF uses its confirmed balance, without interest earned since the last credit.",
   "epf-summarised-year": () => "Some EPF contributions come from a yearly passbook summary and are dated at its end.",
+  "fd-accrued-value": (n) => `${count(n, "fixed deposit is", "fixed deposits are")} valued at interest accrued per the receipt, an estimate until ${n === 1 ? "it matures" : "they mature"}.`,
 };
 
 /** One note per kind of assumption, counting distinct records (or holdings when there is no record). */

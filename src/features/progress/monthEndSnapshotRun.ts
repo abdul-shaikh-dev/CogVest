@@ -143,6 +143,7 @@ export async function runMonthEndSnapshotAutomation({
       cashEntries: refreshedState.cashEntries,
       distributions: refreshedState.distributions,
       existingSnapshots: refreshedState.monthlySnapshots,
+      fixedDeposits: refreshedState.fixedDeposits,
       historicalQuotes: refreshedState.historicalQuoteCache,
       now,
       openingPositions: refreshedState.openingPositions,

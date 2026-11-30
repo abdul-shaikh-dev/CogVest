@@ -37,7 +37,7 @@ export function PayoutCoverageScreen({ now = new Date(), onBack, onReviewHolding
   store?: StoreApi<PortfolioStoreState>;
 }) {
   const styles = useStyles();
-  const snapshot = usePortfolioFields(store, ["assets", "cashEntries", "distributionCoverage", "distributions", "epf", "futuresAccounts", "measurementBasis", "monthlySnapshots", "openingPositions", "ppfAccounts", "ppfLedgerEntries", "quoteCache", "trades"]);
+  const snapshot = usePortfolioFields(store, ["assets", "cashEntries", "distributionCoverage", "distributions", "epf", "fixedDeposits", "futuresAccounts", "measurementBasis", "monthlySnapshots", "openingPositions", "ppfAccounts", "ppfLedgerEntries", "quoteCache", "trades"]);
   const { confirmable, withPayouts } = payoutCoverageRows(snapshot, now);
   const [selected, setSelected] = useState<ReadonlySet<string>>(new Set());
   const [reviewing, setReviewing] = useState(false);

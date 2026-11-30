@@ -83,7 +83,7 @@ export default function E2eEvidenceScreen() {
             {`Goal: ${goal.name} | target ${goal.targetAmountInr} by ${goal.targetDate} | return ${goal.assumedAnnualReturnPct}% | scope ${
               goal.scope.kind === "portfolio"
                 ? "portfolio"
-                : [goal.scope.includeCash ? "cash" : "", ...goal.scope.assetIds, ...goal.scope.ppfAccountIds, ...goal.scope.epfAccountIds].filter(Boolean).join(",")
+                : [goal.scope.includeCash ? "cash" : "", ...goal.scope.assetIds, ...goal.scope.ppfAccountIds, ...goal.scope.epfAccountIds, ...(goal.scope.fixedDepositIds ?? [])].filter(Boolean).join(",")
             }`}
           </EvidenceText>
         ))}

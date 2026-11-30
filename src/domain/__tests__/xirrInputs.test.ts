@@ -21,7 +21,7 @@ function assetInput(overrides: Partial<AssetXirrInput> = {}): AssetXirrInput {
 function investmentsInput(overrides: Partial<InvestmentsXirrInput> = {}): InvestmentsXirrInput {
   return {
     assets: [btc, eth, stock], trades: [buy, sell], openingPositions: [], quotes: { btc: quote() },
-    distributions: [], distributionCoverage: [], ppfAccounts: [], ppfLedgerEntries: [], epf: { accounts: [], events: [] }, futuresAccounts: [], cashEntries: [],
+    distributions: [], distributionCoverage: [], ppfAccounts: [], ppfLedgerEntries: [], epf: { accounts: [], events: [] }, futuresAccounts: [], fixedDeposits: [], cashEntries: [],
     endDate: "2026-01-01", today: "2026-01-01", ...overrides,
   };
 }

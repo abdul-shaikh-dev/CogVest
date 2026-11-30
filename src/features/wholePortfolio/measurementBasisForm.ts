@@ -7,7 +7,7 @@ import type { MeasurementBasisInput, PortfolioStoreState } from "@/src/store";
 import type { MeasurementBasis, MonthlySnapshot } from "@/src/types";
 import { compareCodeUnits } from "@/src/domain/ordering";
 
-type BasisState = Pick<PortfolioStoreState, "cashEntries" | "distributions" | "epf" | "futuresAccounts" | "measurementBasis"
+type BasisState = Pick<PortfolioStoreState, "cashEntries" | "distributions" | "epf" | "fixedDeposits" | "futuresAccounts" | "measurementBasis"
   | "openingPositions" | "ppfAccounts" | "ppfLedgerEntries" | "trades">;
 
 export type BasisLineDraft = { key: string; label: string; value: string };
@@ -30,6 +30,7 @@ export function earliestRecordDate(state: BasisState) {
     ...state.epf.events.map((item) => item.effectiveDate),
     ...state.futuresAccounts.map((item) => item.openingAt),
     ...state.distributions.map((item) => item.paidOn),
+    ...state.fixedDeposits.map((item) => item.startDate),
   ].map((value) => getCalendarDatePart(value)).filter((value): value is string => Boolean(value));
   return dates.sort()[0] ?? null;
 }

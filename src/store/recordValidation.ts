@@ -24,6 +24,7 @@ import type {
   CashEntry,
   Currency,
   Distribution,
+  FixedDeposit,
   OpeningPosition,
   PpfAccount,
   PpfLedgerEntry,
@@ -283,6 +284,7 @@ export function rebuildPortfolioSnapshots({
   cashEntries,
   distributions,
   earliestAffectedMonth,
+  fixedDeposits,
   now,
   openingPositions,
   ppfAccounts,
@@ -294,6 +296,7 @@ export function rebuildPortfolioSnapshots({
   cashEntries?: CashEntry[];
   distributions?: Distribution[];
   earliestAffectedMonth: string;
+  fixedDeposits?: FixedDeposit[];
   now: Date;
   openingPositions?: OpeningPosition[];
   ppfAccounts?: PpfAccount[];
@@ -303,6 +306,7 @@ export function rebuildPortfolioSnapshots({
 }) {
   const nextAssets = assets ?? state.assets;
   const nextCashEntries = cashEntries ?? state.cashEntries;
+  const nextFixedDeposits = fixedDeposits ?? state.fixedDeposits;
   const nextOpeningPositions = openingPositions ?? state.openingPositions;
   const nextPpfAccounts = ppfAccounts ?? state.ppfAccounts;
   const nextPpfLedgerEntries = ppfLedgerEntries ?? state.ppfLedgerEntries;
@@ -324,6 +328,7 @@ export function rebuildPortfolioSnapshots({
   const targetMonths = getMissingCompletedSnapshotMonths({
     cashEntries: nextCashEntries,
     existingSnapshots: monthlySnapshots,
+    fixedDeposits: nextFixedDeposits,
     now,
     openingPositions: nextOpeningPositions,
     ppfAccounts: nextPpfAccounts,
@@ -338,6 +343,7 @@ export function rebuildPortfolioSnapshots({
       cashEntries: nextCashEntries,
       distributions: distributions ?? state.distributions,
       existingSnapshots: monthlySnapshots,
+      fixedDeposits: nextFixedDeposits,
       historicalQuotes: state.historicalQuoteCache,
       now,
       openingPositions: nextOpeningPositions,
@@ -398,12 +404,15 @@ function changedRecordDates<T>(before: T[], after: T[], dateOf: (record: T) => s
 export function refreshSnapshotsForChange({
   cashEntries,
   distributions,
+  fixedDeposits,
   now,
   state,
   trades,
 }: {
   cashEntries?: CashEntry[];
   distributions?: Distribution[];
+  /** A deposit changes every month from its start, so its start date is the one that counts. */
+  fixedDeposits?: FixedDeposit[];
   now: Date;
   state: PortfolioStoreState;
   trades?: Trade[];
@@ -413,6 +422,7 @@ export function refreshSnapshotsForChange({
     ...(cashEntries ? changedRecordDates(state.cashEntries, cashEntries, (entry) => entry.date) : []),
     ...(trades ? changedRecordDates(state.trades, trades, (trade) => trade.date) : []),
     ...(distributions ? changedRecordDates(state.distributions, distributions, (item) => item.paidOn) : []),
+    ...(fixedDeposits ? changedRecordDates(state.fixedDeposits, fixedDeposits, (item) => item.startDate) : []),
   ]
     .map((date) => getCalendarDatePart(date ?? "")?.slice(0, 7))
     .filter((month): month is string => month !== undefined && month < currentMonth)
@@ -428,6 +438,7 @@ export function refreshSnapshotsForChange({
     cashEntries,
     distributions,
     earliestAffectedMonth: months[0],
+    fixedDeposits,
     now,
     state,
     trades,

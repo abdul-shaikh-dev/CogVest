@@ -37,6 +37,47 @@ describe("savings goal values (#767)", () => {
   });
 });
 
+describe("fixed deposits in goals (#763)", () => {
+  const syntheticFd = {
+    id: "fd-1", nickname: "Synthetic FD", institution: "Synthetic Bank", principal: 50_000, maturityAmount: 54_000,
+    startDate: "2026-01-05", maturityDate: "2026-09-05", fundedFromCash: false,
+  };
+
+  it("counts a held deposit in a whole-portfolio goal, matching the Dashboard", async () => {
+    const store = createEpfReportingFixture();
+    expect(store.getState().saveFixedDeposit(syntheticFd).status).toBe("applied");
+    store.getState().saveSavingsGoal(house);
+    const dashboard = (await renderHook(() => useDashboard({ now, store }))).result.current;
+    const goals = (await renderHook(() => useSavingsGoals({ now, store }))).result.current;
+
+    expect(dashboard.totalValue).toBe(254_000);
+    expect(goals.goals[0].progress.currentValueInr).toBe(254_000);
+  });
+
+  it("lets a deposit be chosen on its own", async () => {
+    const store = createEpfReportingFixture();
+    store.getState().saveFixedDeposit(syntheticFd);
+    const screen = await render(<GoalScreen now={now} onBack={jest.fn()} store={store} />);
+    await fireEvent.changeText(screen.getByTestId("goal-name"), "Emergency");
+    await fireEvent.changeText(screen.getByTestId("goal-target-amount"), "100000");
+    await fireEvent.press(screen.getByTestId("goal-target-date"));
+    await fireEvent(screen.getByTestId("goal-target-date-picker"), "onChange", {
+      nativeEvent: { timestamp: new Date(2028, 9, 5, 12).getTime() }, type: "set",
+    });
+    await fireEvent.changeText(screen.getByTestId("goal-return"), "7");
+    await fireEvent.press(screen.getByTestId("goal-scope-picker"));
+    await fireEvent.press(screen.getByTestId("goal-scope-selected"));
+    await fireEvent.press(screen.getByTestId("goal-scope-fd-fd-1"));
+    await fireEvent.press(screen.getByTestId("goal-save"));
+
+    expect(store.getState().savingsGoals[0].scope).toEqual({
+      assetIds: [], epfAccountIds: [], fixedDepositIds: ["fd-1"], includeCash: false, kind: "selected", ppfAccountIds: [],
+    });
+    const goals = (await renderHook(() => useSavingsGoals({ now, store }))).result.current;
+    expect(goals.goals[0].progress.currentValueInr).toBe(54_000);
+  });
+});
+
 describe("Goals on Progress (#767)", () => {
   it("shows progress in words, the monthly estimate, overlap notes, and opens goals", async () => {
     const store = createEpfReportingFixture();

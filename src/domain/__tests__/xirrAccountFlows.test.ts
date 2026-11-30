@@ -8,7 +8,7 @@ import type { Asset, CashEntry, PpfAccount, PpfLedgerEntry } from "@/src/types";
 const endDate = "2026-01-01";
 const empty: InvestmentsXirrInput = {
   assets: [], trades: [], openingPositions: [], quotes: {}, distributions: [], distributionCoverage: [],
-  ppfAccounts: [], ppfLedgerEntries: [], epf: { accounts: [], events: [] }, futuresAccounts: [], cashEntries: [],
+  ppfAccounts: [], ppfLedgerEntries: [], epf: { accounts: [], events: [] }, futuresAccounts: [], fixedDeposits: [], cashEntries: [],
   endDate, today: endDate,
 };
 const input = (overrides: Partial<InvestmentsXirrInput>) => ({ ...empty, ...overrides });

@@ -553,7 +553,7 @@ describe("buildGeneratedMonthEndSnapshot", () => {
     expect(result.status).toBe("insufficient-data");
     expect(result.snapshot).toBeNull();
     expect(result.warnings).toEqual([
-      "No holdings, PPF accounts, trades, or cash entries were available to generate the previous month-end snapshot.",
+      "No holdings, PPF accounts, fixed deposits, trades, or cash entries were available to generate the previous month-end snapshot.",
     ]);
   });
 
@@ -582,7 +582,7 @@ describe("buildGeneratedMonthEndSnapshot", () => {
     expect(result.status).toBe("insufficient-data");
     expect(result.snapshot).toBeNull();
     expect(result.warnings).toEqual([
-      "No holdings, PPF accounts, trades, or cash entries were available to derive for target month 2026-07.",
+      "No holdings, PPF accounts, fixed deposits, trades, or cash entries were available to derive for target month 2026-07.",
     ]);
   });
 

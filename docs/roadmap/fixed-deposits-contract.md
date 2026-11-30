@@ -71,9 +71,22 @@ Each step is one PR, "Related to #763" and "Related to #907":
 3. XIRR, month-end snapshots and Progress, savings-goal sources.
 
 Step 2 shows held FDs in Dashboard totals, invested capital and Debt
-allocation, and counts an FD's principal as that month's investment. Until
-step 3, Progress snapshots, XIRR and savings goals leave FDs out, as they did
-before; FD Cash legs remain boundary flows there.
+allocation, and counts an FD's principal as that month's investment.
+
+Step 3 adds them everywhere else the portfolio is measured:
+
+- **Returns** as above, with a note while a held FD's value is accrued per the
+  receipt.
+- **Month-end snapshots and Progress.** A held FD is Debt at its value on the
+  month end, and its principal is invested. Its principal counts as that
+  month's investment. For monthly performance, FD Cash legs are internal; an
+  FD not paid from Cash is new money, and a closure not paid into Cash leaves.
+  Saving, changing or deleting an FD refreshes saved automatic snapshots from
+  its start month, as backdated Cash entries do (#714).
+- **Savings goals.** A whole-portfolio goal counts held FDs, matching the
+  Dashboard. A goal can also count chosen FDs: an optional `fixedDepositIds`
+  on the chosen scope, absent on goals saved before. A paid-out FD counts as
+  nothing, and a deleted one as missing.
 
 ## Verification
 

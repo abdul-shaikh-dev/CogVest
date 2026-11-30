@@ -238,6 +238,7 @@ export const savingsGoalSchema = z.object({
     z.object({
       assetIds: z.array(nonEmptyStringSchema).max(500),
       epfAccountIds: z.array(nonEmptyStringSchema).max(500),
+      fixedDepositIds: z.array(nonEmptyStringSchema).max(500).optional(),
       includeCash: z.boolean(),
       kind: z.literal("selected"),
       ppfAccountIds: z.array(nonEmptyStringSchema).max(500),

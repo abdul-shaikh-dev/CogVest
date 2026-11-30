@@ -14,6 +14,7 @@ export type GoalDraft = {
   includeCash: boolean;
   ppfAccountIds: string[];
   epfAccountIds: string[];
+  fixedDepositIds: string[];
 };
 
 export type GoalDraftErrors = Partial<Record<"name" | "targetAmount" | "targetDate" | "assumedReturn" | "scope", string>>;
@@ -21,7 +22,7 @@ export type GoalDraftErrors = Partial<Record<"name" | "targetAmount" | "targetDa
 export function goalDraftFrom(goal: SavingsGoal | undefined): GoalDraft {
   if (!goal) {
     return {
-      assetIds: [], assumedReturn: "", epfAccountIds: [], includeCash: false, name: "",
+      assetIds: [], assumedReturn: "", epfAccountIds: [], fixedDepositIds: [], includeCash: false, name: "",
       ppfAccountIds: [], scopeKind: "portfolio", targetAmount: "", targetDate: "",
     };
   }
@@ -30,6 +31,7 @@ export function goalDraftFrom(goal: SavingsGoal | undefined): GoalDraft {
     assetIds: selected?.assetIds ?? [],
     assumedReturn: String(goal.assumedAnnualReturnPct),
     epfAccountIds: selected?.epfAccountIds ?? [],
+    fixedDepositIds: selected?.fixedDepositIds ?? [],
     includeCash: selected?.includeCash ?? false,
     name: goal.name,
     ppfAccountIds: selected?.ppfAccountIds ?? [],
@@ -56,6 +58,7 @@ export function buildGoalInput(
       : {
           assetIds: draft.assetIds,
           epfAccountIds: draft.epfAccountIds,
+          ...(draft.fixedDepositIds.length ? { fixedDepositIds: draft.fixedDepositIds } : {}),
           includeCash: draft.includeCash,
           kind: "selected",
           ppfAccountIds: draft.ppfAccountIds,

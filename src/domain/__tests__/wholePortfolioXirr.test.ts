@@ -16,7 +16,7 @@ const inception: MeasurementBasis = { startDate: "2025-01-01", kind: "inception"
   confirmedAt: "2025-01-01T00:00:00Z", evidenceDigest: null };
 const empty: WholePortfolioXirrInput = {
   assets: [], trades: [], openingPositions: [], quotes: {}, distributions: [], distributionCoverage: [],
-  ppfAccounts: [], ppfLedgerEntries: [], epf: { accounts: [], events: [] }, futuresAccounts: [], cashEntries: [],
+  ppfAccounts: [], ppfLedgerEntries: [], epf: { accounts: [], events: [] }, futuresAccounts: [], fixedDeposits: [], cashEntries: [],
   endDate, today: endDate, basis: inception,
 };
 const deposit: CashEntry = { id: "dep", amount: 10000, date: "2025-01-01", label: "Deposit", purpose: "capitalContribution", type: "addition" };
