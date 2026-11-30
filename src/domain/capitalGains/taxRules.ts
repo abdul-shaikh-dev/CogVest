@@ -1,3 +1,4 @@
+import { suggestsInternational } from "@/src/domain/assets/fundClassification";
 import type { Asset, TaxCategory } from "@/src/types";
 
 export type { TaxCategory };
@@ -47,7 +48,9 @@ export function suggestTaxCategory(asset: Asset): TaxCategory | null {
   if (asset.assetClass === "stock" && (type === undefined || type === "stock")) return "listedEquity";
   if (type === "arbitrageFund") return "equityFund";
   if (type === "liquidFund" || type === "debt" || asset.assetClass === "debt") return "debtFund";
-  if (asset.sectorType === "commodities" || asset.international) return "otherFund";
+  // Mostly overseas shares: not equity-oriented for tax. A saved flag wins; an
+  // unset one falls back to the name and ticker rule (#929).
+  if (asset.sectorType === "commodities" || (asset.international ?? suggestsInternational(asset))) return "otherFund";
   if (type === "etf" || type === "mutualFund" || asset.assetClass === "etf") return "equityFund";
   return null;
 }

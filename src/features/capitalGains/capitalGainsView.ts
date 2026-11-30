@@ -45,7 +45,43 @@ export function assetsNeedingJan2018Value(report: CapitalGainsReport) {
     .map((sale) => sale.assetId))];
 }
 
-export type FixItem = { key: string; assetId: string; title: string; detail: string };
+export type FixItem = {
+  key: string;
+  assetId: string;
+  title: string;
+  detail: string;
+  /** For a suggested category: its label, shown when suggestions are grouped. */
+  suggested?: string;
+  /** For a grouped entry: one line per holding, shown when it is opened. */
+  children?: { key: string; title: string; detail: string }[];
+};
+
+/**
+ * Problems that keep amounts out of the totals first, then every suggested
+ * category as one entry that opens to list them (#929): a suggestion counts
+ * in the totals, so it shouldn't push the real problems down.
+ */
+export function withGroupedSuggestions(items: readonly FixItem[]): FixItem[] {
+  const isSuggestion = (item: FixItem) => item.key.endsWith(":suggested");
+  const blocking = items.filter((item) => !isSuggestion(item));
+  const suggested = items.filter(isSuggestion);
+  if (suggested.length < 2) return [...blocking, ...suggested];
+  return [...blocking, {
+    key: "suggested",
+    assetId: "",
+    title: `Categories suggested for ${suggested.length} holdings`,
+    detail: "Each tax category was guessed from the holding's name and counts in the totals. Confirm or change it on the holding's edit screen.",
+    children: suggested.map((item) => ({ key: item.key, title: item.title, detail: `Suggested: ${item.suggested ?? item.detail}` })),
+  }];
+}
+
+const suggestedDetail = (category: TaxCategory) =>
+  `Category suggested as ${taxCategoryLabels[category]}. Confirm it on the holding's edit screen.`;
+
+/** A suggested-category item for one holding (#929). */
+export function suggestionItem(assetId: string, title: string, category: TaxCategory): FixItem {
+  return { key: `${assetId}:suggested`, assetId, title, detail: suggestedDetail(category), suggested: taxCategoryLabels[category] };
+}
 
 function lotFix(lot: GainLot): { key: string; detail: string } | null {
   if (lot.status === "needsDate") {
@@ -76,8 +112,8 @@ export function fixItems(report: ReadyReport, assets: readonly Asset[]): FixItem
   }
   for (const sale of report.sales) {
     if (sale.categorySource === "suggested") {
-      add(`${sale.assetId}:suggested`, sale.assetId,
-        `Category suggested as ${taxCategoryLabels[sale.category]}. Confirm it on the holding's edit screen.`);
+      const key = `${sale.assetId}:suggested`;
+      if (!items.has(key)) items.set(key, suggestionItem(sale.assetId, name(sale.assetId), sale.category));
     }
     if (sale.status === "oversold") {
       add(`${sale.tradeId}:oversold`, sale.assetId, `More units sold on ${sale.soldOn} than recorded. Check the earlier purchases.`);
@@ -92,7 +128,7 @@ export function fixItems(report: ReadyReport, assets: readonly Asset[]): FixItem
       if (fix) add(`${sale.assetId}:${fix.key}`, sale.assetId, fix.detail);
     }
   }
-  return [...items.values()];
+  return withGroupedSuggestions([...items.values()]);
 }
 
 export const termLabels = { short: "Short-term", long: "Long-term", noTerm: "No term" } as const;

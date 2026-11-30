@@ -50,8 +50,12 @@ describe("capital gains view (#900)", () => {
   it("names what to fix: the 2018 value and a suggested category", () => {
     const report = ready();
     expect(assetsNeedingJan2018Value(report)).toEqual(["old"]);
-    expect(fixItems(report, [stock, old, gold]).map((item) => item.key)).toEqual([
-      "syn:suggested", "old:jan2018", "gold:suggested",
+    const items = fixItems(report, [stock, old, gold]);
+    // What keeps a sale out of the totals comes first; suggestions fold into one entry (#929).
+    expect(items.map((item) => item.key)).toEqual(["old:jan2018", "suggested"]);
+    expect(items[1].title).toBe("Categories suggested for 2 holdings");
+    expect(items[1].children?.map((child) => [child.key, child.detail])).toEqual([
+      ["syn:suggested", "Suggested: Listed equity"], ["gold:suggested", "Suggested: Gold and other non-equity fund"],
     ]);
   });
 

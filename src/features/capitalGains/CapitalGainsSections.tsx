@@ -124,13 +124,31 @@ export function FixSection({ items }: { items: FixItem[] }) {
   return (
     <PremiumCard section style={styles.group} testID="capital-gains-fixes">
       <SectionHeader title="To check" />
-      {items.map((item) => (
+      {items.map((item) => (item.children ? <GroupedFix item={item} key={item.key} /> : (
         <View key={item.key} style={styles.fix} testID={`capital-gains-fix-${item.key}`}>
           <AppText weight="medium">{item.title}</AppText>
           <AppText color="secondary" variant="caption">{item.detail}</AppText>
         </View>
-      ))}
+      )))}
     </PremiumCard>
+  );
+}
+
+/** Many holdings with the same thing to check, as one entry that opens to list them (#929). */
+function GroupedFix({ item }: { item: FixItem }) {
+  const styles = useStyles();
+  const [open, setOpen] = useState(false);
+  return (
+    <View style={styles.fix} testID={`capital-gains-fix-${item.key}`}>
+      <DisclosureButton expanded={open} onPress={() => setOpen((value) => !value)} testID={`capital-gains-fix-${item.key}-toggle`} title={item.title} />
+      <AppText color="secondary" variant="caption">{item.detail}</AppText>
+      {open ? item.children?.map((child) => (
+        <View key={child.key} style={styles.lot} testID={`capital-gains-fix-${child.key}`}>
+          <AppText variant="caption" weight="medium">{child.title}</AppText>
+          <AppText color="secondary" variant="caption">{child.detail}</AppText>
+        </View>
+      )) : null}
+    </View>
   );
 }
 

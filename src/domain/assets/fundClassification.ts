@@ -63,7 +63,7 @@ const tickerRules: Rule[] = [
 
 // Funds and ETFs that hold securities listed outside India. "US" counts only
 // as a capitalised whole word ("US Bluechip"), so "us" in a phrase never does.
-const internationalName = /\b(nasdaq|s\s?&\s?p\s?500|nyse|fang\+?|international|global|overseas|world|worldwide|developed markets?|emerging markets?|hang seng|japan|china|greater china|taiwan|europe(an)?|asia pacific|ex[- ]india)\b|\bU\.S\./i;
+const internationalName = /\b(nasdaq|s\s?(?:&|and)\s?p\s?500|nyse|fang\+?|international|global|overseas|world|worldwide|developed markets?|emerging markets?|hang seng|japan|china|greater china|taiwan|europe(an)?|asia pacific|ex[- ]india)\b|\bU\.S\./i;
 const internationalUs = /\bUS\b/;
 const internationalTicker = /^(MON100|MAFANG|MASPTOP50|HNGSNGBEES|MAHKTECH|NASDAQ|SP500)/;
 

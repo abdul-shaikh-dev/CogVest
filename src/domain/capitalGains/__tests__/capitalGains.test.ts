@@ -52,6 +52,10 @@ describe("capital gains rules (#900)", () => {
     expect(suggestTaxCategory({ ...fund, instrumentType: "liquidFund" })).toBe("debtFund");
     expect(suggestTaxCategory(gold)).toBe("otherFund");
     expect(suggestTaxCategory({ ...fund, international: true })).toBe("otherFund");
+    // An unset flag falls back to the name; a saved "not international" wins (#929).
+    const overseas = { ...fund, name: "Synthetic S and P 500 Index Fund" };
+    expect(suggestTaxCategory(overseas)).toBe("otherFund");
+    expect(suggestTaxCategory({ ...overseas, international: false })).toBe("equityFund");
     expect(suggestTaxCategory(coin)).toBe("crypto");
     expect(suggestTaxCategory({ ...debt, instrumentType: "ppf" })).toBeNull();
     expect(suggestTaxCategory({ ...debt, instrumentType: "fixedDeposit" })).toBeNull();

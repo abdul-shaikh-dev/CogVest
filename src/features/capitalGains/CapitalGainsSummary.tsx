@@ -13,7 +13,7 @@ import { estimateLineDetail, estimateLineLabel, signedINR, slabBands, totalsRows
 
 /** Shared pieces of the capital gains screen (#926): one figure leads, detail follows. */
 
-function SignedAmount({ masked, testID, value, variant }: {
+export function SignedAmount({ masked, testID, value, variant }: {
   masked: boolean; testID?: string; value: number; variant?: "hero" | "section";
 }) {
   const styles = useStyles();

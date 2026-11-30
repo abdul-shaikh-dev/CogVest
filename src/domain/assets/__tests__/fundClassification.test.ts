@@ -170,6 +170,8 @@ describe("international marker and sector basis (#823)", () => {
     "PGIM India Global Equity Opportunities Fund of Fund",
     "Nippon India Japan Equity Fund",
     "Mirae Asset Hang Seng TECH ETF",
+    "Synthetic S and P 500 Index Fund",
+    "Synthetic S & P 500 Top 50 ETF",
   ])("marks %s as international", (name) => {
     expect(suggestsInternational(asset({ name }))).toBe(true);
   });
