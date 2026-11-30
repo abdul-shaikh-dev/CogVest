@@ -21,42 +21,71 @@ appId: ${APP_ID}
 - assertVisible:
     id: capital-gains-year
     text: "FY 2025-26"
+# The hero leads with the net gain, then the exemption.
 - assertVisible:
-    id: listedEquity-short-net
-    text: "₹80.00"
-- assertVisible:
-    id: listedEquity-short-losses
-    text: "-₹40.00"
-- assertVisible:
-    id: listedEquity-long-net
-    text: "₹1,500.00"
-- assertVisible:
-    id: equityFund-long-net
-    text: "₹1,30,000.00"
-- scrollUntilVisible:
-    element:
-      id: otherFund-long-net
-    direction: DOWN
-- assertVisible:
-    id: otherFund-long-net
-    text: "₹50.00"
-- scrollUntilVisible:
-    element:
-      id: crypto-noTerm-net
-    direction: DOWN
-- assertVisible:
-    id: crypto-noTerm-net
-    text: "₹4,000.00"
-- scrollUntilVisible:
-    element:
-      id: capital-gains-equity-above
-    direction: DOWN
+    id: capital-gains-hero-value
+    text: "+₹1,35,830.00"
 - assertVisible:
     id: capital-gains-equity-net
     text: "₹1,31,500.00"
 - assertVisible:
     id: capital-gains-equity-above
     text: "₹6,500.00"
+# Estimated tax at fixed rates: 16 + 812.50 + 6.25 + 1,200. The debt gain waits for a slab rate.
+- scrollUntilVisible:
+    element:
+      id: capital-gains-slab-row
+    direction: DOWN
+- assertVisible:
+    id: capital-gains-tax-total
+    text: "₹2,034.75"
+- tapOn:
+    id: capital-gains-slab-row
+- tapOn:
+    id: capital-gains-slab-30
+# 30% of the 200 debt gain adds 60.
+- scrollUntilVisible:
+    element:
+      id: capital-gains-tax-total
+    direction: UP
+- assertVisible:
+    id: capital-gains-tax-total
+    text: "₹2,094.75"
+- takeScreenshot: .expo/capital-gains-${SHOT}-hero
+- scrollUntilVisible:
+    element:
+      id: listedEquity-short-net
+    direction: DOWN
+- assertVisible:
+    id: listedEquity-short-net
+    text: "+₹80.00"
+- assertVisible:
+    id: listedEquity-short-detail
+    text: "Gains ₹120.00 · losses -₹40.00"
+- assertVisible:
+    id: listedEquity-long-net
+    text: "+₹1,500.00"
+- scrollUntilVisible:
+    element:
+      id: equityFund-long-net
+    direction: DOWN
+- assertVisible:
+    id: equityFund-long-net
+    text: "+₹1,30,000.00"
+- scrollUntilVisible:
+    element:
+      id: otherFund-long-net
+    direction: DOWN
+- assertVisible:
+    id: otherFund-long-net
+    text: "+₹50.00"
+- scrollUntilVisible:
+    element:
+      id: crypto-noTerm-net
+    direction: DOWN
+- assertVisible:
+    id: crypto-noTerm-net
+    text: "+₹4,000.00"
 - takeScreenshot: .expo/capital-gains-${SHOT}-totals
 # Masking hides every amount.
 - scrollUntilVisible:
@@ -103,18 +132,27 @@ appId: ${APP_ID}
 - assertVisible:
     id: unrealised-as-of
 - assertVisible:
+    id: unrealised-totals-value
+    text: "+₹500.00"
+- assertVisible:
+    id: unrealised-exemption-left
+    text: "₹1,25,000.00"
+- scrollUntilVisible:
+    element:
+      id: unrealised-listedEquity-long-net
+    direction: DOWN
+- assertVisible:
     id: unrealised-listedEquity-long-net
-    text: "₹1,000.00"
+    text: "+₹1,000.00"
 - assertVisible:
     id: unrealised-listedEquity-short-net
     text: "-₹500.00"
 - scrollUntilVisible:
     element:
-      id: unrealised-exemption-left
+      id: unrealised-holdings-toggle
     direction: DOWN
-- assertVisible:
-    id: unrealised-exemption-left
-    text: "₹1,25,000.00"
+- tapOn:
+    id: unrealised-holdings-toggle
 - scrollUntilVisible:
     element:
       id: unrealised-holding-cgqa-held-gain

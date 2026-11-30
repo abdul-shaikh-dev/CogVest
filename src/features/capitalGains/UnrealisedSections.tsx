@@ -1,13 +1,15 @@
+import { useState } from "react";
 import { StyleSheet, View } from "react-native";
 
-import { AppText, MaskedValue, PremiumCard, SectionHeader } from "@/src/components/common";
+import { AppText, DisclosureButton, MaskedValue, PremiumCard } from "@/src/components/common";
 import type { UnrealisedReport } from "@/src/domain/capitalGains";
 import { formatDate, formatINR } from "@/src/domain/formatters";
 import { spacing, createThemedStyles } from "@/src/theme";
 import type { Asset } from "@/src/types";
 
 import { FixSection } from "./CapitalGainsSections";
-import { totalsRows } from "./capitalGainsView";
+import { CategoryCard, HeroLine, SummaryHero } from "./CapitalGainsSummary";
+import { netOfTotals, totalsRows } from "./capitalGainsView";
 import { unrealisedFixItems, unrealisedHoldingRows, unrealisedLotSummary } from "./unrealisedView";
 
 const unitsLabel = (quantity: number) => `${quantity} unit${quantity === 1 ? "" : "s"}`;
@@ -24,53 +26,48 @@ function Line({ label, masked, testID, value }: { label: string; masked: boolean
 
 const gainLabel = (value: number) => (value < 0 ? "Loss" : "Gain");
 
-/** Unrealised gains on what is still held (#925). */
+/** Unrealised gains on what is still held (#925), laid out like the realised view (#926). */
 export function UnrealisedView({ assets, masked, report }: { assets: readonly Asset[]; masked: boolean; report: UnrealisedReport }) {
   const styles = useStyles();
+  const [holdingsOpen, setHoldingsOpen] = useState(false);
   const groups = totalsRows(report);
   const rows = unrealisedHoldingRows(report, assets);
   const { equity } = report;
   const hasEquity = groups.some((group) => group.category === "listedEquity" || group.category === "equityFund");
   return (
     <>
-      <PremiumCard section style={styles.group} testID="unrealised-totals">
-        <SectionHeader title="If sold today" />
-        {groups.length === 0 ? (
+      {groups.length === 0 ? (
+        <PremiumCard section testID="unrealised-totals">
           <AppText color="secondary" testID="unrealised-no-totals">
             {report.holdings.length === 0 ? "No holdings to show." : "Nothing can be valued yet. See what to check below."}
           </AppText>
-        ) : groups.map((group) => (
-          <View key={group.category} style={styles.group} testID={`unrealised-total-${group.category}`}>
-            <AppText weight="bold">{group.title}</AppText>
-            {group.rows.map((row) => (
-              <View key={row.key} style={styles.term}>
-                <AppText weight="medium">{row.label}</AppText>
-                <Line label="Gains" masked={masked} testID={`unrealised-${row.key}-gains`} value={row.gains} />
-                <Line label="Losses" masked={masked} testID={`unrealised-${row.key}-losses`} value={row.losses} />
-                <Line label="Net" masked={masked} testID={`unrealised-${row.key}-net`} value={row.net} />
-              </View>
-            ))}
-          </View>
-        ))}
-        {hasEquity ? (
-          <View style={styles.term} testID="unrealised-equity-exemption">
-            <AppText weight="bold">Long-term equity</AppText>
-            <Line label="Unrealised long-term net" masked={masked} testID="unrealised-equity-net" value={equity.unrealisedLongTermNet} />
-            {equity.exemptionLeft === null ? null : (
-              <Line label="Exemption left this year" masked={masked} testID="unrealised-exemption-left" value={equity.exemptionLeft} />
-            )}
-            <AppText color="secondary" variant="caption">
-              The yearly exemption less long-term equity gains already realised this year. Selling more long-term gains than this
-              before the year ends would be above the exemption.
-            </AppText>
-          </View>
-        ) : null}
-      </PremiumCard>
+        </PremiumCard>
+      ) : (
+        <SummaryHero label="Unrealised gain" masked={masked} testID="unrealised-totals" value={netOfTotals(report.totals)}>
+          {hasEquity ? (
+            <View style={styles.group} testID="unrealised-equity-exemption">
+              <HeroLine label="Long-term equity" masked={masked} testID="unrealised-equity-net" value={equity.unrealisedLongTermNet} />
+              {equity.exemptionLeft === null ? null : (
+                <HeroLine label="Exemption left this year" masked={masked} testID="unrealised-exemption-left" value={equity.exemptionLeft} />
+              )}
+              <AppText color="secondary" variant="caption">
+                Long-term equity gains up to the exemption left can be sold this year without tax.
+              </AppText>
+            </View>
+          ) : null}
+        </SummaryHero>
+      )}
       <FixSection items={unrealisedFixItems(report, assets)} />
+      <CategoryCard masked={masked} testIDPrefix="unrealised-" title="By category" totals={report.totals} />
       {rows.length === 0 ? null : (
         <PremiumCard section style={styles.group} testID="unrealised-holdings">
-          <SectionHeader title="Holdings" />
-          {rows.map((row) => (
+          <DisclosureButton
+            expanded={holdingsOpen}
+            onPress={() => setHoldingsOpen((open) => !open)}
+            testID="unrealised-holdings-toggle"
+            title={`Holdings, lot by lot · ${rows.length}`}
+          />
+          {holdingsOpen ? rows.map((row) => (
             <View key={row.assetId} style={styles.holding} testID={`unrealised-holding-${row.assetId}`}>
               <AppText weight="bold">{row.title}</AppText>
               <AppText color="secondary" variant="caption">{row.category}</AppText>
@@ -93,7 +90,7 @@ export function UnrealisedView({ assets, masked, report }: { assets: readonly As
                 </View>
               ))}
             </View>
-          ))}
+          )) : null}
         </PremiumCard>
       )}
     </>

@@ -270,3 +270,16 @@ describe("restore and this device's privacy settings (#718)", () => {
     expect(store.getState().preferences).toMatchObject({ blockScreenCapture: false, maskWealthValues: false });
   });
 });
+
+describe("capital gains slab rate (#926)", () => {
+  it("survives a cold start and comes back from a backup", () => {
+    const { store, storage } = destination();
+    store.getState().updatePreferences({ capitalGainsSlabRate: 20 });
+    expect(createPortfolioStore({ storage, now }).getState().preferences.capitalGainsSlabRate).toBe(20);
+
+    const withRate = payload();
+    withRate.portfolio.preferences = { ...withRate.portfolio.preferences, capitalGainsSlabRate: 30 };
+    store.getState().replaceFromBackup(withRate, store.getState().captureBackup().revision);
+    expect(store.getState().preferences.capitalGainsSlabRate).toBe(30);
+  });
+});

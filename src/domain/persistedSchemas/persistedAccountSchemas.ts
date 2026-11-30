@@ -171,6 +171,8 @@ export const preferencesSchema = z
     allocationTargets: allocationTargetsSchema.optional(),
     appearance: z.enum(["system", "light", "dark"]).optional(),
     blockScreenCapture: z.boolean().optional(),
+    capitalGainsSlabRate: z.union([z.literal(0), z.literal(5), z.literal(10), z.literal(15), z.literal(20), z.literal(25), z.literal(30)])
+      .optional().catch(undefined),
     defaultChartRange: z
       .enum(["1D", "1W", "1M", "3M", "6M", "1Y", "ALL"])
       .optional(),

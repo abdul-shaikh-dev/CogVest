@@ -1,11 +1,17 @@
+import { Ionicons } from "@expo/vector-icons";
+import { useState } from "react";
 import { StyleSheet, View } from "react-native";
 
-import { AppText, MaskedValue, PremiumCard, SectionHeader } from "@/src/components/common";
+import {
+  AppButton, AppText, DisclosureButton, GroupedListRow, MaskedValue, PremiumCard, SectionHeader,
+} from "@/src/components/common";
+import { estimateCapitalGainsTax } from "@/src/domain/capitalGains";
 import { formatDate, formatINR } from "@/src/domain/formatters";
 import { spacing, createThemedStyles } from "@/src/theme";
-import type { Asset } from "@/src/types";
+import type { Asset, SlabRate } from "@/src/types";
 
-import { lotSummary, saleTitle, totalsRows, type FixItem, type ReadyReport } from "./capitalGainsView";
+import { CategoryCard, EstimateCard, ExemptionMeter, HeroLine, SummaryHero } from "./CapitalGainsSummary";
+import { fixItems, lotSummary, netOfTotals, saleTitle, totalsRows, type FixItem, type ReadyReport } from "./capitalGainsView";
 
 const unitsLabel = (quantity: number) => `${quantity} unit${quantity === 1 ? "" : "s"}`;
 
@@ -23,42 +29,92 @@ function Line({ label, masked, testID, value }: { label: string; masked: boolean
   );
 }
 
-export function TotalsSection({ masked, report }: { masked: boolean; report: ReadyReport }) {
+/** The realised view for one year (#900, #926): a hero, the estimate, what to check, categories, then detail. */
+export function RealisedView({ assets, exportMessage, masked, onChooseSlab, onExport, onViewUnrealised, report, slabRate }: {
+  assets: readonly Asset[];
+  exportMessage?: string;
+  masked: boolean;
+  onChooseSlab: () => void;
+  onExport: () => void;
+  onViewUnrealised: () => void;
+  report: ReadyReport;
+  slabRate: SlabRate | undefined;
+}) {
   const styles = useStyles();
+  const [salesOpen, setSalesOpen] = useState(false);
   const groups = totalsRows(report);
   const hasEquity = groups.some((group) => group.category === "listedEquity" || group.category === "equityFund");
+  const estimate = estimateCapitalGainsTax(report, slabRate);
+  const saleCount = report.sales.length;
+  const fixes = fixItems(report, assets);
+
+  if (saleCount === 0) {
+    return (
+      <PremiumCard section style={styles.group} testID="capital-gains-no-totals">
+        <Ionicons accessible={false} color={styles.icon.color} name="receipt-outline" size={24} />
+        <AppText variant="section" weight="bold">No sales in {report.year.label}</AppText>
+        <AppText color="secondary">
+          {masked ? "The long-term equity exemption is unused." : `The full ${formatINR(report.equityLongTerm.exemption)} long-term equity exemption is unused.`}
+          {" "}See what selling today would mean.
+        </AppText>
+        <AppButton onPress={onViewUnrealised} testID="capital-gains-view-unrealised" title="View unrealised gains" variant="secondary" />
+      </PremiumCard>
+    );
+  }
+
   return (
-    <PremiumCard section style={styles.group} testID="capital-gains-totals">
-      <SectionHeader title="Totals" />
+    <>
       {groups.length === 0 ? (
-        <AppText color="secondary" testID="capital-gains-no-totals">
-          {report.sales.length === 0
-            ? `No sales recorded in ${report.year.label}.`
-            : "No sales can be counted yet. See what to check below."}
-        </AppText>
-      ) : groups.map((group) => (
-        <View key={group.category} style={styles.group} testID={`capital-gains-total-${group.category}`}>
-          <AppText weight="bold">{group.title}</AppText>
-          {group.rows.map((row) => (
-            <View key={row.key} style={styles.term}>
-              <AppText weight="medium">{row.label}</AppText>
-              <Line label="Gains" masked={masked} testID={`${row.key}-gains`} value={row.gains} />
-              <Line label="Losses" masked={masked} testID={`${row.key}-losses`} value={row.losses} />
-              <Line label="Net" masked={masked} testID={`${row.key}-net`} value={row.net} />
+        <PremiumCard section testID="capital-gains-no-totals">
+          <AppText color="secondary">No sales can be counted yet. See what to check below.</AppText>
+        </PremiumCard>
+      ) : (
+        <SummaryHero
+          label={`Net capital gain · ${saleCount} sale${saleCount === 1 ? "" : "s"}`}
+          masked={masked}
+          testID="capital-gains-hero"
+          value={netOfTotals(report.totals)}
+        >
+          {hasEquity ? (
+            <View style={styles.group} testID="capital-gains-equity-exemption">
+              <ExemptionMeter
+                exemption={report.equityLongTerm.exemption}
+                masked={masked}
+                net={report.equityLongTerm.net}
+                testIDPrefix="capital-gains-equity"
+              />
+              <HeroLine label="Above the exemption" masked={masked} testID="capital-gains-equity-above" value={report.equityLongTerm.aboveExemption} />
             </View>
-          ))}
-        </View>
-      ))}
-      {hasEquity ? <View style={styles.term} testID="capital-gains-equity-exemption">
-        <AppText weight="bold">Long-term equity</AppText>
-        <Line label="Net long-term gain" masked={masked} testID="capital-gains-equity-net" value={report.equityLongTerm.net} />
-        <Line label="Yearly exemption" masked={masked} testID="capital-gains-equity-exemption-amount" value={report.equityLongTerm.exemption} />
-        <Line label="Above the exemption" masked={masked} testID="capital-gains-equity-above" value={report.equityLongTerm.aboveExemption} />
-        <AppText color="secondary" variant="caption">
-          Shares and equity funds share one exemption. Losses from other categories aren't set off here.
-        </AppText>
-      </View> : null}
-    </PremiumCard>
+          ) : null}
+        </SummaryHero>
+      )}
+      {estimate.lines.length > 0 ? (
+        <EstimateCard estimate={estimate} masked={masked} onChooseSlab={onChooseSlab} slabRate={slabRate} />
+      ) : null}
+      <FixSection items={fixes} />
+      <CategoryCard masked={masked} title="By category" totals={report.totals} />
+      <PremiumCard section style={styles.group}>
+        <DisclosureButton
+          expanded={salesOpen}
+          onPress={() => setSalesOpen((open) => !open)}
+          testID="capital-gains-sales-toggle"
+          title={`Sales, lot by lot · ${saleCount}`}
+        />
+        {salesOpen ? <SalesList assets={assets} masked={masked} report={report} /> : null}
+        <GroupedListRow
+          icon="download-outline"
+          meta="Every matched lot, for filing. Includes amounts even while hidden."
+          onPress={onExport}
+          testID="capital-gains-export"
+          title="Export CSV"
+        />
+        {exportMessage ? (
+          <AppText accessibilityLiveRegion="polite" color="secondary" testID="capital-gains-export-status" variant="caption">
+            {exportMessage}
+          </AppText>
+        ) : null}
+      </PremiumCard>
+    </>
   );
 }
 
@@ -78,12 +134,10 @@ export function FixSection({ items }: { items: FixItem[] }) {
   );
 }
 
-export function SalesSection({ assets, masked, report }: { assets: readonly Asset[]; masked: boolean; report: ReadyReport }) {
+function SalesList({ assets, masked, report }: { assets: readonly Asset[]; masked: boolean; report: ReadyReport }) {
   const styles = useStyles();
-  if (report.sales.length === 0) return null;
   return (
-    <PremiumCard section style={styles.group} testID="capital-gains-sales">
-      <SectionHeader title="Sales" />
+    <View style={styles.group} testID="capital-gains-sales">
       {report.sales.map((sale) => (
         <View key={sale.tradeId} style={styles.sale} testID={`capital-gains-sale-${sale.tradeId}`}>
           <AppText weight="bold">{saleTitle(sale, assets)}</AppText>
@@ -110,11 +164,12 @@ export function SalesSection({ assets, masked, report }: { assets: readonly Asse
           ))}
         </View>
       ))}
-    </PremiumCard>
+    </View>
   );
 }
 
 const useStyles = createThemedStyles((colors) => StyleSheet.create({
+  icon: { color: colors.text.secondary },
   fix: { gap: spacing.xs },
   group: { gap: spacing.sm },
   line: { alignItems: "center", flexDirection: "row", flexWrap: "wrap", gap: spacing.sm, justifyContent: "space-between" },
