@@ -11,7 +11,7 @@ const quote = (fetchedAt: string): Quote => ({
 
 function dashboard(overrides: Partial<WidgetDashboard> = {}): WidgetDashboard {
   return {
-    dayChange: { absolute: 2100, percentage: 0.15 },
+    dayChange: { status: "available", date: "2026-11-23", isToday: true, absolute: 2100, percentage: 0.15, covered: 1, total: 1, fundsPending: 0 },
     hasPortfolioRecords: true,
     holdings: [holding],
     quoteFreshness: { current: 1, manual: 0, missing: 0, stale: 0, status: "current", total: 1 },
@@ -42,7 +42,7 @@ describe("home-screen widget snapshot (#786)", () => {
 
   it("shows the Dashboard hero's compact value, its saved-quote day change and the price time", () => {
     expect(build()).toEqual({
-      change: "+₹2.1K (+0.15%) at saved quotes",
+      change: "+₹2.1K (+0.15%) today",
       kind: "value",
       updated: "Prices today, 3:40 pm",
       value: "₹13.9L",

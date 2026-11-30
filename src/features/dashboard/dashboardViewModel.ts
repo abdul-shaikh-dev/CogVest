@@ -194,9 +194,15 @@ export function formatDayChangeLabel(date: string, isToday: boolean) {
   return `${weekdayNames[weekday]} ${day} ${monthNames[month - 1]}`;
 }
 
-/** Says what the day change covers when it isn't every priced holding (#901). */
-export function formatDayChangeScope(summary: { covered: number; fundsPending: number; total: number }) {
-  if (summary.covered >= summary.total) return null;
-  const count = `${summary.covered} of ${summary.total} holdings`;
-  return summary.fundsPending > 0 ? `${count} · fund NAVs update after 9 pm` : count;
+/** Says what the day change covers when it isn't every holding (#901): a count, nothing more. */
+export function formatDayChangeScope(summary: { covered: number; total: number }) {
+  return summary.covered >= summary.total ? null : `${summary.covered} of ${summary.total} holdings`;
+}
+
+/** The longer explanation, kept in the hero's details rather than under the figure. */
+export function formatDayChangeNote(summary: { status: string; fundsPending?: number }) {
+  const base = "Today's change counts only holdings priced that day. It isn't your portfolio return.";
+  return summary.status === "available" && (summary.fundsPending ?? 0) > 0
+    ? `${base} Mutual fund NAVs usually arrive after 9 pm.`
+    : base;
 }

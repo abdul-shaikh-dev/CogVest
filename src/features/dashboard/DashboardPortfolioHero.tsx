@@ -22,6 +22,7 @@ import { useStyles } from "./dashboardStyles";
 import { DashboardXirrDetails, DashboardXirrTile } from "./DashboardXirr";
 import { DashboardDayChange } from "./DashboardDayChange";
 import {
+  formatDayChangeNote,
   formatPendingPricesLabel,
   formatSignedCompactINR,
   formatSignedINR,
@@ -266,8 +267,8 @@ export function DashboardPortfolioHero({
               Current holdings, cash and recorded {dashboard.epfSummary.accountCount ? "PPF/EPF" : "PPF"} balances, using available prices. Not a month-end snapshot.
             </AppText>
             <AppText color="secondary" variant="caption">{quoteStatus.detail}</AppText>
-            <AppText color="secondary" variant="caption">
-              The day change counts only holdings priced on that day; it isn't your portfolio return.
+            <AppText color="secondary" testID="dashboard-day-change-note" variant="caption">
+              {formatDayChangeNote(dashboard.dayChange)}
             </AppText>
             {!dashboard.maskWealthValues && dashboard.totalValue !== null ? (
               <AppText color="secondary" testID="dashboard-exact-values" variant="caption">

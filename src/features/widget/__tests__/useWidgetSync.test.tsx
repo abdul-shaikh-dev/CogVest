@@ -9,7 +9,7 @@ import { useDashboardWidgetSync, useWidgetPrivacySync } from "../useWidgetSync";
 import type { WidgetDashboard } from "../widgetSnapshot";
 
 const dashboard: WidgetDashboard = {
-  dayChange: { absolute: 0, percentage: 0 },
+  dayChange: { status: "none", total: 0 },
   hasPortfolioRecords: true,
   holdings: [],
   quoteFreshness: { current: 0, manual: 0, missing: 0, stale: 0, status: "empty", total: 0 },
