@@ -51,9 +51,7 @@ function lotFix(lot: GainLot): { key: string; detail: string } | null {
   if (lot.status === "needsJan2018Value") {
     return { key: "jan2018", detail: "The 31 Jan 2018 price couldn't be fetched, so units bought before February 2018 are left out. It's tried again when you open this report online." };
   }
-  if (lot.status === "needsReview") {
-    return { key: "otherFundWindow", detail: "Units bought between 1 Apr 2023 and 31 Mar 2025 have unsettled rules, so they're left out. Check them before filing." };
-  }
+  // A needsReview lot belongs to an oversold sale or a transfer out, listed per sale.
   return null;
 }
 

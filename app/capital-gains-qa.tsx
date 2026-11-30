@@ -56,7 +56,7 @@ function EnabledQa({ page }: { page?: string }) {
       currency: "INR", assetClass: "crypto", exchange: "CRYPTO", instrumentType: "crypto", sectorType: "digitalAsset" });
     trade("cgqa-coin-buy", "cgqa-coin", "buy", "2022-03-01", 1, 1000);
     trade("cgqa-coin-sell", "cgqa-coin", "sell", "2025-10-01", 1, 5000);
-    // A gold ETF bought in the unsettled window: listed to check, left out of the totals.
+    // A gold ETF bought in April 2023 to March 2025 and sold after 1 April 2025: long-term after 12 months, 50.
     state.addAsset({ id: "cgqa-gold", name: "Synthetic Gold ETF", symbol: "CGQAGOLD", ticker: "CGQAGOLD.NS", currency: "INR",
       assetClass: "etf", instrumentType: "etf", exchange: "NSE", sectorType: "commodities" });
     trade("cgqa-gold-buy", "cgqa-gold", "buy", "2024-01-02", 5, 50);

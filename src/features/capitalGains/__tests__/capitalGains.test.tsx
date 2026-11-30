@@ -47,11 +47,11 @@ describe("capital gains view (#900)", () => {
     })).toEqual({ old: 150 });
   });
 
-  it("names what to fix: the 2018 value, a suggested category and the unsettled window", () => {
+  it("names what to fix: the 2018 value and a suggested category", () => {
     const report = ready();
     expect(assetsNeedingJan2018Value(report)).toEqual(["old"]);
     expect(fixItems(report, [stock, old, gold]).map((item) => item.key)).toEqual([
-      "syn:suggested", "old:jan2018", "gold:suggested", "gold:otherFundWindow",
+      "syn:suggested", "old:jan2018", "gold:suggested",
     ]);
   });
 
@@ -64,7 +64,7 @@ describe("capital gains view (#900)", () => {
     expect(lines[1]).toBe("FY 2025-26,Synthetic Industries,SYN,,Listed equity,Suggested,2025-06-02,ok,buy,2024-05-02,10,1000.00,,1000.00,1500.00,500.00,396,long,12.5% above the yearly exemption,Counted");
     expect(lines[2]).toContain(`"'=Old Synthetic, Ltd",OLD,,Listed equity,Confirmed`);
     expect(lines[2]).toContain(",1500.00,1500.00,3000.00,1500.00,");
-    expect(lines[3]).toContain(",Needs review");
+    expect(lines[3]).toContain(",50.00,578,long,12.5%,Counted");
     expect(capitalGainsCsvFileName(report)).toBe("cogvest-capital-gains-2025-26.csv");
   });
 });
@@ -90,7 +90,7 @@ describe("CapitalGainsScreen (#900)", () => {
     expect(fetchHistoricalPrice).toHaveBeenCalledWith({ asset: expect.objectContaining({ id: "old" }), targetMonth: "2018-01" });
     expect(screen.getByTestId("capital-gains-equity-above")).toHaveTextContent("₹0.00");
     expect(screen.queryByTestId("capital-gains-fix-old:jan2018")).toBeNull();
-    expect(screen.getByTestId("capital-gains-fix-gold:otherFundWindow")).toBeTruthy();
+    expect(screen.getByTestId("otherFund-long-net")).toHaveTextContent("₹50.00");
     expect(screen.getByTestId("capital-gains-disclaimer")).toHaveTextContent(/Not tax advice/);
   });
 
