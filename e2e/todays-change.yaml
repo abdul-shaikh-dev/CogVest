@@ -35,14 +35,15 @@ appId: ${APP_ID}
 - assertVisible:
     id: holdings-change-today
     checked: true
-# selector: the footnote and the row's day percentage are under test
+# selector: the row is one accessible button, so its spoken label carries the
+# day's change; the label and the footnote are under test.
 - scrollUntilVisible:
     element:
-      id: holding-pnl-percent-visual-qa-asset-hdfc
+      id: holding-row-visual-qa-asset-hdfc
     direction: DOWN
 - assertVisible:
-    id: holding-pnl-percent-visual-qa-asset-hdfc
-    text: "\\+1.09%"
+    id: holding-row-visual-qa-asset-hdfc
+    text: ".*Today's change ₹452\\.\\d\\d, \\+1\\.09%.*"
 - takeScreenshot: .expo/todays-change-${SHOT}-holdings
 - scrollUntilVisible:
     element:
