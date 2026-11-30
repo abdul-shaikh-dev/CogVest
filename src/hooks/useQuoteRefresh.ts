@@ -1,6 +1,8 @@
 import { useState } from "react";
 import type { StoreApi } from "zustand/vanilla";
 
+import { recordBackgroundFailure } from "@/src/services/errorLog";
+
 import { calculateHoldings } from "@/src/domain/calculations";
 import { formatLocalCalendarDate } from "@/src/domain/dates";
 import { quoteSessionDate, withFundDayChange } from "@/src/domain/dayChange";
@@ -160,6 +162,7 @@ export function useQuoteRefresh({
       try {
         store.getState().upsertQuotes(fetched);
       } catch (error) {
+        recordBackgroundFailure("Saving prices", error);
         setRefreshError(describeSaveFailure(error, quoteSaveFailureMessage));
       }
 
@@ -168,6 +171,8 @@ export function useQuoteRefresh({
 
       return result;
     } catch (error) {
+      // A provider's failure is reported per holding; reaching here is unexpected (#903).
+      recordBackgroundFailure("Price refresh", error);
       setRefreshError(describeSaveFailure(error, quoteRefreshFailureMessage));
       return { failed: [], quoteCache: {}, timedOut: [], updated: [] };
     } finally {
