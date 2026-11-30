@@ -93,6 +93,19 @@ describe("backup file service", () => {
     expect(store.getState().assets.find((asset) => asset.id === "nasdaq")).toMatchObject(expected);
     expect(createPortfolioStore({ storage, now }).getState().assets.find((asset) => asset.id === "nasdaq")).toMatchObject(expected);
   });
+  it("keeps a confirmed tax category through backup, restore and a reload (#900)", async () => {
+    const { service, store, file, storage } = harness();
+    store.getState().addAsset({
+      assetClass: "etf", currency: "INR", id: "gold", instrumentType: "etf", isin: "INF000000017", exchange: "NSE",
+      name: "Sample Gold ETF", sectorType: "commodities", symbol: "SAMPLEGOLD", taxCategory: "otherFund", ticker: "SAMPLEGOLD.NS",
+    });
+    const saved = store.getState().captureBackup().payload;
+    await file.write(await createPortfolioBackup(saved, meta, digest));
+    store.getState().correctAsset({ ...store.getState().assets.find((asset) => asset.id === "gold")!, taxCategory: "equityFund" });
+    await service.restorePortfolioBackup(ready(await service.selectPortfolioBackup()));
+    expect(store.getState().assets.find((asset) => asset.id === "gold")).toMatchObject({ taxCategory: "otherFund" });
+    expect(createPortfolioStore({ storage, now }).getState().assets.find((asset) => asset.id === "gold")).toMatchObject({ taxCategory: "otherFund" });
+  });
   it("names the record that blocks a restorable backup", async () => {
     const { service, store, file } = harness();
     store.setState({ monthlySnapshots: [{ id: "snapshot-2025-10", month: "2025-10", cashValue: 100, cryptoValue: 0, debtValue: 0,

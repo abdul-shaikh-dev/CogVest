@@ -238,6 +238,12 @@ describe("categories (#900)", () => {
     expect(sale.lots[0]).toMatchObject({ term: null, rate: "30% flat", gain: 4000 });
   });
 
+  it("uses the category saved on the asset as confirmed", () => {
+    const [sale] = report([buy("fund", "2023-06-01", 10, 100), sell("fund", "2025-06-01", 10, 120)],
+      { assets: [{ ...fund, taxCategory: "debtFund" }] }).sales;
+    expect(sale).toMatchObject({ category: "debtFund", categorySource: "confirmed" });
+  });
+
   it("uses a confirmed category over the suggestion", () => {
     const [sale] = report([buy("fund", "2023-06-01", 10, 100), sell("fund", "2025-06-01", 10, 120)],
       { confirmedCategories: { fund: "debtFund" } }).sales;

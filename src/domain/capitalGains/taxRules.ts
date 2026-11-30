@@ -1,12 +1,12 @@
-import type { Asset } from "@/src/types";
+import type { Asset, TaxCategory } from "@/src/types";
+
+export type { TaxCategory };
 
 /**
  * Capital-gains tax rules (#900), as dated in
  * docs/design/capital-gains-contract.md. Each rule names the sale or purchase
  * dates it applies to; nothing here computes tax payable.
  */
-
-export type TaxCategory = "listedEquity" | "equityFund" | "debtFund" | "otherFund" | "crypto";
 
 export const taxCategoryLabels: Record<TaxCategory, string> = {
   listedEquity: "Listed equity",

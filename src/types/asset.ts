@@ -54,6 +54,11 @@ export type SectorBasis =
   /** Chosen by the user. */
   | "user";
 
+/** How an asset's sales are grouped in the capital gains report (#900). */
+export type TaxCategory = "listedEquity" | "equityFund" | "debtFund" | "otherFund" | "crypto";
+
+export const taxCategories: readonly TaxCategory[] = ["listedEquity", "equityFund", "debtFund", "otherFund", "crypto"];
+
 export type Asset = {
   assetClass: AssetClass;
   currency: Currency;
@@ -73,5 +78,7 @@ export type Asset = {
   sectorType?: SectorType;
   stockSplits?: StockSplitEvent[];
   symbol: string;
+  /** The capital gains category the user confirmed; unset means CogVest only suggests one (#900). */
+  taxCategory?: TaxCategory;
   ticker: string;
 };

@@ -30,6 +30,7 @@ import type {
   PpfLedgerEntry,
   Trade,
 } from "@/src/types";
+import { taxCategories } from "@/src/types";
 
 import type { PortfolioStoreState } from "./storeTypes";
 import { tradeMonth } from "./tradeRules";
@@ -491,6 +492,7 @@ export function hasValidAssetIdentity(asset: Asset) {
     isSectorType(asset.sectorType) &&
     (asset.sectorBasis === undefined || isSectorBasis(asset.sectorBasis)) &&
     (asset.international === undefined || typeof asset.international === "boolean") &&
+    (asset.taxCategory === undefined || taxCategories.includes(asset.taxCategory)) &&
     (asset.isTaxEligible === undefined ||
       typeof asset.isTaxEligible === "boolean") &&
     getV1AssetCurrencyIssue(asset) === undefined

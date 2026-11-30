@@ -6,7 +6,9 @@ export type {
   InstrumentType,
   SectorBasis,
   SectorType,
+  TaxCategory,
 } from "./asset";
+export { taxCategories } from "./asset";
 export type { DailyPriceEntry, DailyPricePoint, DailyPriceRequest } from "./dailyPrice";
 export type { DemergerLink } from "./demerger";
 export type { Distribution, DistributionCoverage, DistributionTreatment } from "./distribution";
