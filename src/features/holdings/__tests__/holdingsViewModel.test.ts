@@ -82,6 +82,9 @@ describe("holdings subtitle", () => {
     expect(
       getHoldingsSubtitle({ epfAccounts: 2, marketPositions: 3, ppfRecords: 1 }),
     ).toBe("3 market positions · PPF 1 · EPF 2");
+    expect(
+      getHoldingsSubtitle({ epfAccounts: 0, fixedDeposits: 2, marketPositions: 0, ppfRecords: 0 }),
+    ).toBe("0 market positions · FD 2");
   });
 });
 

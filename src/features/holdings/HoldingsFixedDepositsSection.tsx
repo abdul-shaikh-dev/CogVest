@@ -56,9 +56,14 @@ export function FixedDepositsSection({
             testID={`fd-row-${deposit.id}`}
           >
             <CategoryIcon assetClass="debt" size={22} />
+            {/* Name and status take the width; the value stays short on the right. */}
             <View style={styles.flex}>
               <AppText weight="bold">{deposit.nickname}</AppText>
               <AppText color="secondary" variant="caption">{deposit.institution}</AppText>
+              <AppText color={view.needsClosure ? "primary" : "secondary"} testID={`fd-row-status-${deposit.id}`}
+                variant="caption" weight={view.needsClosure ? "medium" : undefined}>
+                {view.status}
+              </AppText>
             </View>
             <View style={styles.ppfValue}>
               {view.amount === null ? (
@@ -67,9 +72,6 @@ export function FixedDepositsSection({
                 <MaskedValue exactValue={formatINR(view.amount)} masked={maskWealthValues}
                   value={formatCompactINR(view.amount)} weight="bold" />
               )}
-              <AppText color={view.needsClosure ? "primary" : "secondary"} testID={`fd-row-status-${deposit.id}`} variant="caption">
-                {view.status}
-              </AppText>
             </View>
           </Pressable>
         );

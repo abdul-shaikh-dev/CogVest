@@ -252,6 +252,7 @@ export function HoldingsScreen({
   const sectorInternationalPct = activePanel === "insights" ? getInternationalShare(allocationHoldings) : undefined;
   const subtitle = getHoldingsSubtitle({
     epfAccounts: epfState.accounts.length,
+    fixedDeposits: fixedDeposits.length,
     marketPositions: marketHoldings.length,
     ppfRecords: ppfRecordCount,
   });

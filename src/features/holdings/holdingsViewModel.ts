@@ -83,17 +83,19 @@ export function getFilterButtonText(filter: HoldingFilter) {
   return filter === "all" ? "Filter" : `Filter · ${getFilterLabel(filter)}`;
 }
 
-/** Header subtitle: market positions, then PPF and EPF records when present. */
+/** Header subtitle: market positions, then PPF, EPF and FD records when present. */
 export function getHoldingsSubtitle({
   epfAccounts,
+  fixedDeposits = 0,
   marketPositions,
   ppfRecords,
 }: {
   epfAccounts: number;
+  fixedDeposits?: number;
   marketPositions: number;
   ppfRecords: number;
 }) {
-  return `${marketPositions} market ${marketPositions === 1 ? "position" : "positions"}${ppfRecords > 0 ? ` · PPF ${ppfRecords}` : ""}${epfAccounts > 0 ? ` · EPF ${epfAccounts}` : ""}`;
+  return `${marketPositions} market ${marketPositions === 1 ? "position" : "positions"}${ppfRecords > 0 ? ` · PPF ${ppfRecords}` : ""}${epfAccounts > 0 ? ` · EPF ${epfAccounts}` : ""}${fixedDeposits > 0 ? ` · FD ${fixedDeposits}` : ""}`;
 }
 
 export function getQuoteStatus({
