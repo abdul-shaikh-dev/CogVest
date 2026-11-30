@@ -7,6 +7,8 @@ import type { Asset } from "@/src/types";
 
 import { lotSummary, saleTitle, totalsRows, type FixItem, type ReadyReport } from "./capitalGainsView";
 
+const unitsLabel = (quantity: number) => `${quantity} unit${quantity === 1 ? "" : "s"}`;
+
 function Amount({ masked, testID, value }: { masked: boolean; testID?: string; value: number }) {
   return <MaskedValue masked={masked} testID={testID} value={formatINR(value)} weight="medium" />;
 }
@@ -81,13 +83,13 @@ export function SalesSection({ assets, masked, report }: { assets: readonly Asse
         <View key={sale.tradeId} style={styles.sale} testID={`capital-gains-sale-${sale.tradeId}`}>
           <AppText weight="bold">{saleTitle(sale, assets)}</AppText>
           <AppText color="secondary" variant="caption">
-            {sale.status === "transferOut" ? "Transferred out" : "Sold"} {formatDate(sale.soldOn)} · {sale.quantity} units
+            {sale.status === "transferOut" ? "Transferred out" : "Sold"} {formatDate(sale.soldOn)} · {unitsLabel(sale.quantity)}
           </AppText>
           {sale.status === "transferOut" ? null : <Line label="Sale value" masked={masked} value={sale.saleValue} />}
           {sale.lots.map((lot, index) => (
             <View key={`${lot.recordId}-${index}`} style={styles.lot}>
               <AppText variant="caption">
-                {lot.acquiredOn ? `Bought ${formatDate(lot.acquiredOn)}` : "Purchase date not recorded"} · {lot.quantity} units
+                {lot.acquiredOn ? `Bought ${formatDate(lot.acquiredOn)}` : "Purchase date not recorded"} · {unitsLabel(lot.quantity)}
                 {lot.source === "bonus" ? " · bonus" : lot.source === "demerger" ? " · demerger" : lot.source === "opening" ? " · opening position" : ""}
               </AppText>
               <AppText color="secondary" variant="caption">{lotSummary(lot)}</AppText>
