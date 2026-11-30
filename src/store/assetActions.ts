@@ -2,6 +2,7 @@ import { validateEpfLegacyLinks } from "@/src/domain/epf/legacyLinks";
 import { distributionGraphProblems } from "@/src/domain/distributions";
 import { getInstrumentTypeOptions, isSectorBasis, isSectorType, normalizeAssetMetadata } from "@/src/domain/assets";
 import { getV1AssetCurrencyIssue } from "@/src/domain/portfolioCurrency";
+import { taxCategories, type Asset } from "@/src/types";
 
 import type { StoreContext } from "./storeContext";
 import type { PortfolioStoreState } from "./storeTypes";
@@ -27,6 +28,7 @@ type AssetActions = Pick<PortfolioStoreState,
   | "correctAsset"
   | "deleteAsset"
   | "removeAsset"
+  | "setTaxCategories"
   | "updateAsset">;
 
 export function createAssetActions({ get, now, set, storage }: StoreContext): AssetActions {
@@ -102,6 +104,30 @@ export function createAssetActions({ get, now, set, storage }: StoreContext): As
       if (updated.size === 0) return { applied: 0, status: "applied" };
       // Stocks and ETFs both count as equity and the quote identity is
       // unchanged, so stored month-ends and quotes stay as they are.
+      persistPortfolioTransition(storage, state, { assets });
+      set({ assets });
+      return { applied: updated.size, status: "applied" };
+    },
+    setTaxCategories: (changes) => {
+      const state = get();
+      const byId = new Map(state.assets.map((asset) => [asset.id, asset]));
+      const updated = new Map<string, Asset>();
+      for (const change of changes) {
+        const existing = byId.get(change.assetId);
+        if (!existing) return { assetId: change.assetId, reason: "notFound", status: "rejected" };
+        if (change.taxCategory !== null && !taxCategories.includes(change.taxCategory)) {
+          return { assetId: existing.id, reason: "invalidCategory", status: "rejected" };
+        }
+        // The report covers INR assets only; others never get a category.
+        if (change.taxCategory !== null && existing.currency !== "INR") {
+          return { assetId: existing.id, reason: "notCovered", status: "rejected" };
+        }
+        const { taxCategory: _old, ...rest } = updated.get(existing.id) ?? existing;
+        updated.set(existing.id, change.taxCategory === null ? rest : { ...rest, taxCategory: change.taxCategory });
+      }
+      if (updated.size === 0) return { applied: 0, status: "applied" };
+      // A tax category changes no quote, trade or month-end, so only assets are written.
+      const assets = state.assets.map((asset) => updated.get(asset.id) ?? asset);
       persistPortfolioTransition(storage, state, { assets });
       set({ assets });
       return { applied: updated.size, status: "applied" };

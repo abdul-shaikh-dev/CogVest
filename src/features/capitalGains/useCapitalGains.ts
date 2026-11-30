@@ -7,7 +7,7 @@ import { formatLocalCalendarDate } from "@/src/domain/dates";
 import { usePortfolioFields } from "@/src/hooks";
 import { resolveHistoricalPrice } from "@/src/services/quotes";
 import type { HistoricalPriceProviderInput } from "@/src/services/quotes/types";
-import type { PortfolioStoreState } from "@/src/store";
+import type { PortfolioStoreState, TaxCategoryChange } from "@/src/store";
 import type { SlabRate } from "@/src/types";
 
 import { assetsNeedingJan2018Value, capitalGainsYears, jan2018Month, jan2018Prices } from "./capitalGainsView";
@@ -31,7 +31,7 @@ export function useCapitalGains({
   store: StoreApi<PortfolioStoreState>;
 }) {
   const state = usePortfolioFields(store, [
-    "assets", "historicalQuoteCache", "openingPositions", "preferences", "quoteCache", "trades", "updatePreferences",
+    "assets", "historicalQuoteCache", "openingPositions", "preferences", "quoteCache", "setTaxCategories", "trades", "updatePreferences",
     "upsertHistoricalQuote",
   ]);
   const today = formatLocalCalendarDate(now);
@@ -98,6 +98,8 @@ export function useCapitalGains({
     report,
     setMode,
     setSlabRate: (rate: SlabRate | undefined) => state.updatePreferences({ capitalGainsSlabRate: rate }),
+    /** Confirms or changes suggested categories from To check (#932). */
+    setTaxCategories: (changes: TaxCategoryChange[]) => state.setTaxCategories(changes).status === "applied",
     setYear,
     toggleMask: () => state.updatePreferences({ maskWealthValues: !state.preferences.maskWealthValues }),
     unrealised,

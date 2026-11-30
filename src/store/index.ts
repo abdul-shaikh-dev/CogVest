@@ -71,6 +71,8 @@ export {
   type AssetCorrectionResult,
   type AssetDeletionImpact,
   type AssetDeletionResult,
+  type TaxCategoryChange,
+  type TaxCategoryResult,
   type DistributionCoverageResult,
   type DistributionMutationResult,
   type FuturesCashTransferInput,

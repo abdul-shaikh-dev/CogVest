@@ -50,37 +50,45 @@ export type FixItem = {
   assetId: string;
   title: string;
   detail: string;
-  /** For a suggested category: its label, shown when suggestions are grouped. */
-  suggested?: string;
+  /** For a suggested category: the category, which can be confirmed from here (#932). */
+  category?: TaxCategory;
   /** For a grouped entry: one line per holding, shown when it is opened. */
-  children?: { key: string; title: string; detail: string }[];
+  children?: FixChild[];
 };
+
+export type FixChild = { key: string; assetId: string; title: string; detail: string; category?: TaxCategory };
 
 /**
  * Problems that keep amounts out of the totals first, then every suggested
- * category as one entry that opens to list them (#929): a suggestion counts
- * in the totals, so it shouldn't push the real problems down.
+ * category as one entry (#929) that can be confirmed in one go or one by one
+ * (#932): a suggestion counts in the totals, so it shouldn't push the real
+ * problems down.
  */
 export function withGroupedSuggestions(items: readonly FixItem[]): FixItem[] {
   const isSuggestion = (item: FixItem) => item.key.endsWith(":suggested");
   const blocking = items.filter((item) => !isSuggestion(item));
   const suggested = items.filter(isSuggestion);
-  if (suggested.length < 2) return [...blocking, ...suggested];
+  if (suggested.length === 0) return blocking;
+  const count = suggested.length;
   return [...blocking, {
     key: "suggested",
     assetId: "",
-    title: `Categories suggested for ${suggested.length} holdings`,
-    detail: "Each tax category was guessed from the holding's name and counts in the totals. Confirm or change it on the holding's edit screen.",
-    children: suggested.map((item) => ({ key: item.key, title: item.title, detail: `Suggested: ${item.suggested ?? item.detail}` })),
+    title: count === 1 ? "Category suggested for 1 holding" : `Categories suggested for ${count} holdings`,
+    detail: "Guessed from each holding's name. They count in the totals until you confirm or change them.",
+    children: suggested.map((item) => ({
+      key: item.key, assetId: item.assetId, title: item.title, detail: item.detail, category: item.category,
+    })),
   }];
 }
 
-const suggestedDetail = (category: TaxCategory) =>
-  `Category suggested as ${taxCategoryLabels[category]}. Confirm it on the holding's edit screen.`;
+/** The changes that confirm every suggestion in a grouped entry (#932). */
+export function confirmAllChanges(item: FixItem) {
+  return (item.children ?? []).flatMap((child) => (child.category ? [{ assetId: child.assetId, taxCategory: child.category }] : []));
+}
 
 /** A suggested-category item for one holding (#929). */
 export function suggestionItem(assetId: string, title: string, category: TaxCategory): FixItem {
-  return { key: `${assetId}:suggested`, assetId, title, detail: suggestedDetail(category), suggested: taxCategoryLabels[category] };
+  return { key: `${assetId}:suggested`, assetId, title, detail: `Suggested: ${taxCategoryLabels[category]}`, category };
 }
 
 function lotFix(lot: GainLot): { key: string; detail: string } | null {

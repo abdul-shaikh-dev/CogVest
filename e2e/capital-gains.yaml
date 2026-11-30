@@ -169,3 +169,50 @@ appId: ${APP_ID}
       id: unrealised-holding-cgqa-held-lots
     direction: DOWN
 - takeScreenshot: .expo/capital-gains-${SHOT}-unrealised
+# Confirm suggested categories from To check (#932). Synthetic Holdco is
+# only suggested as listed equity.
+- scrollUntilVisible:
+    element:
+      id: capital-gains-fix-suggested-toggle
+    direction: UP
+- tapOn:
+    id: capital-gains-fix-suggested-toggle
+- tapOn:
+    id: capital-gains-change-cgqa-held
+- tapOn:
+    id: capital-gains-category-equityFund
+# selector: the saved message and the moved total are under test
+- assertVisible:
+    id: capital-gains-categories-saved
+    text: "Set Synthetic Holdco Ltd to Equity-oriented fund.*"
+- scrollUntilVisible:
+    element:
+      id: unrealised-equityFund-long-net
+    direction: DOWN
+- assertVisible:
+    id: unrealised-equityFund-long-net
+    text: "\+₹1,000.00"
+- scrollUntilVisible:
+    element:
+      id: capital-gains-categories-undo
+    direction: UP
+- tapOn:
+    id: capital-gains-categories-undo
+- tapOn:
+    id: capital-gains-confirm-all
+- assertVisible:
+    id: capital-gains-categories-saved
+    text: "Confirmed 1 category.*"
+- assertNotVisible:
+    id: capital-gains-fix-suggested
+- takeScreenshot: .expo/capital-gains-${SHOT}-confirmed
+# Saved: after reopening, nothing is left to confirm.
+- back
+- tapOn:
+    id: capital-gains-qa-open
+- tapOn:
+    id: capital-gains-mode-unrealised
+- assertVisible:
+    id: unrealised-listedEquity-long-net
+- assertNotVisible:
+    id: capital-gains-fix-suggested

@@ -3,15 +3,16 @@ import { useState } from "react";
 import { StyleSheet, View } from "react-native";
 
 import {
-  AppButton, AppText, DisclosureButton, GroupedListRow, MaskedValue, PremiumCard, SectionHeader,
+  AppButton, AppText, DisclosureButton, GroupedListRow, MaskedValue, PremiumCard,
 } from "@/src/components/common";
 import { estimateCapitalGainsTax } from "@/src/domain/capitalGains";
 import { formatDate, formatINR } from "@/src/domain/formatters";
 import { spacing, createThemedStyles } from "@/src/theme";
 import type { Asset, SlabRate } from "@/src/types";
 
+import { FixSection, type SetCategories } from "./FixSection";
 import { CategoryCard, EstimateCard, ExemptionMeter, HeroLine, SummaryHero } from "./CapitalGainsSummary";
-import { fixItems, lotSummary, netOfTotals, saleTitle, totalsRows, type FixItem, type ReadyReport } from "./capitalGainsView";
+import { fixItems, lotSummary, netOfTotals, saleTitle, totalsRows, type ReadyReport } from "./capitalGainsView";
 
 const unitsLabel = (quantity: number) => `${quantity} unit${quantity === 1 ? "" : "s"}`;
 
@@ -30,12 +31,15 @@ function Line({ label, masked, testID, value }: { label: string; masked: boolean
 }
 
 /** The realised view for one year (#900, #926): a hero, the estimate, what to check, categories, then detail. */
-export function RealisedView({ assets, exportMessage, masked, onChooseSlab, onExport, onViewUnrealised, report, slabRate }: {
+export function RealisedView({
+  assets, exportMessage, masked, onChooseSlab, onExport, onSetCategories, onViewUnrealised, report, slabRate,
+}: {
   assets: readonly Asset[];
   exportMessage?: string;
   masked: boolean;
   onChooseSlab: () => void;
   onExport: () => void;
+  onSetCategories: SetCategories;
   onViewUnrealised: () => void;
   report: ReadyReport;
   slabRate: SlabRate | undefined;
@@ -91,7 +95,7 @@ export function RealisedView({ assets, exportMessage, masked, onChooseSlab, onEx
       {estimate.lines.length > 0 ? (
         <EstimateCard estimate={estimate} masked={masked} onChooseSlab={onChooseSlab} slabRate={slabRate} />
       ) : null}
-      <FixSection items={fixes} />
+      <FixSection items={fixes} onSetCategories={onSetCategories} />
       <CategoryCard masked={masked} title="By category" totals={report.totals} />
       <PremiumCard section style={styles.group}>
         <DisclosureButton
@@ -115,40 +119,6 @@ export function RealisedView({ assets, exportMessage, masked, onChooseSlab, onEx
         ) : null}
       </PremiumCard>
     </>
-  );
-}
-
-export function FixSection({ items }: { items: FixItem[] }) {
-  const styles = useStyles();
-  if (items.length === 0) return null;
-  return (
-    <PremiumCard section style={styles.group} testID="capital-gains-fixes">
-      <SectionHeader title="To check" />
-      {items.map((item) => (item.children ? <GroupedFix item={item} key={item.key} /> : (
-        <View key={item.key} style={styles.fix} testID={`capital-gains-fix-${item.key}`}>
-          <AppText weight="medium">{item.title}</AppText>
-          <AppText color="secondary" variant="caption">{item.detail}</AppText>
-        </View>
-      )))}
-    </PremiumCard>
-  );
-}
-
-/** Many holdings with the same thing to check, as one entry that opens to list them (#929). */
-function GroupedFix({ item }: { item: FixItem }) {
-  const styles = useStyles();
-  const [open, setOpen] = useState(false);
-  return (
-    <View style={styles.fix} testID={`capital-gains-fix-${item.key}`}>
-      <DisclosureButton expanded={open} onPress={() => setOpen((value) => !value)} testID={`capital-gains-fix-${item.key}-toggle`} title={item.title} />
-      <AppText color="secondary" variant="caption">{item.detail}</AppText>
-      {open ? item.children?.map((child) => (
-        <View key={child.key} style={styles.lot} testID={`capital-gains-fix-${child.key}`}>
-          <AppText variant="caption" weight="medium">{child.title}</AppText>
-          <AppText color="secondary" variant="caption">{child.detail}</AppText>
-        </View>
-      )) : null}
-    </View>
   );
 }
 

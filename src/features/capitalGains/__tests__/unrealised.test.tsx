@@ -46,7 +46,7 @@ describe("unrealised gains view (#925)", () => {
   });
 
   it("says what to check: a missing price and a suggested category", () => {
-    expect(unrealisedFixItems(report, [stock, fresh]).map((item) => item.key)).toEqual(["new:needsPrice", "syn:suggested"]);
+    expect(unrealisedFixItems(report, [stock, fresh]).map((item) => item.key)).toEqual(["new:needsPrice", "suggested"]);
   });
 });
 
@@ -87,5 +87,49 @@ describe("CapitalGainsScreen unrealised (#925)", () => {
     await fireEvent.press(screen.getByTestId("capital-gains-mode-unrealised"));
     expect(screen.getByTestId("unrealised-listedEquity-long-net")).toHaveTextContent("₹••••");
     expect(screen.queryByText(/1,000/)).toBeNull();
+  });
+});
+
+describe("confirming suggested categories from To check (#932)", () => {
+  function setup() {
+    const store = createPortfolioStore({ now: () => new Date("2026-11-30T10:00:00"), storage: createMemoryJsonStorage() });
+    store.setState({ assets: [stock, fresh], trades, quoteCache: { syn: quote("syn", 200), new: quote("new", 40) } });
+    return store;
+  }
+  const categoryOf = (store: ReturnType<typeof setup>, id: string) => store.getState().assets.find((asset) => asset.id === id)?.taxCategory;
+  async function open(store: ReturnType<typeof setup>) {
+    const screen = await render(<CapitalGainsScreen fetchHistoricalPrice={jest.fn()} now={new Date("2026-11-30T10:00:00")}
+      onClose={jest.fn()} store={store} />);
+    await fireEvent.press(screen.getByTestId("capital-gains-mode-unrealised"));
+    return screen;
+  }
+
+  it("confirms every suggestion in one tap, and undoes it", async () => {
+    const store = setup();
+    const screen = await open(store);
+    expect(screen.getByTestId("capital-gains-fix-suggested")).toHaveTextContent(/Category suggested for 1 holding/);
+
+    await fireEvent.press(screen.getByTestId("capital-gains-confirm-all"));
+    expect(categoryOf(store, "syn")).toBe("listedEquity");
+    expect(screen.getByTestId("capital-gains-categories-saved")).toHaveTextContent(/Confirmed 1 category\./);
+    expect(screen.queryByTestId("capital-gains-fix-suggested")).toBeNull();
+
+    await fireEvent.press(screen.getByTestId("capital-gains-categories-undo"));
+    expect(categoryOf(store, "syn")).toBeUndefined();
+    expect(screen.getByTestId("capital-gains-fix-suggested")).toBeTruthy();
+    expect(screen.queryByTestId("capital-gains-categories-saved")).toBeNull();
+  });
+
+  it("changes one holding's category from a picker, and the totals follow", async () => {
+    const store = setup();
+    const screen = await open(store);
+    await fireEvent.press(screen.getByTestId("capital-gains-fix-suggested-toggle"));
+    expect(screen.getByTestId("capital-gains-fix-syn:suggested")).toHaveTextContent(/Suggested: Listed equity/);
+
+    await fireEvent.press(screen.getByTestId("capital-gains-change-syn"));
+    await fireEvent.press(screen.getByTestId("capital-gains-category-equityFund"));
+    expect(categoryOf(store, "syn")).toBe("equityFund");
+    expect(screen.getByTestId("capital-gains-categories-saved")).toHaveTextContent(/^Set Synthetic Industries to Equity-oriented fund\.Undo$/);
+    expect(screen.getByTestId("unrealised-equityFund-long-net")).toHaveTextContent("+₹1,000.00");
   });
 });
