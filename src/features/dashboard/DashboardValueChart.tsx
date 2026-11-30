@@ -31,7 +31,9 @@ const dayNumber = (date: string) => Math.round(Date.parse(`${date}T00:00:00Z`) /
  * invested dashed. The header's change includes money added, and says so.
  * Tapping the chart opens Progress. Minimal mode keeps it behind a disclosure.
  */
-export function DashboardValueChart({ live, logStorage, masked, minimal, onOpenProgress, store, today }: {
+export function DashboardValueChart({ leavesOut = [], live, logStorage, masked, minimal, onOpenProgress, store, today }: {
+  /** Parts of the portfolio Progress leaves out, such as Futures and EPF; the note names them. */
+  leavesOut?: readonly string[];
   live: PortfolioValuePoint | null;
   logStorage?: PortfolioValueLogStorage;
   masked: boolean;
@@ -52,7 +54,7 @@ export function DashboardValueChart({ live, logStorage, masked, minimal, onOpenP
         selected={range}
         testID="dashboard-value-range"
       />
-      {model === null ? <View style={styles.placeholder} /> : <ChartBody masked={masked} model={model} onOpenProgress={onOpenProgress} />}
+      {model === null ? <View style={styles.placeholder} /> : <ChartBody leavesOut={leavesOut} masked={masked} model={model} onOpenProgress={onOpenProgress} />}
     </>
   );
   return (
@@ -72,7 +74,12 @@ export function DashboardValueChart({ live, logStorage, masked, minimal, onOpenP
   );
 }
 
-function ChartBody({ masked, model, onOpenProgress }: { masked: boolean; model: ValueChartModel; onOpenProgress?: () => void }) {
+function ChartBody({ leavesOut, masked, model, onOpenProgress }: {
+  leavesOut: readonly string[];
+  masked: boolean;
+  model: ValueChartModel;
+  onOpenProgress?: () => void;
+}) {
   const styles = useStyles();
   const { colors } = useTheme();
   const chart = useMemo(() => {
@@ -162,6 +169,7 @@ function ChartBody({ masked, model, onOpenProgress }: { masked: boolean; model: 
           ? `Daily values from ${formatDate(model.dailyFrom)}; earlier points are month-ends.`
           : "Each point is a saved value; missing days are left out."}
         {model.segments.length > 1 ? " A break means no value was saved for that stretch." : ""}
+        {leavesOut.length > 0 ? ` Leaves out ${leavesOut.join(" and ")}, as Progress does.` : ""}
       </AppText>
     </View>
   );

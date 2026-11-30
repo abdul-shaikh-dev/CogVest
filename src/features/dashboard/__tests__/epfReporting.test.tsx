@@ -2,6 +2,8 @@ import { act, fireEvent, render, renderHook, within } from "@testing-library/rea
 import { DashboardScreen } from "../DashboardScreen";
 import { useDashboard } from "../useDashboard";
 import { createEpfReportingFixture, epfReportingDate } from "@/src/testing/epfReportingFixture";
+import { createPortfolioValueLogStorage, portfolioValueLogStorageKey } from "@/src/services/portfolioValueLogStorage";
+import { createMemoryJsonStorage } from "@/src/services/storage";
 
 test("EPF + PPF + Debt is 200000 once, with unknown capital and no snapshot mutation", async () => {
   const store = createEpfReportingFixture();
@@ -62,4 +64,20 @@ test("the EPF card opens the accounts and describes Progress scope accurately", 
   expect(onOpenEpf).toHaveBeenCalledTimes(1);
   await screen.unmount();
   expect((await render(<DashboardScreen store={store} now={epfReportingDate} />)).queryByTestId("dashboard-open-epf")).toBeNull();
+});
+
+test("the value chart saves Progress's scope, without EPF, and says so (#902)", async () => {
+  const store = createEpfReportingFixture();
+  const storage = createMemoryJsonStorage();
+  const valueLogStorage = createPortfolioValueLogStorage(storage);
+  // An earlier saved day, so the chart has two points to draw.
+  valueLogStorage.record({ date: "2025-12-31", value: 55000, invested: 50000, cash: 0 });
+  const screen = await render(<DashboardScreen store={store} now={epfReportingDate} valueLogStorage={valueLogStorage} />);
+  await act(async () => {
+    await new Promise((resolve) => requestAnimationFrame(() => resolve(undefined)));
+  });
+  // The Dashboard total is 2,00,000 with EPF's 1,40,000; the chart joins month-ends, which leave EPF out.
+  const saved = storage.getItem<{ points: { date: string; value: number }[] }>(portfolioValueLogStorageKey)?.points.at(-1);
+  expect(saved?.value).toBe(60000);
+  expect(screen.getByTestId("dashboard-value-note")).toHaveTextContent(/Leaves out EPF, as Progress does\.$/);
 });

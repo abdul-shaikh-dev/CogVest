@@ -111,16 +111,22 @@ export function DashboardScreen({
   const pendingFuturesCount = dashboard.futuresContributions.filter((item) => item.status === "pending").length;
   const hasCompleteValuation =
     dashboard.rollupTotals.valuationCoverage.status === "complete";
-  // Today's fully priced total for the value chart's daily log (#902).
+  // Today's fully priced value for the value chart's daily log (#902). It
+  // uses Progress's scope, without Futures or EPF, so it joins the month-ends.
   const today = formatLocalCalendarDate(currentDate);
-  const liveValue = hasCompleteValuation && dashboard.totalValue !== null && !dashboard.isRefreshing
+  const chartTotals = dashboard.progressScopeTotals;
+  const liveValue = chartTotals.valuationCoverage.status === "complete" && chartTotals.totalCurrentValue !== null && !dashboard.isRefreshing
     ? {
       date: today,
-      value: dashboard.totalValue,
-      invested: dashboard.investedCapitalComplete ? dashboard.rollupTotals.totalInvested : null,
+      value: chartTotals.totalCurrentValue,
+      invested: chartTotals.totalInvested,
       cash: dashboard.cashBalance,
     }
     : null;
+  const chartLeavesOut = [
+    ...(dashboard.futuresContributions.length > 0 ? ["Futures"] : []),
+    ...(dashboard.epfSummary.accountCount > 0 ? ["EPF"] : []),
+  ];
   // The home-screen widget shows this same valuation (#786).
   useDashboardWidgetSync({
     appLockStore,
@@ -210,6 +216,7 @@ export function DashboardScreen({
 
         {dashboard.hasPortfolioRecords ? (
           <DashboardValueChart
+            leavesOut={chartLeavesOut}
             live={liveValue}
             logStorage={valueLogStorage}
             masked={dashboard.maskWealthValues}

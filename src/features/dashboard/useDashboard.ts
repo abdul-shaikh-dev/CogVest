@@ -96,6 +96,8 @@ export type DashboardState = {
   refresh: () => Promise<QuoteRefreshResult>;
   refreshError?: string;
   rollupRows: ConsolidatedHoldingRow[];
+  /** Holdings, Cash, PPF and fixed deposits: the scope of Progress and month-end snapshots, without Futures or EPF. */
+  progressScopeTotals: PortfolioRollupTotals;
   rollupTotals: PortfolioRollupTotals;
   sectorAllocation: MetadataAllocationItem[];
   /** The home-screen widget opt-in (#786). */
@@ -252,6 +254,7 @@ export function useDashboard({
     quoteTimedOut,
     refresh,
     refreshError,
+    progressScopeTotals: derived.spotRollupTotals,
     rollupRows: derived.rollupRows,
     rollupTotals,
     sectorAllocation: derived.sectorAllocation,
