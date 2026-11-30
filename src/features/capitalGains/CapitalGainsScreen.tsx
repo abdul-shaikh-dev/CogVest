@@ -99,7 +99,7 @@ export function CapitalGainsScreen({
               If sold on {formatDate(today)} at the latest prices on Holdings.
             </AppText>
             {fetching}
-            {view.unrealised ? <UnrealisedView assets={assets} masked={view.masked} report={view.unrealised} /> : null}
+            {view.unrealised ? <UnrealisedView assets={assets} masked={view.masked} onSetCategories={view.setTaxCategories} report={view.unrealised} /> : null}
           </>
         ) : (
           <>
@@ -131,6 +131,7 @@ export function CapitalGainsScreen({
             {fetching}
             {report.status === "ready" ? (
               <RealisedView
+                onSetCategories={view.setTaxCategories}
                 assets={assets}
                 exportMessage={exportMessage}
                 masked={view.masked}

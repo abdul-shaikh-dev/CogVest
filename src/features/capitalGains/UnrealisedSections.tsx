@@ -6,14 +6,16 @@ import type { UnrealisedReport } from "@/src/domain/capitalGains";
 import { spacing, createThemedStyles } from "@/src/theme";
 import type { Asset } from "@/src/types";
 
-import { FixSection } from "./CapitalGainsSections";
+import { FixSection, type SetCategories } from "./FixSection";
 import { CategoryCard, HeroLine, SummaryHero } from "./CapitalGainsSummary";
 import { netOfTotals, totalsRows } from "./capitalGainsView";
 import { UnrealisedHoldingList } from "./UnrealisedHoldings";
 import { unrealisedFixItems, unrealisedHoldingRows } from "./unrealisedView";
 
 /** Unrealised gains on what is still held (#925), laid out like the realised view (#926). */
-export function UnrealisedView({ assets, masked, report }: { assets: readonly Asset[]; masked: boolean; report: UnrealisedReport }) {
+export function UnrealisedView({ assets, masked, onSetCategories, report }: {
+  assets: readonly Asset[]; masked: boolean; onSetCategories: SetCategories; report: UnrealisedReport;
+}) {
   const styles = useStyles();
   const [holdingsOpen, setHoldingsOpen] = useState(false);
   const groups = totalsRows(report);
@@ -43,7 +45,7 @@ export function UnrealisedView({ assets, masked, report }: { assets: readonly As
           ) : null}
         </SummaryHero>
       )}
-      <FixSection items={unrealisedFixItems(report, assets)} />
+      <FixSection items={unrealisedFixItems(report, assets)} onSetCategories={onSetCategories} />
       <CategoryCard masked={masked} testIDPrefix="unrealised-" title="By category" totals={report.totals} />
       {rows.length === 0 ? null : (
         <PremiumCard section style={styles.group} testID="unrealised-holdings">

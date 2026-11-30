@@ -36,6 +36,7 @@ import type {
   FixedDeposit,
   SipTemplate,
   SellTrade,
+  TaxCategory,
   Trade,
 } from "@/src/types";
 
@@ -135,6 +136,11 @@ export type PortfolioStoreState = RawPortfolioSnapshot & {
   correctAsset: (asset: Asset) => AssetCorrectionResult;
   /** Applies confirmed sector and ETF suggestions (#823) in one write. */
   applyAssetClassifications: (changes: AssetClassificationChange[]) => AssetClassificationResult;
+  /**
+   * Confirms, changes or clears the tax category of several assets in one
+   * update (#932). Null clears it, back to a suggestion; Undo uses that.
+   */
+  setTaxCategories: (changes: TaxCategoryChange[]) => TaxCategoryResult;
   correctTrade: (trade: TradeCorrectionInput) => TradeCorrectionResult;
   correctOpeningPosition: (
     openingPosition: OpeningPosition,
@@ -391,6 +397,12 @@ export type AssetClassificationChange = {
   sectorBasis?: Asset["sectorBasis"];
   sectorType?: Asset["sectorType"];
 };
+
+export type TaxCategoryChange = { assetId: string; taxCategory: TaxCategory | null };
+
+export type TaxCategoryResult =
+  | { applied: number; status: "applied" }
+  | { assetId: string; reason: "invalidCategory" | "notCovered" | "notFound"; status: "rejected" };
 
 export type AssetClassificationResult =
   | { applied: number; status: "applied" }
