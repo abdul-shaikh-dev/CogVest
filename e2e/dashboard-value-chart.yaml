@@ -1,0 +1,53 @@
+appId: ${APP_ID}
+---
+# Value over time on the Dashboard (#902). The visual QA seed has month-ends
+# from Nov 2025 to May 2026 and fully priced holdings, so 1Y shows those
+# month-ends plus today's saved value, and says where daily values begin.
+- launchApp:
+    clearState: true
+- extendedWaitUntil:
+    visible:
+      id: dashboard-screen
+    timeout: 120000
+- openLink: "${SCHEME}:///visual-qa-seed?token=cogvest-local-visual-qa"
+- assertVisible: "Replace local developer data?"
+- tapOn: "Replace with visual QA data"
+- extendedWaitUntil:
+    visible: "Visual QA portfolio seeded."
+    timeout: 30000
+- openLink: "${SCHEME}:///dashboard"
+- scrollUntilVisible:
+    element:
+      id: dashboard-value-chart
+    direction: DOWN
+- assertVisible:
+    id: dashboard-value-range-1Y
+    checked: true
+# selector: the change label and the note are under test
+- assertVisible: "Change including money added"
+- assertVisible:
+    id: dashboard-value-note
+    text: ".*Daily values from .*; earlier points are month-ends\\."
+- takeScreenshot: .expo/dashboard-value-chart-${SHOT}-1y
+# All also starts at the first month-end, Nov 2025.
+- tapOn:
+    id: dashboard-value-range-ALL
+- assertVisible:
+    id: dashboard-value-range-ALL
+    checked: true
+- assertVisible:
+    id: dashboard-value-change
+# 1M has only today's value: not enough to draw.
+- tapOn:
+    id: dashboard-value-range-1M
+- assertVisible:
+    id: dashboard-value-empty
+- tapOn:
+    id: dashboard-value-range-1Y
+# Tapping the chart opens Progress.
+- tapOn:
+    id: dashboard-value-plot
+- extendedWaitUntil:
+    visible:
+      id: progress-screen
+    timeout: 20000
