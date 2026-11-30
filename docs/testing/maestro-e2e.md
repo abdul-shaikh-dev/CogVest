@@ -71,6 +71,13 @@ Every run ends with a summary listing each flow's result, its duration and,
 for a failure, the failing step. A failing flow does not stop the run; the
 command still exits non-zero when any flow fails.
 
+Consecutive flows run in one Maestro session, which saves the session's
+start-up (about five seconds) for every flow after the first. A flow that needs
+device setup first (files pushed for a picker, the backup folder emptied)
+starts a new session right after its setup, so it runs as it would alone. Each
+flow's result and time come from Maestro's JUnit report; flow times exclude
+start-up, which the total includes (#905).
+
 Flows declare `appId: ${APP_ID}` and open links as `${SCHEME}://`. Run them
 through `scripts/maestro-run.mjs` (the commands above, or
 `node scripts/maestro-run.mjs <flow>` for flows outside `e2e/`), which passes
@@ -99,9 +106,10 @@ devices attached and no `ANDROID_SERIAL`, or with a serial that isn't
 attached, it stops without running anything. A physical phone needs an arm64
 build (`-PreactNativeArchitectures=arm64-v8a`).
 
-The runner also guards against a frozen device. Before each flow it checks that
-the device answers a shell command. A flow that prints nothing for 5 minutes
-(`MAESTRO_STALL_MINUTES` changes this) is stopped and fails as stalled. If the
+The runner also guards against a frozen device. Before each session it checks
+that the device answers a shell command. A session that prints nothing for 5
+minutes (`MAESTRO_STALL_MINUTES` changes this) is stopped, and its unfinished
+flows fail as stalled. If the
 device then doesn't answer, the remaining flows are listed as not run instead
 of hanging. Restart the emulator and rerun them. Avoid running Jest or Gradle
 builds during a Maestro run: they load the PC enough to freeze the emulator.
@@ -112,6 +120,9 @@ builds during a Maestro run: they load the PC enough to freeze the emulator.
   primary journey, each asserting stored results. Run it for every change to
   UI or `e2e/`. Its budget is 15 minutes on the reference AVD. The runner warns
   when the tier goes over; swap a slow flow out rather than raising the budget.
+  Time the tier on a freshly booted emulator: after many hours up, the same
+  flows ran about 25% slower (#905). Cold-boot it before a timed run, for
+  example `emulator -avd CogVest_UX_Proof -no-snapshot-load`.
 - **Full tier** (`defaultFlows`, every top-level `e2e/*.yaml`): run it weekly
   and before any release gate. Record the result in [`e2e-runs.md`](e2e-runs.md).
 - **Standalone flows** (`e2e/standalone/`): run them by path when a change
