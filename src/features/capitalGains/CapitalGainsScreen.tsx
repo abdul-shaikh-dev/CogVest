@@ -3,9 +3,10 @@ import { StyleSheet, View } from "react-native";
 import type { StoreApi } from "zustand/vanilla";
 
 import {
-  AppButton, AppText, BottomSheet, IconButton, PremiumCard, ScreenContainer, ScreenHeader,
+  AppButton, AppText, BottomSheet, IconButton, PremiumCard, ScreenContainer, ScreenHeader, SegmentedControl, type SegmentedOption,
 } from "@/src/components/common";
 import { capitalGainsCsv, capitalGainsCsvFileName, financialYearRange, july2024ChangeDate } from "@/src/domain/capitalGains";
+import { formatLocalCalendarDate } from "@/src/domain/dates";
 import { formatDate } from "@/src/domain/formatters";
 import { saveCapitalGainsCsv } from "@/src/services/import-export/capitalGainsCsvFile";
 import { getPortfolioStore, type PortfolioStoreState } from "@/src/store";
@@ -13,12 +14,18 @@ import { spacing, createThemedStyles } from "@/src/theme";
 
 import { FixSection, SalesSection, TotalsSection } from "./CapitalGainsSections";
 import { fixItems } from "./capitalGainsView";
-import { useCapitalGains, type FetchHistoricalPrice } from "./useCapitalGains";
+import { UnrealisedView } from "./UnrealisedSections";
+import { useCapitalGains, type CapitalGainsMode, type FetchHistoricalPrice } from "./useCapitalGains";
 
 export const capitalGainsDisclaimer =
   "A summary of your recorded sales to check before filing. Not tax advice. It doesn't apply loss set-off, carry-forward, slab rates, surcharge or cess.";
 
-/** Realised capital gains for one financial year, read-only (#900). */
+const modeOptions: SegmentedOption<CapitalGainsMode>[] = [
+  { label: "Realised", testID: "capital-gains-mode-realised", value: "realised" },
+  { label: "Unrealised", testID: "capital-gains-mode-unrealised", value: "unrealised" },
+];
+
+/** Realised capital gains for one financial year (#900), and unrealised gains on what is still held (#925). Read-only. */
 export function CapitalGainsScreen({
   fetchHistoricalPrice,
   now = new Date(),
@@ -41,6 +48,7 @@ export function CapitalGainsScreen({
   const yearIndex = view.years.indexOf(view.year);
   const label = financialYearRange(view.year).label;
   const report = view.report;
+  const today = formatLocalCalendarDate(now);
 
   async function exportCsv() {
     if (report.status !== "ready" || saving) return;
@@ -73,63 +81,84 @@ export function CapitalGainsScreen({
           )}
         />
         <AppText color="secondary" testID="capital-gains-disclaimer">{capitalGainsDisclaimer}</AppText>
+        <SegmentedControl
+          accessibilityLabel="Gains to show"
+          onSelect={view.setMode}
+          options={modeOptions}
+          selected={view.mode}
+          testID="capital-gains-mode"
+        />
 
-        <View style={styles.yearRow}>
-          <IconButton
-            accessibilityLabel="Earlier year"
-            disabled={yearIndex >= view.years.length - 1}
-            icon="chevron-back"
-            onPress={() => view.setYear(view.years[yearIndex + 1])}
-            testID="capital-gains-year-earlier"
-          />
-          <AppText accessibilityLiveRegion="polite" testID="capital-gains-year" variant="section" weight="bold">{label}</AppText>
-          <IconButton
-            accessibilityLabel="Later year"
-            disabled={yearIndex <= 0}
-            icon="chevron-forward"
-            onPress={() => view.setYear(view.years[yearIndex - 1])}
-            testID="capital-gains-year-later"
-          />
-        </View>
-        <AppText color="secondary" variant="caption">
-          {formatDate(financialYearRange(view.year).from)} to {formatDate(financialYearRange(view.year).to)}.
-          {view.year === 2024 ? ` Rates and holding periods changed on ${formatDate(july2024ChangeDate)}; each sale uses the rules on its date.` : ""}
-          {" "}Matched first in, first out. Fees count; imported taxes such as STT are left out.
-        </AppText>
-        {yearIndex === view.years.length - 1 ? (
-          <AppText color="secondary" testID="capital-gains-first-year" variant="caption">
-            Reports start at FY 2024-25. Earlier years used different rates, exemptions and indexation, so they aren't covered.
-          </AppText>
-        ) : null}
-        {view.fetchingJan2018 ? (
-          <AppText color="secondary" testID="capital-gains-fetching" variant="caption">Fetching 31 Jan 2018 prices…</AppText>
-        ) : null}
-
-        {report.status === "ready" ? (
+        {view.mode === "unrealised" ? (
           <>
-            <TotalsSection masked={view.masked} report={report} />
-            <FixSection items={fixItems(report, assets)} />
-            <SalesSection assets={assets} masked={view.masked} report={report} />
-            <PremiumCard section style={styles.group}>
-              <AppButton
-                disabled={report.sales.length === 0}
-                onPress={() => {
-                  setExportMessage(undefined);
-                  setConfirmingExport(true);
-                }}
-                testID="capital-gains-export"
-                title="Export CSV"
-                variant="secondary"
-              />
-              {exportMessage ? (
-                <AppText accessibilityLiveRegion="polite" color="secondary" testID="capital-gains-export-status" variant="caption">
-                  {exportMessage}
-                </AppText>
-              ) : null}
-            </PremiumCard>
+            <AppText color="secondary" testID="unrealised-as-of" variant="caption">
+              As of {formatDate(today)}, at the latest prices on Holdings. Units still held, matched first in, first out.
+            </AppText>
+            {view.fetchingJan2018 ? (
+              <AppText color="secondary" testID="capital-gains-fetching" variant="caption">Fetching 31 Jan 2018 prices…</AppText>
+            ) : null}
+            {view.unrealised ? <UnrealisedView assets={assets} masked={view.masked} report={view.unrealised} /> : null}
           </>
         ) : (
-          <AppText color="secondary">This year isn't supported.</AppText>
+          <>
+            <View style={styles.yearRow}>
+              <IconButton
+                accessibilityLabel="Earlier year"
+                disabled={yearIndex >= view.years.length - 1}
+                icon="chevron-back"
+                onPress={() => view.setYear(view.years[yearIndex + 1])}
+                testID="capital-gains-year-earlier"
+              />
+              <AppText accessibilityLiveRegion="polite" testID="capital-gains-year" variant="section" weight="bold">{label}</AppText>
+              <IconButton
+                accessibilityLabel="Later year"
+                disabled={yearIndex <= 0}
+                icon="chevron-forward"
+                onPress={() => view.setYear(view.years[yearIndex - 1])}
+                testID="capital-gains-year-later"
+              />
+            </View>
+            <AppText color="secondary" variant="caption">
+              {formatDate(financialYearRange(view.year).from)} to {formatDate(financialYearRange(view.year).to)}.
+              {view.year === 2024 ? ` Rates and holding periods changed on ${formatDate(july2024ChangeDate)}; each sale uses the rules on its date.` : ""}
+              {" "}Matched first in, first out. Fees count; imported taxes such as STT are left out.
+            </AppText>
+            {yearIndex === view.years.length - 1 ? (
+              <AppText color="secondary" testID="capital-gains-first-year" variant="caption">
+                Reports start at FY 2024-25. Earlier years used different rates, exemptions and indexation, so they aren't covered.
+              </AppText>
+            ) : null}
+            {view.fetchingJan2018 ? (
+              <AppText color="secondary" testID="capital-gains-fetching" variant="caption">Fetching 31 Jan 2018 prices…</AppText>
+            ) : null}
+    
+            {report.status === "ready" ? (
+              <>
+                <TotalsSection masked={view.masked} report={report} />
+                <FixSection items={fixItems(report, assets)} />
+                <SalesSection assets={assets} masked={view.masked} report={report} />
+                <PremiumCard section style={styles.group}>
+                  <AppButton
+                    disabled={report.sales.length === 0}
+                    onPress={() => {
+                      setExportMessage(undefined);
+                      setConfirmingExport(true);
+                    }}
+                    testID="capital-gains-export"
+                    title="Export CSV"
+                    variant="secondary"
+                  />
+                  {exportMessage ? (
+                    <AppText accessibilityLiveRegion="polite" color="secondary" testID="capital-gains-export-status" variant="caption">
+                      {exportMessage}
+                    </AppText>
+                  ) : null}
+                </PremiumCard>
+              </>
+            ) : (
+              <AppText color="secondary">This year isn't supported.</AppText>
+            )}
+          </>
         )}
       </View>
       <BottomSheet

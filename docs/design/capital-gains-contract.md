@@ -119,6 +119,32 @@ Tax payable, slab rates, surcharge, cess, rebates, set-off and
 carry-forward of losses, TDS, NRI rules, intraday or F&O income, unlisted
 shares, property, indexation, and section 54 exemptions.
 
+## Unrealised gains (#925)
+
+A Realised | Unrealised switch at the top of the screen. Unrealised shows what
+the units still held would gain if sold today; nothing computes tax.
+
+- Lots: the same FIFO replay as the realised report (categories, splits,
+  bonuses, demergers, opening positions), up to today. Only lots with units
+  left are shown.
+- Price: the price the Holdings screen uses for the holding (latest quote, or
+  a newer manual price), in INR only. Without one, the lot is listed as
+  needing a price and left out of the totals.
+- Cost: as for a sale. For listed equity and equity funds bought before
+  1 February 2018, the cost is the higher of cost and the lower of the
+  31 January 2018 value and today's value.
+- Term: as if sold today. A short-term lot that turns long-term with time
+  shows the first day it counts as long-term. Debt units bought from
+  1 April 2023 stay short-term, so they show no date.
+- Totals by category and term, as in the realised report.
+- Exemption left this year: the yearly long-term equity exemption less this
+  financial year's realised long-term equity net gain (never below zero, and
+  a net loss uses none of it).
+- To check: a missing price, purchase date or 31 January 2018 value, a
+  suggested category, and holdings in other currencies. Accounts that aren't
+  capital gains, such as PPF or deposits, are left out without a note.
+- Values follow masking. There is no CSV export for unrealised gains.
+
 ## Owner decisions (30 November 2026)
 
 1. **The confirmed tax category is stored on the asset** in an optional

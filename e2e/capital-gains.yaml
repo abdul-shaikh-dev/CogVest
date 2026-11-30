@@ -93,3 +93,33 @@ appId: ${APP_ID}
     id: capital-gains-export-cancel
 - assertNotVisible:
     id: capital-gains-export-confirm
+# Unrealised (#925): units still held, at the cached price of 150.
+- scrollUntilVisible:
+    element:
+      id: capital-gains-mode-unrealised
+    direction: UP
+- tapOn:
+    id: capital-gains-mode-unrealised
+- assertVisible:
+    id: unrealised-as-of
+- assertVisible:
+    id: unrealised-listedEquity-long-net
+    text: "₹1,000.00"
+- assertVisible:
+    id: unrealised-listedEquity-short-net
+    text: "-₹500.00"
+- scrollUntilVisible:
+    element:
+      id: unrealised-exemption-left
+    direction: DOWN
+- assertVisible:
+    id: unrealised-exemption-left
+    text: "₹1,25,000.00"
+- scrollUntilVisible:
+    element:
+      id: unrealised-holding-cgqa-held-gain
+    direction: DOWN
+- assertVisible:
+    id: unrealised-holding-cgqa-held-gain
+    text: "₹500.00"
+- takeScreenshot: .expo/capital-gains-${SHOT}-unrealised

@@ -1,7 +1,8 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { StoreApi } from "zustand/vanilla";
 
-import { buildCapitalGainsReport } from "@/src/domain/capitalGains";
+import { calculateHoldings } from "@/src/domain/calculations/holdings";
+import { buildCapitalGainsReport, buildUnrealisedGains } from "@/src/domain/capitalGains";
 import { formatLocalCalendarDate } from "@/src/domain/dates";
 import { usePortfolioFields } from "@/src/hooks";
 import { resolveHistoricalPrice } from "@/src/services/quotes";
@@ -9,10 +10,16 @@ import type { HistoricalPriceProviderInput } from "@/src/services/quotes/types";
 import type { PortfolioStoreState } from "@/src/store";
 
 import { assetsNeedingJan2018Value, capitalGainsYears, jan2018Month, jan2018Prices } from "./capitalGainsView";
+import { unrealisedAssetsNeedingJan2018Value, unrealisedPrices } from "./unrealisedView";
 
 export type FetchHistoricalPrice = typeof resolveHistoricalPrice;
+export type CapitalGainsMode = "realised" | "unrealised";
 
-/** The report for the chosen year, fetching any missing 31 January 2018 closes once per visit (#900). */
+/**
+ * The realised report for the chosen year (#900) and the unrealised gains on
+ * what is still held (#925), fetching any missing 31 January 2018 closes once
+ * per visit.
+ */
 export function useCapitalGains({
   fetchHistoricalPrice = resolveHistoricalPrice,
   now,
@@ -23,16 +30,30 @@ export function useCapitalGains({
   store: StoreApi<PortfolioStoreState>;
 }) {
   const state = usePortfolioFields(store, [
-    "assets", "historicalQuoteCache", "openingPositions", "preferences", "trades", "updatePreferences", "upsertHistoricalQuote",
+    "assets", "historicalQuoteCache", "openingPositions", "preferences", "quoteCache", "trades", "updatePreferences",
+    "upsertHistoricalQuote",
   ]);
   const today = formatLocalCalendarDate(now);
   const years = capitalGainsYears(today);
   const [year, setYear] = useState(years[0]);
+  const [mode, setMode] = useState<CapitalGainsMode>("realised");
   const prices = useMemo(() => jan2018Prices(state.assets, state.historicalQuoteCache), [state.assets, state.historicalQuoteCache]);
   const report = useMemo(() => buildCapitalGainsReport({
     assets: state.assets, trades: state.trades, openingPositions: state.openingPositions,
     financialYearStart: year, jan2018Prices: prices, through: today,
   }), [prices, state.assets, state.openingPositions, state.trades, today, year]);
+  const unrealised = useMemo(() => {
+    if (mode !== "unrealised") return null;
+    // Valued as the Holdings screen values them; only the calendar day matters.
+    const holdings = calculateHoldings({
+      assets: state.assets, now: new Date(`${today}T12:00:00`), openingPositions: state.openingPositions,
+      quoteCache: state.quoteCache, trades: state.trades,
+    });
+    return buildUnrealisedGains({
+      assets: state.assets, trades: state.trades, openingPositions: state.openingPositions,
+      jan2018Prices: prices, asOf: today, prices: unrealisedPrices(holdings),
+    });
+  }, [mode, prices, state.assets, state.openingPositions, state.quoteCache, state.trades, today]);
 
   const attempted = useRef(new Set<string>());
   const mounted = useRef(true);
@@ -44,7 +65,9 @@ export function useCapitalGains({
   }, []);
   // Assets whose fetch has finished this visit, whether or not it found a close.
   const [finished, setFinished] = useState<ReadonlySet<string>>(() => new Set());
-  const needed = assetsNeedingJan2018Value(report);
+  const needed = [...new Set([
+    ...assetsNeedingJan2018Value(report), ...(unrealised ? unrealisedAssetsNeedingJan2018Value(unrealised) : []),
+  ])];
   const neededKey = needed.join(",");
   useEffect(() => {
     const ids = neededKey ? neededKey.split(",").filter((id) => !attempted.current.has(id)) : [];
@@ -69,9 +92,12 @@ export function useCapitalGains({
     assets: state.assets,
     fetchingJan2018: needed.some((id) => !finished.has(id)),
     masked: state.preferences.maskWealthValues,
+    mode,
     report,
+    setMode,
     setYear,
     toggleMask: () => state.updatePreferences({ maskWealthValues: !state.preferences.maskWealthValues }),
+    unrealised,
     year,
     years,
   };
