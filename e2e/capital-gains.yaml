@@ -159,5 +159,13 @@ appId: ${APP_ID}
     direction: DOWN
 - assertVisible:
     id: unrealised-holding-cgqa-held-gain
-    text: "₹500.00"
+    text: "+₹500.00"
+- assertNotVisible:
+    id: unrealised-holding-cgqa-held-lots
+- tapOn:
+    id: unrealised-holding-cgqa-held-toggle
+- scrollUntilVisible:
+    element:
+      id: unrealised-holding-cgqa-held-lots
+    direction: DOWN
 - takeScreenshot: .expo/capital-gains-${SHOT}-unrealised

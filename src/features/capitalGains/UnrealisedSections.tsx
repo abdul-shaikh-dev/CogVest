@@ -1,30 +1,16 @@
 import { useState } from "react";
 import { StyleSheet, View } from "react-native";
 
-import { AppText, DisclosureButton, MaskedValue, PremiumCard } from "@/src/components/common";
+import { AppText, DisclosureButton, PremiumCard } from "@/src/components/common";
 import type { UnrealisedReport } from "@/src/domain/capitalGains";
-import { formatDate, formatINR } from "@/src/domain/formatters";
 import { spacing, createThemedStyles } from "@/src/theme";
 import type { Asset } from "@/src/types";
 
 import { FixSection } from "./CapitalGainsSections";
 import { CategoryCard, HeroLine, SummaryHero } from "./CapitalGainsSummary";
 import { netOfTotals, totalsRows } from "./capitalGainsView";
-import { unrealisedFixItems, unrealisedHoldingRows, unrealisedLotSummary } from "./unrealisedView";
-
-const unitsLabel = (quantity: number) => `${quantity} unit${quantity === 1 ? "" : "s"}`;
-
-function Line({ label, masked, testID, value }: { label: string; masked: boolean; testID?: string; value: number }) {
-  const styles = useStyles();
-  return (
-    <View style={styles.line}>
-      <AppText color="secondary">{label}</AppText>
-      <MaskedValue masked={masked} testID={testID} value={formatINR(value)} weight="medium" />
-    </View>
-  );
-}
-
-const gainLabel = (value: number) => (value < 0 ? "Loss" : "Gain");
+import { UnrealisedHoldingList } from "./UnrealisedHoldings";
+import { unrealisedFixItems, unrealisedHoldingRows } from "./unrealisedView";
 
 /** Unrealised gains on what is still held (#925), laid out like the realised view (#926). */
 export function UnrealisedView({ assets, masked, report }: { assets: readonly Asset[]; masked: boolean; report: UnrealisedReport }) {
@@ -65,42 +51,15 @@ export function UnrealisedView({ assets, masked, report }: { assets: readonly As
             expanded={holdingsOpen}
             onPress={() => setHoldingsOpen((open) => !open)}
             testID="unrealised-holdings-toggle"
-            title={`Holdings, lot by lot · ${rows.length}`}
+            title={`By holding · ${rows.length}`}
           />
-          {holdingsOpen ? rows.map((row) => (
-            <View key={row.assetId} style={styles.holding} testID={`unrealised-holding-${row.assetId}`}>
-              <AppText weight="bold">{row.title}</AppText>
-              <AppText color="secondary" variant="caption">{row.category}</AppText>
-              <Line label="Value" masked={masked} value={row.value} />
-              <Line label={gainLabel(row.gain)} masked={masked} testID={`unrealised-holding-${row.assetId}-gain`} value={row.gain} />
-              {row.lots.map((lot, index) => (
-                <View key={`${lot.recordId}-${index}`} style={styles.lot}>
-                  <AppText variant="caption">
-                    {lot.acquiredOn ? `Bought ${formatDate(lot.acquiredOn)}` : "Purchase date not recorded"} · {unitsLabel(lot.quantity)}
-                    {lot.source === "bonus" ? " · bonus" : lot.source === "demerger" ? " · demerger" : lot.source === "opening" ? " · opening position" : ""}
-                  </AppText>
-                  <AppText color="secondary" variant="caption">{unrealisedLotSummary(lot)}</AppText>
-                  {lot.costUsed === null ? null : <Line label="Cost" masked={masked} value={lot.costUsed} />}
-                  {lot.jan2018Value === undefined ? null : (
-                    <AppText color="secondary" variant="caption">
-                      {masked ? "31 Jan 2018 close counts toward cost" : `31 Jan 2018 close ${formatINR(lot.jan2018Value)} counts toward cost`}
-                    </AppText>
-                  )}
-                  {lot.gain === null ? null : <Line label={gainLabel(lot.gain)} masked={masked} value={lot.gain} />}
-                </View>
-              ))}
-            </View>
-          )) : null}
+          {holdingsOpen ? <UnrealisedHoldingList masked={masked} rows={rows} /> : null}
         </PremiumCard>
       )}
     </>
   );
 }
 
-const useStyles = createThemedStyles((colors) => StyleSheet.create({
+const useStyles = createThemedStyles(() => StyleSheet.create({
   group: { gap: spacing.sm },
-  holding: { borderBottomColor: colors.border.subtle, borderBottomWidth: StyleSheet.hairlineWidth, gap: spacing.xs, paddingBottom: spacing.md },
-  line: { alignItems: "center", flexDirection: "row", flexWrap: "wrap", gap: spacing.sm, justifyContent: "space-between" },
-  lot: { borderLeftColor: colors.border.subtle, borderLeftWidth: 2, gap: spacing.xs, paddingLeft: spacing.sm },
-  term: { gap: spacing.xs },
 }));

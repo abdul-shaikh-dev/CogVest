@@ -5,7 +5,7 @@ import { formatDate } from "@/src/domain/formatters";
 import { normalizeMoney, sumFinancialValues } from "@/src/domain/precision";
 import type { Asset, Holding } from "@/src/types";
 
-import { termLabels, type FixItem } from "./capitalGainsView";
+import { suggestionItem, termLabels, withGroupedSuggestions, type FixItem } from "./capitalGainsView";
 
 /** Pure view logic for unrealised gains (#925). */
 
@@ -52,8 +52,8 @@ export function unrealisedFixItems(report: UnrealisedReport, assets: readonly As
   }
   for (const holding of report.holdings) {
     if (holding.categorySource === "suggested") {
-      add(`${holding.assetId}:suggested`, holding.assetId,
-        `Category suggested as ${taxCategoryLabels[holding.category]}. Confirm it on the holding's edit screen.`);
+      const key = `${holding.assetId}:suggested`;
+      if (!items.has(key)) items.set(key, suggestionItem(holding.assetId, name(holding.assetId), holding.category));
     }
     for (const lot of holding.lots) {
       if (lot.status === "ok") continue;
@@ -61,7 +61,7 @@ export function unrealisedFixItems(report: UnrealisedReport, assets: readonly As
       add(`${holding.assetId}:${fix.key}`, holding.assetId, fix.detail);
     }
   }
-  return [...items.values()];
+  return withGroupedSuggestions([...items.values()]);
 }
 
 export function unrealisedLotSummary(lot: UnrealisedLot) {
@@ -81,15 +81,42 @@ export type UnrealisedHoldingRow = {
   /** Totals over the lots that could be valued. */
   value: number;
   gain: number;
+  /** Gain on long-term and short-term lots, or null when no lot has that term. */
+  longGain: number | null;
+  shortGain: number | null;
+  /** The first day a short-term lot turns long-term. */
+  nextLongTermOn: string | null;
   lots: UnrealisedLot[];
 };
+
+const lotSources: Partial<Record<UnrealisedLot["source"], string>> = {
+  bonus: "bonus", demerger: "demerger", opening: "opening position", transferIn: "moved in",
+};
+
+/** One lot as a single line: when it was bought, how many units, and its source. */
+export function unrealisedLotTitle(lot: UnrealisedLot) {
+  const units = `${lot.quantity} unit${lot.quantity === 1 ? "" : "s"}`;
+  const source = lotSources[lot.source];
+  return [lot.acquiredOn ? formatDate(lot.acquiredOn) : "No purchase date", units, source].filter(Boolean).join(" · ");
+}
+
+/** Lots as their count, so a monthly SIP's history reads as a number, not a list. */
+export const lotCountLabel = (count: number) => `${count} lot${count === 1 ? "" : "s"}`;
 
 /** One row per holding, largest value first; a holding with nothing valued sorts last. */
 export function unrealisedHoldingRows(report: UnrealisedReport, assets: readonly Asset[]): UnrealisedHoldingRow[] {
   const names = new Map(assets.map((asset) => [asset.id, asset.name]));
   const row = (holding: UnrealisedHolding): UnrealisedHoldingRow => {
     const valued = holding.lots.filter((lot) => lot.status === "ok");
+    const termGain = (term: "long" | "short") => {
+      const lots = valued.filter((lot) => lot.term === term);
+      return lots.length === 0 ? null : normalizeMoney(sumFinancialValues(lots.map((lot) => lot.gain ?? 0)));
+    };
+    const turning = valued.flatMap((lot) => (lot.longTermFrom ? [lot.longTermFrom] : [])).sort();
     return {
+      longGain: termGain("long"),
+      shortGain: termGain("short"),
+      nextLongTermOn: turning[0] ?? null,
       assetId: holding.assetId,
       title: names.get(holding.assetId) ?? "Unknown holding",
       category: taxCategoryLabels[holding.category],

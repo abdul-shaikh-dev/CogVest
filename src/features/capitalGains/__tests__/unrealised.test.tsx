@@ -6,7 +6,9 @@ import { createPortfolioStore } from "@/src/store";
 import type { Asset, Holding, Quote, Trade } from "@/src/types";
 
 import { CapitalGainsScreen } from "../CapitalGainsScreen";
-import { unrealisedFixItems, unrealisedHoldingRows, unrealisedLotSummary, unrealisedPrices } from "../unrealisedView";
+import {
+  unrealisedFixItems, unrealisedHoldingRows, unrealisedLotSummary, unrealisedLotTitle, unrealisedPrices,
+} from "../unrealisedView";
 
 // Synthetic holdings only.
 const stock: Asset = { id: "syn", name: "Synthetic Industries", symbol: "SYN", ticker: "SYN.NS", currency: "INR",
@@ -36,13 +38,15 @@ describe("unrealised gains view (#925)", () => {
     const rows = unrealisedHoldingRows(report, [stock, fresh]);
     expect(rows.map((row) => [row.title, row.value, row.gain])).toEqual([["Synthetic Industries", 2000, 1000], ["New Synthetic", 0, 0]]);
     expect(unrealisedLotSummary(rows[0].lots[0])).toMatch(/^Long-term · held \d+ days$/);
+    expect([rows[0].longGain, rows[0].shortGain, rows[0].nextLongTermOn]).toEqual([1000, null, null]);
+    expect(unrealisedLotTitle(rows[0].lots[0])).toBe("02 May 2024 · 10 units");
     expect(unrealisedLotSummary(rows[1].lots[0])).toBe("Needs a current price");
     const short = buildUnrealisedGains({ assets: [fresh], trades, openingPositions: [], asOf: "2026-11-30", prices: { new: 60 } });
     expect(unrealisedLotSummary(short.holdings[0].lots[0])).toBe("Short-term · long-term from 03 Jun 2027");
   });
 
   it("says what to check: a missing price and a suggested category", () => {
-    expect(unrealisedFixItems(report, [stock, fresh]).map((item) => item.key)).toEqual(["syn:suggested", "new:needsPrice"]);
+    expect(unrealisedFixItems(report, [stock, fresh]).map((item) => item.key)).toEqual(["new:needsPrice", "syn:suggested"]);
   });
 });
 
@@ -67,6 +71,12 @@ describe("CapitalGainsScreen unrealised (#925)", () => {
     expect(screen.getByTestId("unrealised-exemption-left")).toHaveTextContent("₹1,25,000.00");
     await fireEvent.press(screen.getByTestId("unrealised-holdings-toggle"));
     expect(screen.getByTestId("unrealised-holding-new-gain")).toHaveTextContent("-₹40.00");
+    expect(screen.getByTestId("unrealised-holding-syn-gain")).toHaveTextContent("+₹1,000.00");
+    // Lots stay folded until a holding is opened, one line each (#929).
+    expect(screen.queryByTestId("unrealised-holding-new-lots")).toBeNull();
+    await fireEvent.press(screen.getByTestId("unrealised-holding-new-toggle"));
+    expect(screen.getByTestId("unrealised-holding-new-lots")).toHaveTextContent(/02 Jun 2026 · 4 units/);
+    expect(screen.getByTestId("unrealised-holding-new-lots")).toHaveTextContent(/Next lot turns long-term on 03 Jun 2027/);
     await fireEvent.press(screen.getByTestId("capital-gains-mode-realised"));
     expect(screen.getByTestId("capital-gains-year")).toBeTruthy();
   });
