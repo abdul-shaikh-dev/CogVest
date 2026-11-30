@@ -1,6 +1,9 @@
 import { spawn, spawnSync } from "node:child_process";
-import { existsSync } from "node:fs";
+import { existsSync, mkdtempSync, readFileSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
 import { join } from "node:path";
+
+import { flowReportName, parseJunitReport, planBatches } from "./maestro-batches.mjs";
 
 const defaultFlows = [
   "e2e/smoke-launch.yaml",
@@ -288,17 +291,11 @@ if (allowlistAdbPath) {
   }
 }
 
-/** Copies the files a flow picks through the system picker; returns a setup error. */
-function prepareFlow(flow) {
-  const normalized = flow.replaceAll("\\", "/");
-  if (normalized === backupRoundtripFlow || normalized === backupProtectedFlow || normalized === backupReminderFlow || normalized === autoBackupFlow) {
-    // Start from an empty folder so earlier runs' backups never accumulate.
-    const adbPath = findExecutable("adb");
-    if (!adbPath) return "adb not found";
-    const folder = run(adbPath, ["shell", `rm -rf ${backupQaFolder} && mkdir -p ${backupQaFolder}`]);
-    return folder.status === 0 ? null : `unable to prepare ${backupQaFolder}`;
-  }
-  const fixtures = {
+const backupFolderFlows = new Set([backupRoundtripFlow, backupProtectedFlow, backupReminderFlow, autoBackupFlow]);
+
+/** The files a flow picks through the system picker, if any. */
+function flowFixtures(normalized) {
+  return {
     [holdingsCsvFlow]: [holdingsCsvFixture],
     [transactionsCsvFlow]: [transactionsCsvFixture],
     [zerodhaTradebookFlow]: zerodhaTradebookFixtures,
@@ -313,6 +310,25 @@ function prepareFlow(flow) {
       "e2e/fixtures/epf-passbook-new-2022.pdf",
     ],
   }[normalized];
+}
+
+/** Whether a flow needs device setup right before it, so it starts its own Maestro session. */
+function needsSetup(flow) {
+  const normalized = flow.replaceAll("\\", "/");
+  return backupFolderFlows.has(normalized) || flowFixtures(normalized) !== undefined;
+}
+
+/** Copies the files a flow picks through the system picker; returns a setup error. */
+function prepareFlow(flow) {
+  const normalized = flow.replaceAll("\\", "/");
+  if (backupFolderFlows.has(normalized)) {
+    // Start from an empty folder so earlier runs' backups never accumulate.
+    const adbPath = findExecutable("adb");
+    if (!adbPath) return "adb not found";
+    const folder = run(adbPath, ["shell", `rm -rf ${backupQaFolder} && mkdir -p ${backupQaFolder}`]);
+    return folder.status === 0 ? null : `unable to prepare ${backupQaFolder}`;
+  }
+  const fixtures = flowFixtures(normalized);
   if (!fixtures) return null;
   const adbPath = findExecutable("adb");
   if (!adbPath) return "adb not found";
@@ -334,19 +350,38 @@ function prepareFlow(flow) {
   return null;
 }
 
-/** Streams Maestro's output live and keeps it to name the failing step. */
-function runMaestro(flow) {
+/**
+ * Runs a batch of flows in one Maestro session, streaming its output live.
+ * Returns the output (to name a failing step) and the JUnit report, which
+ * gives each flow's result and time.
+ */
+function runMaestro(batch) {
   const outputArgs = process.env.MAESTRO_TEST_OUTPUT_DIR
     ? [`--test-output-dir=${process.env.MAESTRO_TEST_OUTPUT_DIR}`]
     : [];
   // With several devices attached, ANDROID_SERIAL picks one: adb reads it
   // directly, and Maestro needs it passed as --device.
   const deviceArgs = process.env.ANDROID_SERIAL ? ["--device", process.env.ANDROID_SERIAL] : [];
+  const reportDir = mkdtempSync(join(tmpdir(), "cogvest-maestro-"));
+  const reportPath = join(reportDir, "report.xml");
+  const readReport = () => {
+    try {
+      return parseJunitReport(readFileSync(reportPath, "utf8"));
+    } catch {
+      return [];
+    } finally {
+      rmSync(reportDir, { force: true, recursive: true });
+    }
+  };
+  const flow = batch.join(" ");
   return new Promise((resolve) => {
     let output = "";
     let lastOutputAt = Date.now();
     let stalled = false;
-    const child = spawn(maestroPath, [...deviceArgs, "test", "-e", `APP_ID=${appId}`, "-e", `SCHEME=${scheme}`, flow, ...outputArgs], {
+    const child = spawn(maestroPath, [
+      ...deviceArgs, "test", "-e", `APP_ID=${appId}`, "-e", `SCHEME=${scheme}`, ...batch,
+      "--format", "junit", "--output", reportPath, ...outputArgs,
+    ], {
       shell: process.platform === "win32" && /\.(cmd|bat)$/iu.test(maestroPath),
       stdio: ["inherit", "pipe", "pipe"],
     });
@@ -367,11 +402,16 @@ function runMaestro(flow) {
     collect(child.stderr, process.stderr);
     child.on("error", (error) => {
       clearInterval(watchdog);
-      resolve({ output: error.message, stalled, status: 1 });
+      resolve({ output: error.message, report: readReport(), stalled, status: 1 });
     });
     child.on("close", (status) => {
       clearInterval(watchdog);
-      resolve({ output: stalled ? `${output}\nstalled: no output for ${Math.round(stallMs / 60000)} min` : output, stalled, status: stalled ? 1 : status ?? 1 });
+      resolve({
+        output: stalled ? `${output}\nstalled: no output for ${Math.round(stallMs / 60000)} min` : output,
+        report: readReport(),
+        stalled,
+        status: stalled ? 1 : status ?? 1,
+      });
     });
   });
 }
@@ -397,29 +437,52 @@ function formatDuration(ms) {
 const results = [];
 const suiteStart = Date.now();
 let deviceLost = false;
-for (const flow of flows) {
-  const flowStart = Date.now();
+// Consecutive flows share one Maestro session; a flow that needs device setup
+// starts a new one, right after its setup (#905).
+for (const planned of planBatches(flows, needsSetup)) {
   if (deviceLost || !deviceResponds()) {
     // Later flows would only hang on the same device; stop and say so.
     deviceLost = true;
-    results.push({ flow, passed: false, durationMs: 0, step: "not run: the device stopped responding; restart it and rerun" });
+    for (const flow of planned) {
+      results.push({ flow, passed: false, durationMs: 0, step: "not run: the device stopped responding; restart it and rerun" });
+    }
     continue;
   }
-  const setupError = prepareFlow(flow);
+  let batch = planned;
+  const setupError = prepareFlow(batch[0]);
   if (setupError) {
-    console.log(`FAIL setup for ${flow}: ${setupError}`);
-    results.push({ flow, passed: false, durationMs: 0, step: `setup: ${setupError}` });
-    continue;
+    console.log(`FAIL setup for ${batch[0]}: ${setupError}`);
+    results.push({ flow: batch[0], passed: false, durationMs: 0, step: `setup: ${setupError}` });
+    batch = batch.slice(1);
+    if (batch.length === 0) continue;
   }
-  console.log(`RUN maestro test ${flow}`);
-  const { output, stalled, status } = await runMaestro(flow);
+  const batchStart = Date.now();
+  console.log(`RUN maestro test ${batch.join(" ")}`);
+  const { output, report, stalled, status } = await runMaestro(batch);
   if (stalled && !deviceResponds()) {
     deviceLost = true;
     console.log("FAIL the device stopped responding; the remaining flows are skipped");
   }
-  const passed = status === 0;
-  if (!passed) console.log(`FAIL Maestro flow failed: ${flow}`);
-  results.push({ flow, passed, durationMs: Date.now() - flowStart, step: passed ? "" : failingStep(output) });
+  const byName = new Map(report.map((entry) => [entry.name, entry]));
+  for (const flow of batch) {
+    const reported = byName.get(flowReportName(flow));
+    let result;
+    if (reported) {
+      result = {
+        flow,
+        passed: reported.passed,
+        durationMs: reported.seconds === null ? 0 : reported.seconds * 1000,
+        step: reported.passed ? "" : reported.failure ?? failingStep(output),
+      };
+    } else if (batch.length === 1 && report.length === 0 && !stalled) {
+      // No report at all for a single flow: fall back to Maestro's exit status.
+      result = { flow, passed: status === 0, durationMs: Date.now() - batchStart, step: status === 0 ? "" : failingStep(output) };
+    } else {
+      result = { flow, passed: false, durationMs: 0, step: stalled ? "not finished: Maestro stopped responding" : `no result from Maestro: ${failingStep(output)}` };
+    }
+    if (!result.passed) console.log(`FAIL Maestro flow failed: ${flow}`);
+    results.push(result);
+  }
 }
 
 const totalMs = Date.now() - suiteStart;
@@ -429,6 +492,7 @@ console.log(`SUMMARY ${isSmoke && requestedFlows.length === 0 ? "smoke" : "Maest
 for (const result of results) {
   console.log(`${result.passed ? "PASS" : "FAIL"} ${formatDuration(result.durationMs).padStart(7)}  ${result.flow}${result.passed ? "" : `\n       ${result.step}`}`);
 }
+console.log("Flow times are Maestro's own; the total also counts session start-up and setup.");
 if (isSmoke && requestedFlows.length === 0 && totalMs > smokeBudgetMs) {
   console.log(`WARN smoke tier took ${formatDuration(totalMs)}, over its ${formatDuration(smokeBudgetMs)} budget`);
 }
