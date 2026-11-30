@@ -299,16 +299,16 @@ describe("HoldingsScreen", () => {
     expect(queryByText("Dominant position")).toBeNull();
   });
 
-  it("ends the insights sheet with the holding duration row", async () => {
+  it("opens the insights sheet with the reports before the analysis (#922)", async () => {
     const store = seedMixedHoldings();
     const onOpenDuration = jest.fn();
+    const onOpenCapitalGains = jest.fn();
     const { container, getByTestId, queryByText } = await render(
-      <HoldingsScreen onOpenDuration={onOpenDuration} store={store} />,
+      <HoldingsScreen onOpenCapitalGains={onOpenCapitalGains} onOpenDuration={onOpenDuration} store={store} />,
     );
 
     await fireEvent.press(getByTestId("holdings-insights-button"));
-    // Document order of text and testIDs: insight content leads, and the
-    // duration link sits after the last insight.
+    // Document order of text and testIDs: the reports lead, so they show without scrolling.
     const order: string[] = [];
     const walk = (node: unknown) => {
       if (typeof node === "string") {
@@ -320,25 +320,27 @@ describe("HoldingsScreen", () => {
       instance.children.forEach(walk);
     };
     walk(container);
-    const duration = order.lastIndexOf("holdings-duration-button");
-    expect(order.indexOf("Dominant position")).toBeLessThan(duration);
-    expect(order.indexOf("Top three concentration")).toBeGreaterThan(-1);
-    expect(order.indexOf("Top three concentration")).toBeLessThan(duration);
+    const gains = order.indexOf("holdings-capital-gains-button");
+    const duration = order.indexOf("holdings-duration-button");
+    expect(gains).toBeGreaterThan(-1);
+    expect(gains).toBeLessThan(duration);
+    expect(duration).toBeLessThan(order.indexOf("Dominant position"));
+    expect(duration).toBeLessThan(order.indexOf("Top three concentration"));
     await fireEvent.press(getByTestId("holdings-duration-button"));
     expect(onOpenDuration).toHaveBeenCalledTimes(1);
     expect(queryByText("Dominant position")).toBeNull();
-  });
-
-  it("opens the capital gains report from the insights sheet (#900)", async () => {
-    const store = seedMixedHoldings();
-    const onOpenCapitalGains = jest.fn();
-    const { getByTestId, queryByText } = await render(
-      <HoldingsScreen onOpenCapitalGains={onOpenCapitalGains} store={store} />,
-    );
     await fireEvent.press(getByTestId("holdings-insights-button"));
     await fireEvent.press(getByTestId("holdings-capital-gains-button"));
     expect(onOpenCapitalGains).toHaveBeenCalledTimes(1);
-    expect(queryByText("Dominant position")).toBeNull();
+  });
+
+  it("lists Capital gains in the more options menu (#922)", async () => {
+    const store = seedMixedHoldings();
+    const onOpenCapitalGains = jest.fn();
+    const { getByTestId } = await render(<HoldingsScreen onOpenCapitalGains={onOpenCapitalGains} store={store} />);
+    await fireEvent.press(getByTestId("holdings-more-button"));
+    await fireEvent.press(getByTestId("holdings-more-capital-gains"));
+    expect(onOpenCapitalGains).toHaveBeenCalledTimes(1);
   });
 
   it("uses counted market and PPF destinations for mixed accounts", async () => {

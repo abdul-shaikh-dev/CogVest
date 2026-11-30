@@ -194,6 +194,7 @@ export function HoldingsOptionsPanel({
   onAddPpfAccount,
   onClose,
   onManageAssets,
+  onOpenCapitalGains,
   onReviewAllTrades,
   onShowValuationDetails,
   toggleMaskWealthValues,
@@ -204,6 +205,7 @@ export function HoldingsOptionsPanel({
   onAddPpfAccount?: (legacy?: { assetId?: string; name?: string }) => void;
   onClose: () => void;
   onManageAssets?: () => void;
+  onOpenCapitalGains?: () => void;
   onReviewAllTrades?: () => void;
   onShowValuationDetails: () => void;
   toggleMaskWealthValues: () => void;
@@ -233,6 +235,17 @@ export function HoldingsOptionsPanel({
           }}
           testID="holdings-transactions-button"
           title="Transactions"
+          variant="secondary"
+        />
+      ) : null}
+      {onOpenCapitalGains && hasTrades ? (
+        <AppButton
+          onPress={() => {
+            onClose();
+            onOpenCapitalGains();
+          }}
+          testID="holdings-more-capital-gains"
+          title="Capital gains"
           variant="secondary"
         />
       ) : null}
@@ -332,6 +345,37 @@ export function PortfolioInsightsPanel({
   const styles = useStyles();
   return (
     <>
+      {onOpenCapitalGains || onOpenDuration ? (
+        <View testID="holdings-reports">
+          <SectionHeader title="Reports" />
+        {onOpenCapitalGains ? (
+          <GroupedListRow
+            icon="receipt-outline"
+            meta="Realised gains by financial year, to check before filing"
+            showChevron
+            testID="holdings-capital-gains-button"
+            title="Capital gains"
+            onPress={() => {
+              onClose();
+              onOpenCapitalGains();
+            }}
+          />
+        ) : null}
+        {onOpenDuration ? (
+          <GroupedListRow
+            icon="time-outline"
+            meta="How long each holding has been held"
+            showChevron
+            testID="holdings-duration-button"
+            title="Holding duration"
+            onPress={() => {
+              onClose();
+              onOpenDuration();
+            }}
+          />
+        ) : null}
+        </View>
+      ) : null}
       <AppText color="secondary" variant="caption">
         Position allocation excludes cash and PPF accounts. Asset
         mix compares market holdings only.
@@ -392,32 +436,6 @@ export function PortfolioInsightsPanel({
             : "Unavailable while a market holding needs a price."}
         </AppText>
       </PremiumCard>
-      {onOpenDuration ? (
-        <GroupedListRow
-          icon="time-outline"
-          meta="How long each holding has been held"
-          showChevron
-          testID="holdings-duration-button"
-          title="Holding duration"
-          onPress={() => {
-            onClose();
-            onOpenDuration();
-          }}
-        />
-      ) : null}
-      {onOpenCapitalGains ? (
-        <GroupedListRow
-          icon="receipt-outline"
-          meta="Realised gains by financial year, to check before filing"
-          showChevron
-          testID="holdings-capital-gains-button"
-          title="Capital gains"
-          onPress={() => {
-            onClose();
-            onOpenCapitalGains();
-          }}
-        />
-      ) : null}
     </>
   );
 }

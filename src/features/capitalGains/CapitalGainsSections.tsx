@@ -26,11 +26,16 @@ function Line({ label, masked, testID, value }: { label: string; masked: boolean
 export function TotalsSection({ masked, report }: { masked: boolean; report: ReadyReport }) {
   const styles = useStyles();
   const groups = totalsRows(report);
+  const hasEquity = groups.some((group) => group.category === "listedEquity" || group.category === "equityFund");
   return (
     <PremiumCard section style={styles.group} testID="capital-gains-totals">
       <SectionHeader title="Totals" />
       {groups.length === 0 ? (
-        <AppText color="secondary" testID="capital-gains-no-totals">No counted sales in this year.</AppText>
+        <AppText color="secondary" testID="capital-gains-no-totals">
+          {report.sales.length === 0
+            ? `No sales recorded in ${report.year.label}.`
+            : "No sales can be counted yet. See what to check below."}
+        </AppText>
       ) : groups.map((group) => (
         <View key={group.category} style={styles.group} testID={`capital-gains-total-${group.category}`}>
           <AppText weight="bold">{group.title}</AppText>
@@ -44,7 +49,7 @@ export function TotalsSection({ masked, report }: { masked: boolean; report: Rea
           ))}
         </View>
       ))}
-      <View style={styles.term} testID="capital-gains-equity-exemption">
+      {hasEquity ? <View style={styles.term} testID="capital-gains-equity-exemption">
         <AppText weight="bold">Long-term equity</AppText>
         <Line label="Net long-term gain" masked={masked} testID="capital-gains-equity-net" value={report.equityLongTerm.net} />
         <Line label="Yearly exemption" masked={masked} testID="capital-gains-equity-exemption-amount" value={report.equityLongTerm.exemption} />
@@ -52,7 +57,7 @@ export function TotalsSection({ masked, report }: { masked: boolean; report: Rea
         <AppText color="secondary" variant="caption">
           Shares and equity funds share one exemption. Losses from other categories aren't set off here.
         </AppText>
-      </View>
+      </View> : null}
     </PremiumCard>
   );
 }
