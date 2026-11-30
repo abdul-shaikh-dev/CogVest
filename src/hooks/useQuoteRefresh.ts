@@ -42,10 +42,13 @@ export function withQuoteMetadata(
       ? cachedQuote
       : undefined;
 
+    // A manual price has no previous close, so it never has a day change (#901).
+    const dayQuote = quote?.source === "manual" ? undefined : quote;
+
     return {
       ...holding,
-      dayChangePct: quote?.dayChangePct,
-      dayChangeDate: quote && quote.dayChangePct !== undefined ? quoteSessionDate(quote) ?? undefined : undefined,
+      dayChangePct: dayQuote?.dayChangePct,
+      dayChangeDate: dayQuote && dayQuote.dayChangePct !== undefined ? quoteSessionDate(dayQuote) ?? undefined : undefined,
       lastUpdated:
         quote?.asOf ??
         (holding.valuation.status === "manual"

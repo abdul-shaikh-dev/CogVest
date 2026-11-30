@@ -22,6 +22,11 @@ appId: ${APP_ID}
     text: "Fri 29 May"
 - assertVisible:
     id: dashboard-day-change-amount
+# The gold bond has a manual price, which never has a day change, so the
+# line covers 3 of the 4 holdings and says so.
+- assertVisible:
+    id: dashboard-day-change-scope
+    text: "3 of 4 holdings"
 - openLink: "${SCHEME}:///holdings"
 - extendedWaitUntil:
     visible:
