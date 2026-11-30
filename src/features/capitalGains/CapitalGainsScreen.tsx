@@ -96,6 +96,11 @@ export function CapitalGainsScreen({
           {view.year === 2024 ? ` Rates and holding periods changed on ${formatDate(july2024ChangeDate)}; each sale uses the rules on its date.` : ""}
           {" "}Matched first in, first out. Fees count; imported taxes such as STT are left out.
         </AppText>
+        {yearIndex === view.years.length - 1 ? (
+          <AppText color="secondary" testID="capital-gains-first-year" variant="caption">
+            Reports start at FY 2024-25. Earlier years used different rates, exemptions and indexation, so they aren't covered.
+          </AppText>
+        ) : null}
         {view.fetchingJan2018 ? (
           <AppText color="secondary" testID="capital-gains-fetching" variant="caption">Fetching 31 Jan 2018 prices…</AppText>
         ) : null}

@@ -94,6 +94,20 @@ describe("CapitalGainsScreen (#900)", () => {
     expect(screen.getByTestId("capital-gains-disclaimer")).toHaveTextContent(/Not tax advice/);
   });
 
+  it("says when a year has no sales, and why earlier years aren't covered (#922)", async () => {
+    const store = setup();
+    store.setState({ trades: [] });
+    const screen = await render(<CapitalGainsScreen fetchHistoricalPrice={jest.fn()} now={new Date("2026-11-30T10:00:00")}
+      onClose={jest.fn()} store={store} />);
+    expect(screen.getByTestId("capital-gains-no-totals")).toHaveTextContent("No sales recorded in Tax year 2026-27.");
+    expect(screen.queryByTestId("capital-gains-equity-exemption")).toBeNull();
+    expect(screen.queryByTestId("capital-gains-first-year")).toBeNull();
+    await fireEvent.press(screen.getByTestId("capital-gains-year-earlier"));
+    await fireEvent.press(screen.getByTestId("capital-gains-year-earlier"));
+    expect(screen.getByTestId("capital-gains-year")).toHaveTextContent("FY 2024-25");
+    expect(screen.getByTestId("capital-gains-first-year")).toHaveTextContent(/Reports start at FY 2024-25/);
+  });
+
   it("leaves the lot out when the close can't be fetched", async () => {
     const store = setup();
     const fetchHistoricalPrice = jest.fn(async () => ({ ok: false as const, error: "offline" }));

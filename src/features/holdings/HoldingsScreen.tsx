@@ -554,6 +554,7 @@ export function HoldingsScreen({
               onAddPpfAccount={onAddPpfAccount}
               onClose={() => setActivePanel(undefined)}
               onManageAssets={onManageAssets}
+              onOpenCapitalGains={onOpenCapitalGains}
               onReviewAllTrades={onReviewAllTrades}
               onShowValuationDetails={() => setActivePanel("quotes")}
               toggleMaskWealthValues={toggleMaskWealthValues}
