@@ -97,7 +97,20 @@ describe("error log (#903)", () => {
   });
 });
 
-describe("error log addresses (#903)", () => {
+describe("error log edge cases (#903)", () => {
+  it("removes a two-letter symbol as a whole word only", () => {
+    const short = collectSensitiveStrings({ assets: [{ symbol: "LT" }] });
+    const logged = createErrorLogEntry({
+      appVersion: "1.0.45", at: "2026-12-01T10:00:00.000Z", id: "e4", kind: "crash", sensitive: short,
+      error: new Error("LT failed to load ALTERNATE data"),
+    });
+    expect(logged.message).toBe("[redacted] failed to load ALTERNATE data");
+  });
+
+  it("refuses to redact against records it couldn't walk completely", () => {
+    expect(() => collectSensitiveStrings({ a: ["x".repeat(5), "y".repeat(5), "z".repeat(5)] }, 3)).toThrow(/too large/u);
+  });
+
   it("removes addresses, which can name a backup folder or a ticker", () => {
     const logged = createErrorLogEntry({
       appVersion: "1.0.45", at: "2026-12-01T10:00:00.000Z", id: "e3", kind: "background", job: "Automatic backup", sensitive: [],

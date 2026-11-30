@@ -58,7 +58,7 @@ describe("error screen and log (#903)", () => {
     expect(log.read()).toHaveLength(1);
     expect(log.read()[0]).toMatchObject({ kind: "screen", message: "[redacted] ([redacted]) failed at #", screen: "/asset" });
 
-    const share = jest.spyOn(Share, "share").mockResolvedValue({ action: "sharedAction" });
+    const share = jest.spyOn(Share, "share").mockResolvedValue({ action: "sharedAction", activityType: undefined });
     await fireEvent.press(screen.getByTestId("app-error-share"));
     expect(share.mock.calls[0][0]).toMatchObject({ message: expect.stringContaining("[redacted] ([redacted]) failed at #") });
     expect(JSON.stringify(share.mock.calls)).not.toMatch(/Contoso|CNTP|4,567/u);
@@ -89,7 +89,7 @@ describe("error screen and log (#903)", () => {
     expect(screen.getByTestId("error-log-entry-0")).toHaveTextContent(/Price refresh failed/u);
     expect(screen.getByTestId("error-log-entry-1")).toHaveTextContent(/App error, app closed/u);
 
-    const share = jest.spyOn(Share, "share").mockResolvedValue({ action: "sharedAction" });
+    const share = jest.spyOn(Share, "share").mockResolvedValue({ action: "sharedAction", activityType: undefined });
     await fireEvent.press(screen.getByTestId("error-log-share"));
     expect(share).toHaveBeenCalledWith(expect.objectContaining({ message: expect.stringMatching(/^CogVest error log/u) }));
 

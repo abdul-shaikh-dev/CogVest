@@ -36,10 +36,11 @@ export const errorLogMaxFrameLength = 200;
 const maxNameLength = 60;
 const maxJobLength = 60;
 const maxScreenLength = 120;
-/** Shorter strings, like "buy" or "INR", say nothing about the user and would redact ordinary words. */
-const minSensitiveLength = 3;
-const maxSensitiveStrings = 20_000;
-const maxWalkNodes = 200_000;
+/** Single characters say nothing about the user. Two-character values, such as a symbol, go only as whole words. */
+const minSensitiveLength = 2;
+const shortSensitiveLength = 3;
+/** Large enough for a lifetime of records; a walk that stops short withholds the message instead. */
+export const errorLogMaxWalkNodes = 2_000_000;
 
 const kinds = new Set<ErrorLogKind>(["crash", "screen", "promise", "background"]);
 const redacted = "[redacted]";
@@ -49,13 +50,16 @@ export const emptyErrorLog = (): ErrorLog => ({ version: 1, entries: [] });
 /**
  * Every string value in the user's records, longest first, for redaction.
  * Keys are not collected: they are field names from the code, not data.
+ * Throws when the records are too large to walk completely, so the caller
+ * withholds the message rather than redacting against part of them.
  */
-export function collectSensitiveStrings(records: unknown): string[] {
+export function collectSensitiveStrings(records: unknown, maxNodes = errorLogMaxWalkNodes): string[] {
   const found = new Set<string>();
   const seen = new Set<object>();
   const stack: unknown[] = [records];
   let visited = 0;
-  while (stack.length > 0 && visited < maxWalkNodes && found.size < maxSensitiveStrings) {
+  while (stack.length > 0) {
+    if (visited >= maxNodes) throw new Error("The records are too large to check completely.");
     const value = stack.pop();
     visited += 1;
     if (typeof value === "string") {
@@ -83,7 +87,7 @@ function redactStrings(text: string, sensitive: readonly string[], wholeWords = 
   for (const value of sensitive) {
     if (result.length === 0) break;
     if (!result.toLowerCase().includes(value.toLowerCase())) continue;
-    result = wholeWords
+    result = wholeWords || value.length < shortSensitiveLength
       ? result.replace(new RegExp(`(^|[^A-Za-z0-9_$])${escapeRegExp(value)}(?=[^A-Za-z0-9_$]|$)`, "gi"), `$1${redacted}`)
       : result.replace(new RegExp(escapeRegExp(value), "gi"), redacted);
   }
