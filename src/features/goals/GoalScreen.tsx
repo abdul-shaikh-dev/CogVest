@@ -45,7 +45,8 @@ export function GoalScreen({ goalId, now = new Date(), onBack, store = getPortfo
   const { goals, maskWealthValues } = useSavingsGoals({ now, store });
   const view = goals.find((item) => item.goal.id === goalId);
   const records = usePortfolioFields(store, [
-    "assets", "cashEntries", "epf", "futuresAccounts", "openingPositions", "ppfAccounts", "ppfLedgerEntries", "quoteCache", "trades",
+    "assets", "cashEntries", "epf", "fixedDeposits", "futuresAccounts", "openingPositions", "ppfAccounts", "ppfLedgerEntries",
+    "quoteCache", "trades",
   ]);
   const [id] = useState(() => goalId ?? createId("goal"));
   const [draft, setDraft] = useState<GoalDraft>(() => goalDraftFrom(view?.goal));
@@ -60,6 +61,14 @@ export function GoalScreen({ goalId, now = new Date(), onBack, store = getPortfo
     const removed = draft.assetIds.filter((assetId) => !held.includes(assetId));
     return {
       epf: records.epf.accounts.map((account) => ({ id: account.id, label: account.nickname })),
+      // Deposits still held, and any already chosen, so a paid-out one can be unticked.
+      fixedDeposits: records.fixedDeposits
+        .filter((deposit) => sources.fixedDepositValuesInr.get(deposit.id) !== 0 || draft.fixedDepositIds.includes(deposit.id))
+        .map((deposit) => ({
+          helper: sources.fixedDepositValuesInr.get(deposit.id) === 0 ? "Paid out, so not counted" : "Fixed deposit",
+          id: deposit.id,
+          label: deposit.nickname,
+        })),
       holdings: [
         ...held.map((assetId) => ({
           helper: sources.nonInrAssetIds.has(assetId) ? "Not in INR, so not counted" : undefined,
@@ -71,7 +80,7 @@ export function GoalScreen({ goalId, now = new Date(), onBack, store = getPortfo
       ppf: records.ppfAccounts.map((account) => ({ id: account.id, label: account.nickname })),
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps -- keyed on the calendar day (today), not the per-render Date.
-  }, [records, draft.assetIds, today]);
+  }, [records, draft.assetIds, draft.fixedDepositIds, today]);
 
   const update = (next: Partial<GoalDraft>) => {
     setDraft((current) => ({ ...current, ...next }));
@@ -195,6 +204,11 @@ export function GoalScreen({ goalId, now = new Date(), onBack, store = getPortfo
                 {choices.epf.map((item) => (
                   <EpfCheckRow checked={draft.epfAccountIds.includes(item.id)} helper="EPF" key={item.id} label={item.label}
                     onToggle={() => update({ epfAccountIds: toggleId(draft.epfAccountIds, item.id) })} testID={`goal-scope-epf-${item.id}`} />
+                ))}
+                {choices.fixedDeposits.map((item) => (
+                  <EpfCheckRow checked={draft.fixedDepositIds.includes(item.id)} helper={item.helper} key={item.id} label={item.label}
+                    onToggle={() => update({ fixedDepositIds: toggleId(draft.fixedDepositIds, item.id) })}
+                    testID={`goal-scope-fd-${item.id}`} />
                 ))}
                 {errors.scope ? <AppText style={styles.error} testID="goal-scope-error" variant="caption">{errors.scope}</AppText> : null}
               </View>

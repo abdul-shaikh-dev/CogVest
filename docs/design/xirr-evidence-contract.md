@@ -165,6 +165,10 @@ judgement):
   the Dashboard's 24-hour freshness rule doesn't apply (#653). Negative equity
   is a negative terminal flow, never dropped.
 - Cash-class holdings are outside the boundary and are skipped, not blocking.
+- Fixed deposits (#763): the principal (−) on the start date, then the amount
+  received (+) on the closure date, or the value on the end date while held.
+  Until maturity that value is accrued per the receipt, with a note. They are
+  dated flows, not opening flows, so they never block a period start.
 
 ### Whole-portfolio XIRR
 
@@ -233,8 +237,12 @@ judgement):
   ambiguous and blocks like `legacyUncategorized`. Reinvested payouts and
   the buys they fund are internal. Transfers of holdings after the start
   block, because they have no value on the transfer date.
+- Fixed deposits (#763): money moved between Cash and an FD is internal. An
+  FD not paid from Cash is money entering on its start date; a closure not
+  paid into Cash is money leaving on its date. An FD is a dated record for the
+  lifetime-start check and the opening-value fingerprint.
 - The end value is market holdings valued as the Dashboard values them, plus
-  PPF, EPF and Futures as in D8, plus the Cash balance. Held assets need a
+  PPF, EPF, Futures and held fixed deposits as in D8, plus the Cash balance. Held assets need a
   price no more than 7 days old. Assets that can pay out need payout coverage
   from the later of the start date and their first purchase.
 

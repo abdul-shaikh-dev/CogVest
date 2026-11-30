@@ -6,16 +6,19 @@ import {
   combineFuturesWithRollupTotals,
 } from "@/src/domain/calculations";
 import { formatLocalCalendarDate } from "@/src/domain/dates";
+import { fixedDepositValue, summarizeFixedDeposits } from "@/src/domain/fixedDeposits";
 import { getLinkedLegacyEpfAssetIds } from "@/src/domain/epf/legacyLinks";
 import { includeEpfInPortfolioTotals, summarizeEpfForReporting } from "@/src/domain/epf/reporting";
 import { calculatePpfPortfolioSummary, getLinkedLegacyPpfAssetIds } from "@/src/domain/ppf";
 import type { SavingsGoalValueSources } from "@/src/domain/savingsGoals";
+import { decimal, normalizeMoney } from "@/src/domain/precision";
 import { calculateUsdmPortfolioContribution } from "@/src/domain/usdmFutures";
 import type { RawPortfolioSnapshot } from "@/src/store";
 import type { QuoteCache } from "@/src/types";
 
 export type GoalValueRecords = Pick<RawPortfolioSnapshot,
-  "assets" | "cashEntries" | "epf" | "futuresAccounts" | "openingPositions" | "ppfAccounts" | "ppfLedgerEntries" | "trades"> & {
+  "assets" | "cashEntries" | "epf" | "fixedDeposits" | "futuresAccounts" | "openingPositions" | "ppfAccounts" | "ppfLedgerEntries"
+  | "trades"> & {
   quoteCache: QuoteCache;
 };
 
@@ -24,7 +27,9 @@ export type GoalValueRecords = Pick<RawPortfolioSnapshot,
  * Dashboard values them, so a whole-portfolio goal shows the Dashboard total.
  */
 export function buildSavingsGoalValueSources(records: GoalValueRecords, now: Date): SavingsGoalValueSources {
-  const { assets, cashEntries, epf, futuresAccounts, openingPositions, ppfAccounts, ppfLedgerEntries, quoteCache, trades } = records;
+  const {
+    assets, cashEntries, epf, fixedDeposits, futuresAccounts, openingPositions, ppfAccounts, ppfLedgerEntries, quoteCache, trades,
+  } = records;
   const asOf = formatLocalCalendarDate(now);
   // Holdings linked to a PPF or EPF account are counted by that account instead.
   const linkedLegacyAssetIds = new Set([
@@ -36,7 +41,13 @@ export function buildSavingsGoalValueSources(records: GoalValueRecords, now: Dat
     .filter((holding) => !linkedLegacyAssetIds.has(holding.asset.id));
   const cashBalance = calculateCashBalance(cashEntries, now);
   const epfSummary = summarizeEpfForReporting(epf, asOf);
-  const spotTotals = calculatePortfolioRollupTotals(calculateConsolidatedHoldingRows(holdings), cashBalance, holdings, ppfSummary);
+  // Fixed deposits join PPF as Debt accounts valued outside market quotes, as on the Dashboard (#763).
+  const fixedDepositSummary = summarizeFixedDeposits(fixedDeposits, asOf);
+  const accountPosition = {
+    confirmedBalance: normalizeMoney(decimal(ppfSummary.confirmedBalance).plus(fixedDepositSummary.value)),
+    investedBasis: normalizeMoney(decimal(ppfSummary.investedBasis).plus(fixedDepositSummary.invested)),
+  };
+  const spotTotals = calculatePortfolioRollupTotals(calculateConsolidatedHoldingRows(holdings), cashBalance, holdings, accountPosition);
   const futuresContributions = futuresAccounts.map((account) => ({
     accountId: account.id,
     ...calculateUsdmPortfolioContribution(account, now.toISOString(), cashEntries),
@@ -65,6 +76,10 @@ export function buildSavingsGoalValueSources(records: GoalValueRecords, now: Dat
   return {
     cashBalanceInr: cashBalance,
     epfBalancesInr,
+    fixedDepositValuesInr: new Map(fixedDeposits.map((deposit) => {
+      const valuation = fixedDepositValue(deposit, asOf);
+      return [deposit.id, valuation.status === "accruing" || valuation.status === "matured" ? valuation.value : 0];
+    })),
     holdingValuesInr,
     nonInrAssetIds,
     portfolioTotalInr: totals.totalCurrentValue,

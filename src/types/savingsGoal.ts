@@ -28,4 +28,6 @@ export type SavingsGoalScope =
       includeCash: boolean;
       ppfAccountIds: string[];
       epfAccountIds: string[];
+      /** Fixed deposits (#763). Absent on goals saved before deposits could be chosen. */
+      fixedDepositIds?: string[];
     };

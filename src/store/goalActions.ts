@@ -27,6 +27,7 @@ export function createGoalActions({ get, now, set, storage }: StoreContext): Goa
           : {
               assetIds: [...new Set(input.scope.assetIds)],
               epfAccountIds: [...new Set(input.scope.epfAccountIds)],
+              ...(input.scope.fixedDepositIds?.length ? { fixedDepositIds: [...new Set(input.scope.fixedDepositIds)] } : {}),
               includeCash: input.scope.includeCash,
               kind: "selected",
               ppfAccountIds: [...new Set(input.scope.ppfAccountIds)],

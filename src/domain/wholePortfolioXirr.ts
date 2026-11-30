@@ -4,7 +4,9 @@ import { distributionNetAmount } from "./distributions";
 import { calculateEpfLedger } from "./epf/calculations";
 import { decimal, sumFinancialValues } from "./precision";
 import { getOpeningPositionHistoryDate } from "./openingPositions";
-import { epfXirrFlows, futuresXirrFlows, ppfXirrFlows, type AccountXirrOutcome } from "./xirrAccountFlows";
+import {
+  epfXirrFlows, fixedDepositFlowId, fixedDepositXirrFlows, futuresXirrFlows, ppfXirrFlows, type AccountXirrOutcome,
+} from "./xirrAccountFlows";
 import {
   compareFlows, terminalQuoteIssue, tradeFlow,
   type InvestmentsXirrInput, type PayoutCoverageGap, type XirrAssetIssue, type XirrEarliestRecord, type XirrFlow, type XirrInputResult, type XirrLimitation,
@@ -39,7 +41,8 @@ export type WholePortfolioXirrInput = InvestmentsXirrInput & {
 };
 
 export type DigestRecords = Pick<InvestmentsXirrInput,
-  "trades" | "openingPositions" | "cashEntries" | "ppfAccounts" | "ppfLedgerEntries" | "epf" | "futuresAccounts" | "distributions">;
+  "trades" | "openingPositions" | "cashEntries" | "ppfAccounts" | "ppfLedgerEntries" | "epf" | "futuresAccounts" | "distributions"
+  | "fixedDeposits">;
 
 type DatedRecord = { key: string; date: string | null; record: unknown; holdsValue: boolean };
 
@@ -61,6 +64,7 @@ function datedRecords(input: DigestRecords): DatedRecord[] {
       ...account.events.map((event) => ({ key: `futures-event:${account.id}:${event.id}`, date: day(event.at), record: event, holdsValue: true })),
     ]),
     ...input.distributions.map((item) => ({ key: `payout:${item.id}`, date: item.paidOn, record: item, holdsValue: true })),
+    ...input.fixedDeposits.map((item) => ({ key: `fd:${item.id}`, date: item.startDate, record: item, holdsValue: true })),
   ];
 }
 
@@ -70,7 +74,7 @@ const epfEventLabels: Record<string, string> = {
   transfer: "EPF transfer", withdrawal: "EPF withdrawal", yearSummary: "EPF year summary",
 };
 const recordLabels: Record<string, string> = {
-  cash: "Cash entry", epf: "EPF account's starting balance", futures: "Futures account's starting balance",
+  cash: "Cash entry", epf: "EPF account's starting balance", fd: "fixed deposit", futures: "Futures account's starting balance",
   "futures-event": "Futures transfer", opening: "opening position", payout: "payout",
   ppf: "PPF account's opening balance", "ppf-entry": "PPF entry", trade: "trade",
 };
@@ -374,10 +378,16 @@ export function buildWholePortfolioXirrInput(input: WholePortfolioXirrInput): Xi
   const cashLinkedEpf = new Set(input.cashEntries.map((cash) => cash.linkedEpf?.eventId).filter(Boolean));
   const futuresInternal = new Set(input.futuresAccounts.flatMap((account) => account.events
     .filter((event) => event.type === "transfer" && event.transferBoundary === "internal").map((event) => event.id)));
+  // A fixed deposit's move to or from Cash stays inside the portfolio (#763).
+  const cashLinkedFixedDeposits = new Set(input.fixedDeposits.flatMap((deposit) => [
+    ...(deposit.fundedFromCash ? [fixedDepositFlowId(deposit.id, "open")] : []),
+    ...(deposit.closure?.toCash ? [fixedDepositFlowId(deposit.id, "close")] : []),
+  ]));
   const accounts: AccountXirrOutcome[] = [
     ppfXirrFlows(input.ppfAccounts, input.ppfLedgerEntries, end),
     epfXirrFlows(input.epf, end, input.today),
     futuresXirrFlows(input.futuresAccounts, input.cashEntries, end),
+    fixedDepositXirrFlows(input.fixedDeposits, end),
   ];
   for (const account of accounts) {
     // A problem tied to a record before the period is covered by the opening value.
@@ -409,7 +419,7 @@ export function buildWholePortfolioXirrInput(input: WholePortfolioXirrInput): Xi
         if (epf.type === "withdrawal" && epf.destination === "unknown") {
           limitations.push({ assetId: `epf:${epf.accountId}`, limitation: "epf-withdrawal-assumed", recordId: epf.id });
         }
-      } else if (futuresInternal.has(flow.id)) {
+      } else if (futuresInternal.has(flow.id) || cashLinkedFixedDeposits.has(flow.id)) {
         continue;
       }
       flows.push({ date: flow.date, amountInr: flow.amountInr, source: "account", id: flow.id });
@@ -439,7 +449,8 @@ export function buildWholePortfolioXirrInput(input: WholePortfolioXirrInput): Xi
     limitations,
     includedAssetIds: [...holdings.map((holding) => holding.asset.id), "cash",
       ...input.ppfAccounts.map((account) => `ppf:${account.id}`), ...input.epf.accounts.map((account) => `epf:${account.id}`),
-      ...input.futuresAccounts.map((account) => `futures:${account.id}`)],
+      ...input.futuresAccounts.map((account) => `futures:${account.id}`),
+      ...input.fixedDeposits.filter((deposit) => deposit.startDate <= end).map((deposit) => `fd:${deposit.id}`)],
     payoutCoverageGaps,
   };
 }

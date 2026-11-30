@@ -99,6 +99,8 @@ export function createDriftRecordFingerprints(records: SnapshotDriftCheckRecords
   };
   for (const trade of records.trades) add("trade", trade, demergerAssetIds.has(trade.assetId));
   for (const entry of records.cashEntries) add("cash", entry, false);
+  // A deposit counts from its start date; a later closure only changes later months.
+  for (const deposit of records.fixedDeposits ?? []) add("fd", { ...deposit, date: deposit.startDate }, false);
   const sharedFingerprint = fingerprintText(JSON.stringify({
     assets: records.assets,
     distributions: records.distributions ?? null,

@@ -147,7 +147,7 @@ describe("XIRR from built inputs", () => {
     const quotes = { btc: quote("btc", 1210) };
     const portfolio = buildInvestmentsXirrInput({
       assets: [btc, eth], trades, openingPositions: [], quotes, distributions: [], distributionCoverage: [],
-      ppfAccounts: [], ppfLedgerEntries: [], epf: { accounts: [], events: [] }, futuresAccounts: [], cashEntries: [],
+      ppfAccounts: [], ppfLedgerEntries: [], epf: { accounts: [], events: [] }, futuresAccounts: [], fixedDeposits: [], cashEntries: [],
       endDate, today: endDate,
     });
     if (portfolio.status !== "ready") throw new Error("expected ready input");

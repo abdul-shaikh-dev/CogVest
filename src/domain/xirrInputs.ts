@@ -7,11 +7,11 @@ import { positionEvents, splitQuantity } from "./stockSplits";
 import { getTradeNetAmount } from "./transactionSemantics";
 import type { UsdmFuturesAccount } from "./usdmFutures";
 import {
-  epfXirrFlows, futuresXirrFlows, ppfXirrFlows,
+  epfXirrFlows, fixedDepositXirrFlows, futuresXirrFlows, ppfXirrFlows,
   type AccountXirrLimitation, type AccountXirrOutcome, type AccountXirrReason,
 } from "./xirrAccountFlows";
 import type { WholePortfolioReason } from "./wholePortfolioXirr";
-import type { Asset, CashEntry, Distribution, DistributionCoverage, OpeningPosition, PpfAccount, PpfLedgerEntry, Quote, Trade } from "@/src/types";
+import type { Asset, CashEntry, Distribution, DistributionCoverage, FixedDeposit, OpeningPosition, PpfAccount, PpfLedgerEntry, Quote, Trade } from "@/src/types";
 import { compareCodeUnits } from "@/src/domain/ordering";
 
 /**
@@ -262,6 +262,7 @@ export type InvestmentsXirrInput = {
   ppfLedgerEntries: readonly PpfLedgerEntry[];
   epf: Pick<EpfLedger, "accounts" | "events">;
   futuresAccounts: readonly UsdmFuturesAccount[];
+  fixedDeposits: readonly FixedDeposit[];
   /** Futures transfers inside the boundary use their linked Cash amount. */
   cashEntries: readonly CashEntry[];
   endDate: string;
@@ -270,8 +271,8 @@ export type InvestmentsXirrInput = {
 };
 
 /**
- * Investments XIRR input (D8): market assets, PPF, EPF and Futures net
- * equity; Cash is outside. Buys and sells cross the boundary whether or not a
+ * Investments XIRR input (D8): market assets, PPF, EPF, Futures net equity
+ * and fixed deposits; Cash is outside. Buys and sells cross the boundary whether or not a
  * Cash leg is linked. Every account's starting balance must sit on the period
  * start, so no account's earlier history is silently missing.
  */
@@ -317,6 +318,7 @@ export function buildInvestmentsXirrInput(input: InvestmentsXirrInput): XirrInpu
     ppfXirrFlows(input.ppfAccounts, input.ppfLedgerEntries, input.endDate),
     epfXirrFlows(input.epf, input.endDate, input.today),
     futuresXirrFlows(input.futuresAccounts, input.cashEntries, input.endDate),
+    fixedDepositXirrFlows(input.fixedDeposits, input.endDate),
   ];
   const openings: Array<{ date: string; id: string }> = [];
   for (const account of accounts) {
@@ -331,7 +333,8 @@ export function buildInvestmentsXirrInput(input: InvestmentsXirrInput): XirrInpu
       valueDates.push(terminal.valueAsOf);
     }
   }
-  if (!assetIds.length && !input.ppfAccounts.length && !input.epf.accounts.length && !input.futuresAccounts.length) reasons.push({ assetId: portfolio, reason: "no-assets" });
+  if (!assetIds.length && !input.ppfAccounts.length && !input.epf.accounts.length && !input.futuresAccounts.length &&
+    !input.fixedDeposits.some((deposit) => deposit.startDate <= input.endDate)) reasons.push({ assetId: portfolio, reason: "no-assets" });
   // An account that starts with a balance after the period start has unknown earlier history.
   const start = flows.map((flow) => flow.date).sort()[0];
   for (const opening of openings) {

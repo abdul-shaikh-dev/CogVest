@@ -43,11 +43,12 @@ export function savingsGoalProblems(goal: SavingsGoal) {
     problems.assumedAnnualReturnPct = `Enter a yearly return from ${minSavingsGoalReturnPct}% to ${maxSavingsGoalReturnPct}%.`;
   }
   if (goal.scope.kind === "selected") {
-    const { assetIds, epfAccountIds, includeCash, ppfAccountIds } = goal.scope;
-    const ids = [...assetIds, ...ppfAccountIds, ...epfAccountIds];
+    const { assetIds, epfAccountIds, fixedDepositIds = [], includeCash, ppfAccountIds } = goal.scope;
+    const ids = [...assetIds, ...ppfAccountIds, ...epfAccountIds, ...fixedDepositIds];
     if (!includeCash && ids.length === 0) problems.scope = "Choose at least one holding or account.";
     else if (ids.length > maxSelectedItems || new Set(assetIds).size !== assetIds.length ||
       new Set(ppfAccountIds).size !== ppfAccountIds.length || new Set(epfAccountIds).size !== epfAccountIds.length ||
+      new Set(fixedDepositIds).size !== fixedDepositIds.length ||
       ids.some((id) => typeof id !== "string" || id.length === 0)) {
       problems.scope = "The chosen holdings and accounts are invalid.";
     }
@@ -74,6 +75,8 @@ export type SavingsGoalValueSources = {
   ppfBalancesInr: ReadonlyMap<string, number>;
   /** EPF balances by account; null when the account's balance is not known. */
   epfBalancesInr: ReadonlyMap<string, number | null>;
+  /** Fixed deposit values by id: accrued while held, 0 once paid out or before they start. */
+  fixedDepositValuesInr: ReadonlyMap<string, number>;
 };
 
 export type SavingsGoalProgress = {
@@ -142,6 +145,11 @@ function selectedValue(goal: SavingsGoal, sources: SavingsGoalValueSources) {
     if (balance === null) pending = true;
     else values.push(balance);
   }
+  for (const depositId of goal.scope.fixedDepositIds ?? []) {
+    const value = sources.fixedDepositValuesInr.get(depositId);
+    if (value === undefined) missingItemCount += 1;
+    else values.push(value);
+  }
   return {
     excludedNonInrCount,
     missingItemCount,
@@ -204,6 +212,7 @@ export function overlappingSavingsGoalIds(goals: readonly SavingsGoal[]) {
         ...(goal.scope.includeCash ? ["cash"] : []),
         ...goal.scope.ppfAccountIds.map((id) => `ppf:${id}`),
         ...goal.scope.epfAccountIds.map((id) => `epf:${id}`),
+        ...(goal.scope.fixedDepositIds ?? []).map((id) => `fd:${id}`),
       ];
   const owners = new Map<string, Set<string>>();
   for (const goal of goals) {

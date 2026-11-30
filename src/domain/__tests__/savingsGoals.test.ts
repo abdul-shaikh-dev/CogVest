@@ -27,6 +27,7 @@ const sources = (overrides: Partial<SavingsGoalValueSources> = {}): SavingsGoalV
   nonInrAssetIds: new Set(["usd-stock"]),
   portfolioTotalInr: 400_000,
   ppfBalancesInr: new Map([["ppf-1", 80_000]]),
+  fixedDepositValuesInr: new Map([["fd-1", 60_000], ["fd-paid", 0]]),
   ...overrides,
 });
 
@@ -110,6 +111,26 @@ describe("savings goal progress (#767)", () => {
       }),
     }), sources(), "2026-11-24");
     expect(progress).toMatchObject({ currentValueInr: 350_000, excludedNonInrCount: 1, missingItemCount: 2 });
+  });
+});
+
+describe("fixed deposits as goal sources (#763)", () => {
+  it("adds a chosen deposit's value, counts a paid-out one as nothing and a deleted one as missing", () => {
+    const progress = calculateSavingsGoalProgress(goal({ scope: selected({ fixedDepositIds: ["fd-1", "fd-paid", "fd-deleted"] }) }),
+      sources(), "2026-11-24");
+    expect(progress).toMatchObject({ currentValueInr: 60_000, missingItemCount: 1 });
+  });
+
+  it("accepts a deposit as the only choice and rejects it chosen twice", () => {
+    expect(savingsGoalProblems(goal({ scope: selected({ fixedDepositIds: ["fd-1"] }) }))).toEqual({});
+    expect(savingsGoalProblems(goal({ scope: selected({ fixedDepositIds: ["fd-1", "fd-1"] }) })).scope)
+      .toBe("The chosen holdings and accounts are invalid.");
+  });
+
+  it("flags goals that count the same deposit", () => {
+    const a = goal({ id: "a", scope: selected({ fixedDepositIds: ["fd-1"] }) });
+    const b = goal({ id: "b", scope: selected({ fixedDepositIds: ["fd-1"], includeCash: true }) });
+    expect([...overlappingSavingsGoalIds([a, b])].sort()).toEqual(["a", "b"]);
   });
 });
 

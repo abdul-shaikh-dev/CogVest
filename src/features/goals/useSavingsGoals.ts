@@ -25,15 +25,17 @@ export function useSavingsGoals({ now = new Date(), store = getPortfolioStore() 
   store?: StoreApi<PortfolioStoreState>;
 } = {}) {
   const snapshot = usePortfolioFields(store, [
-    "assets", "cashEntries", "epf", "futuresAccounts", "openingPositions", "ppfAccounts",
+    "assets", "cashEntries", "epf", "fixedDeposits", "futuresAccounts", "openingPositions", "ppfAccounts",
     "ppfLedgerEntries", "preferences", "quoteCache", "savingsGoals", "trades",
   ]);
   const today = formatLocalCalendarDate(now);
-  const { assets, cashEntries, epf, futuresAccounts, openingPositions, ppfAccounts, ppfLedgerEntries, quoteCache, savingsGoals, trades } = snapshot;
+  const {
+    assets, cashEntries, epf, fixedDeposits, futuresAccounts, openingPositions, ppfAccounts, ppfLedgerEntries, quoteCache, savingsGoals, trades,
+  } = snapshot;
   const goals = useMemo<SavingsGoalView[]>(() => {
     if (savingsGoals.length === 0) return [];
     const sources = buildSavingsGoalValueSources(
-      { assets, cashEntries, epf, futuresAccounts, openingPositions, ppfAccounts, ppfLedgerEntries, quoteCache, trades },
+      { assets, cashEntries, epf, fixedDeposits, futuresAccounts, openingPositions, ppfAccounts, ppfLedgerEntries, quoteCache, trades },
       now,
     );
     const overlapping = overlappingSavingsGoalIds(savingsGoals);
@@ -43,7 +45,8 @@ export function useSavingsGoals({ now = new Date(), store = getPortfolioStore() 
       progress: calculateSavingsGoalProgress(goal, sources, today),
     }));
     // eslint-disable-next-line react-hooks/exhaustive-deps -- keyed on the calendar day (today), not the per-render Date.
-  }, [assets, cashEntries, epf, futuresAccounts, openingPositions, ppfAccounts, ppfLedgerEntries, quoteCache, savingsGoals, trades, today]);
+  }, [assets, cashEntries, epf, fixedDeposits, futuresAccounts, openingPositions, ppfAccounts, ppfLedgerEntries, quoteCache, savingsGoals,
+    trades, today]);
 
   return {
     displayMode: snapshot.preferences.displayMode,

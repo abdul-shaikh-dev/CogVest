@@ -1,6 +1,7 @@
 import type {
   Asset,
   CashEntry,
+  FixedDeposit,
   HistoricalPriceBasis,
   HistoricalQuoteCache,
   MonthlySnapshot,
@@ -53,6 +54,7 @@ import { buildMonthlyPerformanceBasis } from "./monthlyPerformance";
 import { validateMonthlySnapshot } from "@/src/domain/monthlySnapshotValidation";
 import { demergerCatalog, projectDemergers } from "@/src/domain/demergers";
 import { compareCodeUnits } from "@/src/domain/ordering";
+import { summarizeFixedDeposits } from "@/src/domain/fixedDeposits";
 
 export type GeneratedSnapshotStatus =
   | "already-exists"
@@ -80,7 +82,7 @@ function getSnapshotScopedTrades(
 }
 
 type SnapshotBasisRecords = Pick<BuildGeneratedMonthEndSnapshotInput,
-  "assets" | "cashEntries" | "distributions" | "openingPositions" | "ppfAccounts" | "ppfLedgerEntries" | "trades"
+  "assets" | "cashEntries" | "distributions" | "fixedDeposits" | "openingPositions" | "ppfAccounts" | "ppfLedgerEntries" | "trades"
 >;
 
 /** A saved month's performance basis from the records on or before its month end. */
@@ -89,6 +91,7 @@ function buildSavedSnapshotPerformanceBasis(
     assets,
     cashEntries,
     distributions = [],
+    fixedDeposits = [],
     openingPositions,
     ppfAccounts = [],
     ppfLedgerEntries = [],
@@ -107,6 +110,7 @@ function buildSavedSnapshotPerformanceBasis(
   return buildMonthlyPerformanceBasis({
     cashEntries: cashEntries.filter((entry) => isOnOrBefore(entry.date, monthEnd)),
     distributions,
+    fixedDeposits,
     openingPositions: scopedOpeningPositions,
     ppfLedgerEntries: ppfLedgerEntries.filter((entry) => isOnOrBefore(entry.date, monthEnd)),
     targetMonth: month,
@@ -222,6 +226,8 @@ export type BuildGeneratedMonthEndSnapshotInput = {
   /** Reinvested payouts fund their buys from inside the portfolio (#647). */
   distributions?: Distribution[];
   existingSnapshots: MonthlySnapshot[];
+  /** Held fixed deposits are Debt, valued as accrued per the receipt at month end (#763). */
+  fixedDeposits?: FixedDeposit[];
   historicalQuotes: HistoricalQuoteCache;
   now: Date;
   openingPositions: OpeningPosition[];
@@ -237,6 +243,7 @@ export type MissingCompletedSnapshotMonthsInput = Pick<
   BuildGeneratedMonthEndSnapshotInput,
   | "cashEntries"
   | "existingSnapshots"
+  | "fixedDeposits"
   | "now"
   | "openingPositions"
   | "ppfAccounts"
@@ -631,6 +638,7 @@ function formatMonthIndex(index: number) {
 export function getMissingCompletedSnapshotMonths({
   cashEntries,
   existingSnapshots,
+  fixedDeposits = [],
   now,
   openingPositions,
   ppfAccounts = [],
@@ -643,6 +651,7 @@ export function getMissingCompletedSnapshotMonths({
     ),
     ...trades.map((trade) => trade.date),
     ...ppfAccounts.map((account) => account.balanceAsOf),
+    ...fixedDeposits.map((deposit) => deposit.startDate),
   ].filter((date): date is string => date !== null)
     .map((date) => new Date(date))
     .filter((date) => Number.isFinite(date.getTime()))
@@ -681,6 +690,7 @@ export function buildGeneratedMonthEndSnapshot({
   cashEntries,
   distributions = [],
   existingSnapshots,
+  fixedDeposits = [],
   historicalQuotes,
   now,
   openingPositions,
@@ -731,13 +741,14 @@ export function buildGeneratedMonthEndSnapshot({
     openingPositions.length === 0 &&
     trades.length === 0 &&
     cashEntries.length === 0 &&
-    ppfAccounts.length === 0
+    ppfAccounts.length === 0 &&
+    fixedDeposits.length === 0
   ) {
     return {
       snapshot: null,
       status: "insufficient-data",
       warnings: [
-        "No holdings, PPF accounts, trades, or cash entries were available to generate the previous month-end snapshot.",
+        "No holdings, PPF accounts, fixed deposits, trades, or cash entries were available to generate the previous month-end snapshot.",
       ],
     };
   }
@@ -764,6 +775,8 @@ export function buildGeneratedMonthEndSnapshot({
     asOf: monthEndCalendarDate,
     entries: ppfLedgerEntries,
   });
+  const fixedDepositSummary = summarizeFixedDeposits(fixedDeposits, monthEndCalendarDate);
+  const monthFixedDeposits = fixedDeposits.filter((deposit) => deposit.startDate <= monthEndCalendarDate);
   const linkedLegacyAssetIds = getLinkedLegacyPpfAssetIds(
     ppfAccounts,
     monthEndCalendarDate,
@@ -850,13 +863,14 @@ export function buildGeneratedMonthEndSnapshot({
     monthOpeningPositions.length === 0 &&
     monthTrades.length === 0 &&
     monthCashEntries.length === 0 &&
-    ppfSummary.accounts.length === 0
+    ppfSummary.accounts.length === 0 &&
+    monthFixedDeposits.length === 0
   ) {
     return {
       snapshot: null,
       status: "insufficient-data",
       warnings: [
-        `No holdings, PPF accounts, trades, or cash entries were available to derive for target month ${targetMonth}.`,
+        `No holdings, PPF accounts, fixed deposits, trades, or cash entries were available to derive for target month ${targetMonth}.`,
       ],
     };
   }
@@ -986,6 +1000,7 @@ export function buildGeneratedMonthEndSnapshot({
               holding.calculationBasis?.currentValue ?? holding.currentValue ?? 0,
           ),
         ppfSummary.confirmedBalance,
+        fixedDepositSummary.value,
       ],
     ),
   );
@@ -1041,6 +1056,7 @@ export function buildGeneratedMonthEndSnapshot({
               holding.calculationBasis?.totalInvested ?? holding.totalInvested,
           ),
           ppfSummary.investedBasis,
+          fixedDepositSummary.invested,
         ],
       ),
     ),
@@ -1068,11 +1084,16 @@ export function buildGeneratedMonthEndSnapshot({
               isWithinMonth(entry.date, targetMonth),
           )
           .map((entry) => (entry.type === "contribution" ? entry.amount : 0)),
+        // A deposit's principal is invested in the month it starts, as on the Dashboard.
+        ...monthFixedDeposits
+          .filter((deposit) => deposit.startDate.slice(0, 7) === targetMonth)
+          .map((deposit) => deposit.principal),
       ]),
     ),
     performanceBasis: buildMonthlyPerformanceBasis({
       cashEntries: monthCashEntries,
       distributions,
+      fixedDeposits: monthFixedDeposits,
       openingPositions: monthOpeningPositions,
       ppfLedgerEntries: ppfLedgerEntries.filter((entry) =>
         isOnOrBefore(entry.date, monthEnd),

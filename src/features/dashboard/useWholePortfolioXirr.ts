@@ -16,18 +16,18 @@ import { wholePortfolioXirrSummary } from "./portfolioXirr";
  */
 export function useWholePortfolioXirr(store: StoreApi<PortfolioStoreState> = getPortfolioStore(), now = new Date()): XirrSummary {
   const {
-    assets, cashEntries, distributionCoverage, distributions, epf, futuresAccounts, measurementBasis,
+    assets, cashEntries, distributionCoverage, distributions, epf, fixedDeposits, futuresAccounts, measurementBasis,
     monthlySnapshots, openingPositions, ppfAccounts, ppfLedgerEntries, quoteCache, trades,
-  } = usePortfolioFields(store, ["assets", "cashEntries", "distributionCoverage", "distributions", "epf", "futuresAccounts",
+  } = usePortfolioFields(store, ["assets", "cashEntries", "distributionCoverage", "distributions", "epf", "fixedDeposits", "futuresAccounts",
     "measurementBasis", "monthlySnapshots", "openingPositions", "ppfAccounts", "ppfLedgerEntries", "quoteCache", "trades"]);
   const asOf = formatLocalCalendarDate(now);
   return useMemo(
     () => wholePortfolioXirrSummary({
-      assets, cashEntries, distributionCoverage, distributions, epf, futuresAccounts, measurementBasis,
+      assets, cashEntries, distributionCoverage, distributions, epf, fixedDeposits, futuresAccounts, measurementBasis,
       monthlySnapshots, openingPositions, ppfAccounts, ppfLedgerEntries, quoteCache, trades,
     }, now),
     // eslint-disable-next-line react-hooks/exhaustive-deps -- keyed on the calendar day (asOf), not the per-render Date.
-    [assets, cashEntries, distributionCoverage, distributions, epf, futuresAccounts, measurementBasis,
+    [assets, cashEntries, distributionCoverage, distributions, epf, fixedDeposits, futuresAccounts, measurementBasis,
       monthlySnapshots, openingPositions, ppfAccounts, ppfLedgerEntries, quoteCache, trades, asOf],
   );
 }

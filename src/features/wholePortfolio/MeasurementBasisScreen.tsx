@@ -38,7 +38,7 @@ export function MeasurementBasisScreen({ now = new Date(), onBack, store = getPo
   store?: StoreApi<PortfolioStoreState>;
 }) {
   const styles = useStyles();
-  const snapshot = usePortfolioFields(store, ["cashEntries", "distributions", "epf", "futuresAccounts", "measurementBasis", "monthlySnapshots", "openingPositions", "ppfAccounts", "ppfLedgerEntries", "preferences", "trades"]);
+  const snapshot = usePortfolioFields(store, ["cashEntries", "distributions", "epf", "fixedDeposits", "futuresAccounts", "measurementBasis", "monthlySnapshots", "openingPositions", "ppfAccounts", "ppfLedgerEntries", "preferences", "trades"]);
   const { isRevealed, reveal } = useSensitiveValueReveal(snapshot.preferences.maskWealthValues);
   const [draft, setDraft] = useState<BasisDraft>(() => initialBasisDraft(snapshot, now));
   const [message, setMessage] = useState("");

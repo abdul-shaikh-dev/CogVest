@@ -43,7 +43,7 @@ export function createFixedDepositActions({ get, now, set, storage }: StoreConte
     const cashEntries = cashEntriesWithFixedDepositLegs(state.cashEntries, depositId, deposit);
     const shortfallDate = manualCashShortfall(state.cashEntries, cashEntries);
     if (shortfallDate) return { status: "rejected" as const, reason: "insufficientCash" as const, date: shortfallDate };
-    const history = refreshSnapshotsForChange({ cashEntries, now: now(), state });
+    const history = refreshSnapshotsForChange({ cashEntries, fixedDeposits, now: now(), state });
     const transition = history
       ? { cashEntries, fixedDeposits, monthlySnapshots: history.monthlySnapshots }
       : { cashEntries, fixedDeposits };

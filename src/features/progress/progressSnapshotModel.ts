@@ -25,6 +25,7 @@ import {
 import { positionQuantity, StockSplitError } from "@/src/domain/stockSplits";
 import { formatLocalCalendarDate } from "@/src/domain/dates";
 import { projectDemergers } from "@/src/domain/demergers";
+import { summarizeFixedDeposits } from "@/src/domain/fixedDeposits";
 import {
   calculatePpfPortfolioSummary,
   getPpfAccountOpeningDate,
@@ -425,6 +426,7 @@ export function getSnapshotAutomationTargetMonths({
   const missingMonths = getMissingCompletedSnapshotMonths({
     cashEntries: state.cashEntries,
     existingSnapshots: state.monthlySnapshots,
+    fixedDeposits: state.fixedDeposits,
     now,
     openingPositions: state.openingPositions,
     ppfAccounts: state.ppfAccounts,
@@ -557,6 +559,7 @@ type ProgressPortfolioRecords = Pick<
   PortfolioStoreState,
   | "assets"
   | "cashEntries"
+  | "fixedDeposits"
   | "openingPositions"
   | "ppfAccounts"
   | "ppfLedgerEntries"
@@ -575,6 +578,8 @@ export function calculateProgressPortfolio(
     asOf,
     entries: records.ppfLedgerEntries,
   });
+  // Held fixed deposits are Debt, valued as accrued per the receipt (#763).
+  const fixedDepositSummary = summarizeFixedDeposits(records.fixedDeposits, asOf);
   const linkedLegacyAssetIds = getLinkedLegacyPpfAssetIds(records.ppfAccounts, asOf);
   const holdings = calculateHoldings({
     assets: records.assets,
@@ -588,7 +593,7 @@ export function calculateProgressPortfolio(
     holdings,
     records.cashEntries,
     now,
-    ppfSummary.confirmedBalance,
+    normalizeMoney(decimal(ppfSummary.confirmedBalance).plus(fixedDepositSummary.value)),
   );
   const totalInvested = normalizeMoney(
     sumFinancialValues(
@@ -596,7 +601,7 @@ export function calculateProgressPortfolio(
         (holding) =>
           holding.calculationBasis?.totalInvested ?? holding.totalInvested,
       ),
-    ).plus(ppfSummary.investedBasis),
+    ).plus(ppfSummary.investedBasis).plus(fixedDepositSummary.invested),
   );
   const baseMonthlyMetrics = calculateCashMonthlyMetrics({
     cashEntries: records.cashEntries,
@@ -620,8 +625,13 @@ export function calculateProgressPortfolio(
         .map((entry) => (entry.type === "contribution" ? entry.amount : 0)),
     ),
   );
+  const fixedDepositMonthlyInvestment = sumFinancialValues(
+    records.fixedDeposits
+      .filter((deposit) => deposit.startDate.slice(0, 7) === currentMonth && deposit.startDate <= asOf)
+      .map((deposit) => deposit.principal),
+  );
   const monthlyInvested = normalizeMoney(
-    decimal(baseMonthlyMetrics.invested).plus(ppfMonthlyInvestment),
+    decimal(baseMonthlyMetrics.invested).plus(ppfMonthlyInvestment).plus(fixedDepositMonthlyInvestment),
   );
   const monthlyMetrics = {
     ...baseMonthlyMetrics,
@@ -631,11 +641,13 @@ export function calculateProgressPortfolio(
     cashBalance,
     holdings,
     ppfConfirmedBalance: ppfSummary.confirmedBalance,
+    fixedDepositValue: fixedDepositSummary.value,
   });
   const hasData =
     holdings.length > 0 ||
     records.cashEntries.length > 0 ||
-    ppfSummary.accounts.length > 0;
+    ppfSummary.accounts.length > 0 ||
+    records.fixedDeposits.length > 0;
   return { allocation, cashBalance, hasData, monthlyMetrics, portfolioValue, totalInvested };
 }
 

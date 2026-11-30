@@ -8,16 +8,17 @@ import { summariseXirr } from "@/src/domain/xirrSummary";
 import type { PortfolioStoreState } from "@/src/store";
 
 type XirrState = Pick<PortfolioStoreState, "assets" | "cashEntries" | "distributionCoverage" | "distributions" | "epf"
-  | "futuresAccounts" | "openingPositions" | "ppfAccounts" | "ppfLedgerEntries" | "quoteCache" | "trades">;
+  | "fixedDeposits" | "futuresAccounts" | "openingPositions" | "ppfAccounts" | "ppfLedgerEntries" | "quoteCache" | "trades">;
 type WholeState = XirrState & Pick<PortfolioStoreState, "measurementBasis" | "monthlySnapshots">;
 
 /** Display names for the holdings and accounts a blocking reason can name. */
-export function xirrNames(state: Pick<XirrState, "assets" | "epf" | "futuresAccounts" | "ppfAccounts">) {
+export function xirrNames(state: Pick<XirrState, "assets" | "epf" | "fixedDeposits" | "futuresAccounts" | "ppfAccounts">) {
   const names: Record<string, string> = {};
   for (const asset of state.assets) names[asset.id] = asset.name;
   for (const account of state.ppfAccounts) names[account.id] = `PPF · ${account.nickname}`;
   for (const account of state.epf.accounts) names[account.id] = `EPF · ${account.nickname}`;
   for (const account of state.futuresAccounts) names[account.id] = "Futures";
+  for (const deposit of state.fixedDeposits) names[deposit.id] = `FD · ${deposit.nickname}`;
   return names;
 }
 
@@ -56,6 +57,7 @@ function xirrRecords(state: XirrState, now: Date): InvestmentsXirrInput {
     ppfLedgerEntries: state.ppfLedgerEntries,
     epf: state.epf,
     futuresAccounts: state.futuresAccounts,
+    fixedDeposits: state.fixedDeposits,
     cashEntries: state.cashEntries,
     endDate: today,
     today,

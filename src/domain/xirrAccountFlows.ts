@@ -1,13 +1,14 @@
 import { getCalendarDatePart } from "./dates";
 import { calculateEpfLedger } from "./epf/calculations";
 import type { EpfEvent, EpfLedger } from "./epf/model";
+import { fixedDepositValue } from "./fixedDeposits";
 import { calculatePpfConfirmedBalance } from "./ppf/calculations";
 import { decimal } from "./precision";
 import { calculateUsdmPortfolioContribution, type UsdmFuturesAccount } from "./usdmFutures";
-import type { CashEntry, PpfAccount, PpfLedgerEntry } from "@/src/types";
+import type { CashEntry, FixedDeposit, PpfAccount, PpfLedgerEntry } from "@/src/types";
 
 /**
- * Investments XIRR flows for PPF, EPF and Futures accounts (D8 in
+ * Investments XIRR flows for PPF, EPF, Futures accounts and fixed deposits (D8 in
  * docs/design/xirr-evidence-contract.md). Money entering an account is
  * negative and money leaving it is positive, wherever it came from or went;
  * interest, funding and trading results are return, not flows. Each account's
@@ -17,7 +18,7 @@ export type AccountXirrReason =
   | "ppf-reconciliation" | "epf-ledger-invalid" | "epf-history-incomplete" | "epf-reconciliation"
   | "futures-not-valued" | "futures-stale-valuation" | "futures-rates-missing"
   | "account-history-after-start";
-export type AccountXirrLimitation = "ppf-interest-accrual" | "epf-summarised-year";
+export type AccountXirrLimitation = "ppf-interest-accrual" | "epf-summarised-year" | "fd-accrued-value";
 
 export type AccountFlow = { date: string; amountInr: string; id: string; opening?: boolean };
 export type AccountXirrOutcome = {
@@ -182,4 +183,35 @@ function replayAtValuation(account: UsdmFuturesAccount, cashEntries: readonly Ca
     // An event recorded after the valuation can't be replayed at it.
     return null;
   }
+}
+
+/** The id of a fixed deposit's opening and closing flows. */
+export function fixedDepositFlowId(depositId: string, leg: "open" | "close") {
+  return `fd:${depositId}:${leg}`;
+}
+
+/**
+ * Fixed deposits (#763): the principal in on its start date, the amount
+ * received out on its closure date, or the value on the end date while held.
+ * Each flow names the Cash leg it moved through, when it has one, so the
+ * whole-portfolio return can keep that move inside the portfolio.
+ */
+export function fixedDepositXirrFlows(deposits: readonly FixedDeposit[], endDate: string): AccountXirrOutcome {
+  const outcome = emptyOutcome();
+  for (const deposit of deposits) {
+    if (deposit.startDate > endDate) continue;
+    const ref = `fd:${deposit.id}`;
+    outcome.flows.push({ date: deposit.startDate, amountInr: decimal(deposit.principal).negated().toString(), id: fixedDepositFlowId(deposit.id, "open") });
+    const valuation = fixedDepositValue(deposit, endDate);
+    if (valuation.status === "closed") {
+      if (!decimal(valuation.amountReceived).isZero()) {
+        outcome.flows.push({ date: valuation.closedOn, amountInr: decimal(valuation.amountReceived).toString(), id: fixedDepositFlowId(deposit.id, "close") });
+      }
+    } else if (valuation.status === "accruing" || valuation.status === "matured") {
+      outcome.terminals.push({ amountInr: decimal(valuation.value).toString(), valueAsOf: endDate, id: ref });
+      // Until maturity the value follows the receipt at a steady rate, not the bank's own credits.
+      if (valuation.status === "accruing") outcome.limitations.push({ assetId: ref, limitation: "fd-accrued-value" });
+    }
+  }
+  return outcome;
 }

@@ -1,6 +1,7 @@
 import type {
   CashEntry,
   Distribution,
+  FixedDeposit,
   MonthlyPerformanceBasis,
   MonthlySnapshot,
   OpeningPosition,
@@ -80,11 +81,8 @@ function classifyCashEntry(entry: CashEntry): ExternalFlow | "ambiguous" | null 
   // Historical Progress excludes Futures, so its Cash leg crosses this report's
   // boundary even though the paired movement is internal to the whole portfolio.
   // EPF account history is also outside this report until its scoped integration.
-  // Fixed deposits join month-end snapshots in a later step of #763; until
-  // then their Cash legs cross this report's edge the same way.
   if ((entry.purpose === "futuresTransfer" && entry.linkedFutures) ||
-      (entry.purpose === "epfTransfer" && entry.linkedEpf) ||
-      (entry.purpose === "fixedDepositTransfer" && entry.linkedFixedDeposit)) {
+      (entry.purpose === "epfTransfer" && entry.linkedEpf)) {
     return {
       amount: entry.type === "addition" ? decimal(entry.amount) : decimal(entry.amount).negated(),
       date: entry.date,
@@ -108,7 +106,9 @@ function classifyCashEntry(entry: CashEntry): ExternalFlow | "ambiguous" | null 
     (entry.type === "withdrawal" && entry.purpose === "purchaseFunding") ||
     (entry.type === "addition" && entry.purpose === "saleProceeds") ||
     (entry.type === "addition" && entry.purpose === "distribution" && entry.linkedDistributionId) ||
-    (entry.purpose === "ppfTransfer" && entry.linkedPpf)
+    (entry.purpose === "ppfTransfer" && entry.linkedPpf) ||
+    // Fixed deposits are inside month-end snapshots (#763): money moved between them and Cash stays inside.
+    (entry.purpose === "fixedDepositTransfer" && entry.linkedFixedDeposit)
   ) {
     return null;
   }
@@ -119,6 +119,7 @@ function classifyCashEntry(entry: CashEntry): ExternalFlow | "ambiguous" | null 
 export function buildMonthlyPerformanceBasis({
   cashEntries,
   distributions,
+  fixedDeposits = [],
   openingPositions,
   ppfLedgerEntries = [],
   targetMonth,
@@ -127,6 +128,7 @@ export function buildMonthlyPerformanceBasis({
   cashEntries: CashEntry[];
   /** Reinvested payouts fund their linked buy from inside the portfolio. */
   distributions: Distribution[];
+  fixedDeposits?: readonly FixedDeposit[];
   openingPositions: OpeningPosition[];
   ppfLedgerEntries?: PpfLedgerEntry[];
   targetMonth: string;
@@ -204,6 +206,17 @@ export function buildMonthlyPerformanceBasis({
             : decimal(entry.amount).negated(),
         date: entry.date,
       });
+    }
+  }
+
+  // A fixed deposit not paid from Cash is new money; a payout not into Cash leaves the portfolio.
+  for (const deposit of fixedDeposits) {
+    if (!deposit.fundedFromCash && isWithinMonth(deposit.startDate, targetMonth)) {
+      externalFlows.push({ amount: decimal(deposit.principal), date: deposit.startDate });
+    }
+    const closure = deposit.closure;
+    if (closure && !closure.toCash && isWithinMonth(closure.date, targetMonth)) {
+      externalFlows.push({ amount: decimal(closure.amountReceived).negated(), date: closure.date });
     }
   }
 
