@@ -281,7 +281,7 @@ const quoteSchema = z.object({
   dayChangePct: finiteNumberSchema.optional(),
   fetchedAt: nonEmptyStringSchema.optional(),
   price: finiteNumberSchema,
-  source: z.enum(["amfi", "yahoo", "coingecko", "manual"]),
+  source: z.enum(["amfi", "yahoo", "nse", "bse", "coingecko", "manual"]),
 });
 
 const historicalQuoteSchema = z.object({
@@ -291,7 +291,7 @@ const historicalQuoteSchema = z.object({
   currency: z.enum(["INR", "USD"]),
   fetchedAt: nonEmptyStringSchema,
   price: finiteNumberSchema,
-  source: z.enum(["amfi", "yahoo", "coingecko", "manual"]),
+  source: z.enum(["amfi", "yahoo", "nse", "bse", "coingecko", "manual"]),
 });
 
 const quoteCacheSchema = z.record(z.string(), quoteSchema);

@@ -5,6 +5,8 @@ import type {
   QuoteCache,
 } from "@/src/types";
 
+import type { ExchangeCloseLoader } from "./exchangeClose";
+
 export type QuoteFetcher = (
   input: string,
   init?: RequestInit,
@@ -61,6 +63,8 @@ export type RefreshQuotesInput = {
   assets: Asset[];
   cachedQuotes?: QuoteCache;
   fetcher?: QuoteFetcher;
+  /** Loads an exchange's closing-price file; one download per refresh by default (#906). */
+  loadExchangeClose?: ExchangeCloseLoader;
   now?: QuoteNow;
   signal?: AbortSignal;
 };
@@ -75,8 +79,17 @@ export type QuoteRefreshTimeout = {
   error: string;
 };
 
+/** The price sources a refresh can ask (#906). */
+export type QuoteProviderName = "yahoo" | "nse" | "bse" | "coingecko" | "amfi";
+
+export type QuoteProviderOutcome =
+  | { ok: true; source: QuoteProviderName }
+  | { error: string; ok: false; source: QuoteProviderName };
+
 export type QuoteRefreshResult = {
   failed: QuoteRefreshFailure[];
+  /** Per provider: whether any request succeeded, and the last error. */
+  providers?: Partial<Record<QuoteProviderName, { error?: string; succeeded: boolean }>>;
   quoteCache: QuoteCache;
   timedOut: QuoteRefreshTimeout[];
   updated: string[];

@@ -12,8 +12,10 @@ export type QuoteContext = {
 
 const sourceLabels: Record<QuoteSource, string> = {
   amfi: "AMFI NAV",
+  bse: "BSE closing price",
   coingecko: "CoinGecko",
   manual: "Manual price",
+  nse: "NSE closing price",
   yahoo: "Yahoo Finance",
 };
 

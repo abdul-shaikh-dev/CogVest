@@ -320,6 +320,26 @@ All domain calculations must be pure functions under `src/domain/`.
   weekend refresh shows Friday's close as current and dated Friday. Provider
   prices must be finite and above zero, and a quote without a market time is
   not accepted.
+- Listed shares and ETFs have a second source (#906): the exchange's own
+  published closing prices. A `.NS` ticker reads NSE's full bhavcopy
+  (`sec_bhavdata_full_DDMMYYYY.csv`, equity series, EQ first); a `.BO` ticker
+  reads BSE's UDiFF bhavcopy by symbol, scrip code or ISIN. The order is:
+  1. Yahoo, as above.
+  2. If Yahoo fails, times out, or returns a price whose market time is past
+     the four-day window, the exchange's newest file from the last seven days.
+     Each file is downloaded at most once per refresh, waits at most 20
+     seconds, and is requested as `CogVest/1.0 (Android)` with no account or
+     key.
+  3. Otherwise the saved price stays, and the refresh reports both errors.
+  An exchange close is used only when it is newer than both Yahoo's answer and
+  the saved price, so a later Yahoo price is never replaced by an earlier
+  close. It is saved with source `nse` or `bse`, dated at 15:30 India time on
+  its trading day, labelled "NSE closing price" or "BSE closing price", and
+  follows the same freshness rule. A listing is never priced from the other
+  exchange. Price refresh is the only path that falls back; Add Holding, CSV
+  import and price history still use Yahoo alone. Settings › Price information
+  shows each source's last success and, while it is the latest outcome, its
+  last error, kept on the phone outside records and backups.
 - Asset and quote currency compatibility must be proven before a record enters
   INR totals, allocation, P&L, or monthly snapshots.
 - Unsupported persisted records remain local and visible as excluded data; they

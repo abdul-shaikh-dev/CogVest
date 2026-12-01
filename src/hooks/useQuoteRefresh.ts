@@ -17,6 +17,8 @@ import {
 import { describeSaveFailure, type PortfolioStoreState } from "@/src/store";
 import { getAssetHistoryRequest } from "@/src/services/quotes/assetHistoryProvider";
 import { createDailyPriceCache } from "@/src/services/quotes/dailyPriceCache";
+import { getQuoteProviderStatusStore, type QuoteProviderStatusStore } from "@/src/services/quotes/providerStatus";
+import { qaRefreshFetcher } from "@/src/services/quotes/qaProviderSwitch";
 import type { Asset, Holding, Quote } from "@/src/types";
 
 export type RefreshQuotes = (
@@ -65,6 +67,8 @@ export function withQuoteMetadata(
 
 type UseQuoteRefreshInput = {
   now: Date;
+  /** Where each price source's last success and error are kept (#906). */
+  providerStatus?: Pick<QuoteProviderStatusStore, "record">;
   refreshQuotes?: RefreshQuotes;
   store: StoreApi<PortfolioStoreState>;
 };
@@ -104,6 +108,7 @@ const quoteRefreshFailureMessage =
  */
 export function useQuoteRefresh({
   now,
+  providerStatus,
   refreshQuotes = defaultRefreshQuotes,
   store,
 }: UseQuoteRefreshInput): QuoteRefreshState {
@@ -138,7 +143,9 @@ export function useQuoteRefresh({
           heldAssetIds.has(asset.id),
         ),
         cachedQuotes: currentState.quoteCache,
+        fetcher: qaRefreshFetcher(),
       });
+      (providerStatus ?? getQuoteProviderStatusStore()).record(result.providers, new Date().toISOString());
 
       // A restore during the request replaced the records these quotes were for.
       if (store.getState().restoreEpoch !== currentState.restoreEpoch) return result;

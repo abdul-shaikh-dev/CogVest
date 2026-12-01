@@ -60,6 +60,9 @@ afterEach(() => {
   jest.useRealTimers();
 });
 
+/** The exchange fallback (#906) with no file, for tests about Yahoo alone. */
+const noExchangeFile = async () => ({ error: "No exchange file in this test.", ok: false as const });
+
 describe("Yahoo quote service", () => {
   it("maps a Yahoo chart response to an INR quote", async () => {
     const fetcher = jest.fn().mockResolvedValue(
@@ -470,6 +473,7 @@ describe("quote resolver", () => {
         [niftyBees.id]: cachedQuote,
       },
       fetcher,
+      loadExchangeClose: noExchangeFile,
       now: () => "2026-04-26T10:00:00.000Z",
     });
 
@@ -484,10 +488,15 @@ describe("quote resolver", () => {
     expect(result.failed).toEqual([
       {
         assetId: niftyBees.id,
-        error: "Yahoo quote request failed with status 500.",
+        // Both sources failed, so both are reported (#906).
+        error: "Yahoo quote request failed with status 500. No exchange file in this test.",
       },
     ]);
     expect(result.timedOut).toEqual([]);
+    expect(result.providers).toEqual({
+      nse: { error: "No exchange file in this test.", succeeded: false },
+      yahoo: { error: "Yahoo quote request failed with status 500.", succeeded: true },
+    });
   });
 
   it("times out a hung provider without discarding its cached quote", async () => {
@@ -503,6 +512,7 @@ describe("quote resolver", () => {
       assets: [reliance],
       cachedQuotes: { [reliance.id]: cachedQuote },
       fetcher: jest.fn().mockReturnValue(new Promise(() => {})),
+      loadExchangeClose: noExchangeFile,
     });
 
     await jest.advanceTimersByTimeAsync(10_000);
@@ -510,6 +520,10 @@ describe("quote resolver", () => {
 
     expect(result).toEqual({
       failed: [],
+      providers: {
+        nse: { error: "No exchange file in this test.", succeeded: false },
+        yahoo: { error: "Did not respond within 10 seconds.", succeeded: false },
+      },
       quoteCache: { [reliance.id]: cachedQuote },
       timedOut: [
         {
@@ -552,6 +566,7 @@ describe("quote resolver", () => {
       assets: [reliance, niftyBees],
       cachedQuotes: { [niftyBees.id]: cachedEtfQuote },
       fetcher,
+      loadExchangeClose: noExchangeFile,
       now: () => "2026-04-26T10:00:00.000Z",
     });
 
@@ -583,6 +598,7 @@ describe("quote resolver", () => {
     const refreshPromise = refreshQuotes({
       assets: [reliance],
       fetcher,
+      loadExchangeClose: noExchangeFile,
     });
 
     await jest.advanceTimersByTimeAsync(10_000);
@@ -659,6 +675,7 @@ describe("quote resolver", () => {
           error: "Quote refresh was cancelled.",
         },
       ],
+      providers: {},
       quoteCache: { [reliance.id]: cachedQuote },
       timedOut: [],
       updated: [],

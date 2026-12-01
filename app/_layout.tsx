@@ -370,6 +370,7 @@ function RootContents() {
               <Stack.Screen name="auto-backup" options={{ headerShown: false }} />
               <Stack.Screen name="error-log" options={{ headerShown: false }} />
               <Stack.Screen name="error-qa" options={{ headerShown: false }} />
+              <Stack.Screen name="quote-provider-qa" options={{ headerShown: false }} />
               <Stack.Screen
                 name="review-snapshot"
                 options={{ headerShown: false }}
