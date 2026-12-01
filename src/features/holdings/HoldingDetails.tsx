@@ -19,7 +19,7 @@ import { instrumentTypeLabel } from "@/src/domain/assets";
 import { formatCompactINR, formatDate, formatINR, formatPercentage } from "@/src/domain/formatters";
 import { getHoldingQuoteContext } from "@/src/services/quotes";
 import { canRecordPayouts, payoutsSummary } from "@/src/features/payouts/payoutForm";
-import type { Asset, Distribution, DistributionCoverage, OpeningPosition, Trade } from "@/src/types";
+import type { Asset, Distribution, DistributionCoverage, OpeningPosition, QuoteCache, Trade } from "@/src/types";
 
 import type { XirrSummary } from "@/src/domain/xirrSummary";
 
@@ -39,6 +39,8 @@ export type HoldingDetailsProps = {
   openingPositions: OpeningPosition[];
   /** Dividends and other payouts, shown for holdings that can pay them. */
   payouts?: { coverage: readonly DistributionCoverage[]; distributions: readonly Distribution[] };
+  /** Saved quotes: the label needs the fetch time to tell a fresh close from a stale one (#938). */
+  quoteCache?: QuoteCache;
   recordsVisible: boolean;
   trades: Trade[];
   /** Annualised return; Minimal mode keeps it behind the records disclosure. */
@@ -80,6 +82,7 @@ export function HoldingDetailModal({
   onSellRedeem,
   openingPositions,
   payouts,
+  quoteCache,
   selectedItem,
   selectedRecordsVisible,
   setSelectedRecordsVisible,
@@ -164,6 +167,7 @@ export function HoldingDetailModal({
             now={observedAt}
             openingPositions={openingPositions}
             payouts={payouts}
+            quoteCache={quoteCache}
             recordsVisible={selectedRecordsVisible}
             trades={trades}
             xirr={xirrFor?.(selectedItem.holding.asset.id)}
@@ -203,6 +207,7 @@ export function HoldingDetails({
   now,
   openingPositions,
   payouts,
+  quoteCache,
   recordsVisible,
   onReviewOpeningPosition,
   onReviewPayouts,
@@ -222,7 +227,7 @@ export function HoldingDetails({
   );
   const assetTrades = trades.filter((trade) => trade.assetId === holding.asset.id);
   const firstPurchase = getFirstRecordedPurchase(assetOpeningPositions, assetTrades);
-  const quoteContext = getHoldingQuoteContext(holding, undefined, now);
+  const quoteContext = getHoldingQuoteContext(holding, quoteCache?.[holding.asset.id], now);
   const showXirr = Boolean(xirr) && (!minimal || recordsVisible) &&
     holding.asset.assetClass !== "cash" && holding.asset.instrumentType !== "ppf";
   const currentValueText = holding.currentValue === null

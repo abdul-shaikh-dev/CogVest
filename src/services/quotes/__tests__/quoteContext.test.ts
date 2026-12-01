@@ -58,9 +58,47 @@ describe("getHoldingQuoteContext", () => {
 
   it("does not throw when persisted quote provenance has an invalid date", () => {
     const invalidQuote = quote("not-a-date", "manual");
-    expect(getHoldingQuoteContext(holdingFor(quote("2026-05-20T10:05:00.000Z")), invalidQuote)).toMatchObject({
+    expect(getHoldingQuoteContext(holdingFor(invalidQuote), invalidQuote)).toMatchObject({
       freshness: "manual",
       label: "Manual price · date unavailable",
     });
+  });
+});
+
+describe("a closing price fetched after the market closed (#938)", () => {
+  // 15:30 India time close, fetched at 22:30 India time.
+  const close: Quote = {
+    asOf: "2026-05-20T10:00:00.000Z",
+    assetId: asset.id,
+    currency: "INR",
+    fetchedAt: "2026-05-20T17:00:00.000Z",
+    price: 125,
+    source: "yahoo",
+  };
+
+  it("is fresh just after the fetch and stale once the fetch is 15 minutes old", () => {
+    const holding = holdingFor(close);
+    expect(getHoldingQuoteContext(holding, close, new Date("2026-05-20T17:05:00.000Z")))
+      .toMatchObject({ freshness: "current", label: expect.stringMatching(/^Fresh · Yahoo Finance · as of/) });
+    expect(getHoldingQuoteContext(holding, close, new Date("2026-05-20T17:16:00.000Z")))
+      .toMatchObject({ freshness: "stale", label: expect.stringMatching(/^Stale · Yahoo Finance/) });
+    // Without the saved quote the fetch time is unknown, which is what read Stale (#938).
+    expect(getHoldingQuoteContext(holding, undefined, new Date("2026-05-20T17:05:00.000Z")).freshness).toBe("stale");
+  });
+
+  it("ignores a saved quote that a newer manual price replaced (#717)", () => {
+    const holding = calculateHoldings({
+      assets: [asset],
+      openingPositions: [{
+        ...position,
+        manualValuation: { asOf: "2026-05-21T09:00:00.000Z", currency: "INR", price: 130, provenance: "user", source: "manual" },
+      }],
+      quoteCache: { [asset.id]: close },
+      trades: [],
+      now: new Date("2026-05-21T10:00:00.000Z"),
+    })[0];
+    expect(holding.valuation).toMatchObject({ source: "manual", status: "manual" });
+    expect(getHoldingQuoteContext(holding, close, new Date("2026-05-21T10:00:00.000Z")))
+      .toMatchObject({ freshness: "manual", label: expect.stringMatching(/^Manual price · recorded/), source: "manual" });
   });
 });

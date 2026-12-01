@@ -23,7 +23,7 @@ import {
   summarizeQuoteFreshness,
 } from "@/src/services/quotes";
 import { getPortfolioStore, type PortfolioStoreState } from "@/src/store";
-import type { Asset, DisplayMode, HoldingsChangeBasis, OpeningPosition, Trade } from "@/src/types";
+import type { Asset, DisplayMode, HoldingsChangeBasis, OpeningPosition, QuoteCache, Trade } from "@/src/types";
 import {
   type HoldingWithQuoteMetadata,
   type RefreshQuotes,
@@ -56,6 +56,7 @@ export type UseHoldingsResult = {
   maskWealthValues: boolean;
   openingPositions: OpeningPosition[];
   ppfSummary: PpfPortfolioSummary;
+  quoteCache: QuoteCache;
   refresh: () => Promise<QuoteRefreshResult>;
   quoteFreshness: QuoteFreshnessSummary;
   refreshError?: string;
@@ -156,6 +157,8 @@ export function useHoldings({
     maskWealthValues: snapshot.preferences.maskWealthValues,
     openingPositions: snapshot.openingPositions,
     ppfSummary,
+    /** Saved quotes, for each holding's price label (#938). */
+    quoteCache: snapshot.quoteCache,
     refresh,
     refreshError,
     quoteFreshness,

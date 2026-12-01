@@ -1863,3 +1863,23 @@ describe("HoldingsScreen", () => {
     expect(screen.getByTestId("holdings-list-footnote")).toHaveTextContent(/Change on today's prices/u);
   });
 });
+
+describe("Holding details price label (#938)", () => {
+  it("reads Fresh for a close fetched just now, as the Dashboard counts it", async () => {
+    const store = createPortfolioStore({ storage: createMemoryJsonStorage() });
+    store.getState().addAsset(asset);
+    store.getState().addTrade(buyTrade);
+    // The 15:30 close, fetched at 22:30 India time.
+    store.getState().upsertQuote({
+      asOf: "2026-05-20T10:00:00.000Z",
+      assetId: asset.id,
+      currency: "INR",
+      fetchedAt: "2026-05-20T17:00:00.000Z",
+      price: 125,
+      source: "yahoo",
+    });
+    const screen = await render(<HoldingsScreen now={new Date("2026-05-20T17:05:00.000Z")} store={store} />);
+    await fireEvent.press(screen.getByTestId(`holding-row-${asset.id}`));
+    expect(screen.getByTestId(`holding-quote-context-${asset.id}`)).toHaveTextContent(/^Fresh · Yahoo Finance · as of 20 May 2026/);
+  });
+});

@@ -45,10 +45,15 @@ export function getHoldingQuoteContext(
     };
   }
 
-  const source = quote?.source ?? holding.valuation.source;
-  const asOf = quote?.asOf ?? holding.valuation.asOf;
+  // Describe the price actually used: a saved quote that a newer manual price
+  // replaced (#717) must not label it (#938).
+  const usedQuote = quote && quote.source === holding.valuation.source && quote.asOf === holding.valuation.asOf
+    ? quote
+    : undefined;
+  const source = usedQuote?.source ?? holding.valuation.source;
+  const asOf = usedQuote?.asOf ?? holding.valuation.asOf;
   const candidate = asOf
-    ? { assetId: holding.asset.id, asOf, currency: holding.asset.currency, fetchedAt: quote?.fetchedAt, price: holding.currentPrice, source }
+    ? { assetId: holding.asset.id, asOf, currency: holding.asset.currency, fetchedAt: usedQuote?.fetchedAt, price: holding.currentPrice, source }
     : undefined;
   const freshness = classifyQuoteFreshness(candidate, now);
   const formattedAsOf = asOf ? formatAsOf(asOf, source) : null;
