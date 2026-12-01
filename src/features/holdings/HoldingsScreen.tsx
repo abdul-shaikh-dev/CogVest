@@ -161,6 +161,7 @@ export function HoldingsScreen({
     maskWealthValues,
     openingPositions,
     ppfSummary,
+    quoteCache,
     quoteFreshness,
     refresh,
     refreshError,
@@ -519,6 +520,7 @@ export function HoldingsScreen({
             onReviewPayouts={onReviewPayouts}
             openingPositions={openingPositions}
             payouts={{ coverage: distributionCoverage, distributions }}
+            quoteCache={quoteCache}
             selectedItem={selectedItem}
             selectedRecordsVisible={selectedRecordsVisible}
             setSelectedRecordsVisible={setSelectedRecordsVisible}
