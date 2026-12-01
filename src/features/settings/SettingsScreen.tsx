@@ -25,6 +25,7 @@ import { AppLockSettings } from "@/src/features/security";
 import type { AppLockState } from "@/src/services/security/appLock";
 import { interaction, radii, spacing, useTheme, createThemedStyles } from "@/src/theme";
 
+import { QuoteProviderStatusList } from "./QuoteProviderStatusList";
 import { useSettings } from "./useSettings";
 
 type SettingsScreenProps = {
@@ -365,6 +366,7 @@ export function SettingsScreen({
                     quoteStatus.manualFallbackCount === 1 ? "" : "s"
                   }`}
                 />
+                <QuoteProviderStatusList />
               </View>
             ) : null}
           </PremiumCard>

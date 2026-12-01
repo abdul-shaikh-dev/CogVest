@@ -1,6 +1,7 @@
 import type { Currency } from "./asset";
 
-export type QuoteSource = "amfi" | "yahoo" | "coingecko" | "manual";
+/** nse and bse are the exchanges' own closing prices, the fallback for listings (#906). */
+export type QuoteSource = "amfi" | "yahoo" | "nse" | "bse" | "coingecko" | "manual";
 
 export type Quote = {
   assetId: string;

@@ -27,6 +27,9 @@ export function quoteSourceLabel(quote: Quote) {
   if (quote.source === "coingecko") {
     return "CoinGecko";
   }
+  if (quote.source === "nse" || quote.source === "bse") {
+    return `${quote.source.toUpperCase()} closing price`;
+  }
 
   return "manual";
 }
