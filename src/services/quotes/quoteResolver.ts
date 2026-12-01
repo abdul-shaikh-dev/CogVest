@@ -346,7 +346,8 @@ export function summarizeProviderOutcomes(outcomes: QuoteProviderOutcome[]) {
   for (const outcome of outcomes) {
     const entry = summary[outcome.source] ?? { succeeded: false };
     if (outcome.ok) entry.succeeded = true;
-    else entry.error = outcome.error;
+    // Some network failures carry no message; the status still says it failed.
+    else entry.error = outcome.error.trim() || "Failed without a message from the source.";
     summary[outcome.source] = entry;
   }
   return summary;

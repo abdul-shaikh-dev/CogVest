@@ -145,6 +145,14 @@ describe("exchange closing-price fallback (#906)", () => {
     expect(result.failed[0].error).toBe("Network request failed NSE closing prices for 2026-11-27 did not include this holding.");
   });
 
+  it("says a source failed even when the network error has no message", async () => {
+    const result = await refreshQuotes({
+      assets: [coin], fetcher: jest.fn().mockRejectedValue(new TypeError("")), loadExchangeClose: exchangeLoader({}), now,
+    });
+    expect(result.failed[0].error).toBe("CoinGecko quote request failed.");
+    expect(result.providers?.coingecko?.error).toBe("CoinGecko quote request failed.");
+  });
+
   it("never uses an exchange price for crypto", async () => {
     const loadExchangeClose = exchangeLoader({ nse: { file: nseFile, ok: true } });
     const result = await refreshQuotes({ assets: [coin], fetcher: yahooDown(), loadExchangeClose, now });

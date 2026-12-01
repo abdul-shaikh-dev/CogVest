@@ -95,7 +95,7 @@ export async function fetchCoinGeckoQuote({
   } catch (error) {
     return {
       error:
-        error instanceof Error
+        error instanceof Error && error.message
           ? error.message
           : "CoinGecko quote request failed.",
       ok: false,

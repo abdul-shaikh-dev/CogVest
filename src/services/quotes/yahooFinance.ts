@@ -104,7 +104,7 @@ export async function fetchYahooQuote({
   } catch (error) {
     return {
       error:
-        error instanceof Error
+        error instanceof Error && error.message
           ? error.message
           : "Yahoo quote request failed.",
       ok: false,

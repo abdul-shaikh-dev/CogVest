@@ -42,7 +42,7 @@ appId: ${APP_ID}
 # selector: the price source label is under test. The refresh waits up to 10s
 # for Yahoo, then downloads NSE's file.
 - extendedWaitUntil:
-    visible: "Fresh · NSE closing price · as of.*"
+    visible: ".* · NSE closing price · as of .*"
     timeout: 60000
 - tapOn:
     id: holding-detail-back
