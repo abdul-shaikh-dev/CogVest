@@ -42,7 +42,7 @@ export function ErrorLogScreen({ log, onBack }: { log: ErrorLogStore; onBack: ()
     <ScreenContainer scroll testID="error-log-screen">
       <View style={styles.content}>
         <ScreenHeader
-          leading={<IconButton accessibilityLabel="Back" icon="chevron-back" onPress={onBack} testID="error-log-back" />}
+          leading={<IconButton accessibilityLabel="Back" icon="arrow-back" onPress={onBack} testID="error-log-back" />}
           subtitle="Kept on this phone only. Amounts, names, symbols and notes are removed."
           title="Error log"
         />

@@ -118,7 +118,7 @@ export function ManageAssetsScreen({
     <ScreenContainer testID="manage-assets-screen">
       <View style={styles.screen}>
         <ScreenHeader
-          leading={<IconButton accessibilityLabel="Back to Holdings" icon="chevron-back" onPress={onBack} testID="manage-assets-back" />}
+          leading={<IconButton accessibilityLabel="Back to Holdings" icon="arrow-back" onPress={onBack} testID="manage-assets-back" />}
           title="Manage Assets"
           subtitle="Asset details and categories"
         />

@@ -115,7 +115,7 @@ export function AutoBackupScreen({ onBack, store }: { onBack: () => void; store:
     <ScreenContainer scroll testID="auto-backup-screen">
       <View style={styles.content}>
         <ScreenHeader
-          leading={<IconButton accessibilityLabel="Back" disabled={running} icon="chevron-back" onPress={onBack} testID="auto-backup-back" />}
+          leading={<IconButton accessibilityLabel="Back" disabled={running} icon="arrow-back" onPress={onBack} testID="auto-backup-back" />}
           subtitle="Encrypted copies saved to a folder you choose"
           title="Automatic backup"
         />

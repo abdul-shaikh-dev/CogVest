@@ -1,4 +1,4 @@
-import { act, fireEvent, render } from "@testing-library/react-native";
+import { act, fireEvent, render, within } from "@testing-library/react-native";
 
 import { AssetHistoryPanel, getVisiblePriceScale } from "../AssetHistoryPanel";
 import { useAssetHistory } from "../useAssetHistory";
@@ -245,6 +245,26 @@ describe("AssetHistoryPanel", () => {
     expect(screen.getByTestId("asset-history-message")).toHaveTextContent("History refresh timed out. Cached observations remain available.");
     expect(screen.getByText(/Saved history may be out of date/u)).toBeTruthy();
     expect(screen.getByText(/Partial history/u)).toBeTruthy();
+  });
+
+  it("shows one Retry when history can't load, and when it was last saved otherwise (#904)", async () => {
+    retry.mockClear();
+    mockHistory({ entry: undefined, failed: true, message: "Unable to refresh history. Check your connection and retry." });
+    const screen = await renderPanel();
+    const error = within(screen.getByTestId("asset-history-error"));
+    expect(error.getByText("Couldn't load price history")).toBeTruthy();
+    expect(error.getByText(/Check your connection and retry\. Your holding and its value are unaffected\./u)).toBeTruthy();
+    expect(screen.queryByTestId("asset-history-refresh")).toBeNull();
+    await fireEvent.press(screen.getByTestId("asset-history-retry"));
+    expect(retry).toHaveBeenCalledTimes(1);
+
+    mockHistory({ failed: true, freshness: "stale", message: "History refresh timed out. Cached observations remain available." });
+    await screen.rerender(
+      <AssetHistoryPanel asset={asset} openingPositions={[opening]} trades={[]} masked={false} minimal={false} />,
+    );
+    expect(screen.queryByTestId("asset-history-error")).toBeNull();
+    expect(screen.getByTestId("asset-history-message")).toHaveTextContent("Couldn't refresh · showing history saved 10 Sept 2026");
+    expect(screen.getByTestId("asset-history-refresh")).toHaveTextContent("Retry");
   });
 
   it("renders honest empty states and never fabricates a zero holding value", async () => {

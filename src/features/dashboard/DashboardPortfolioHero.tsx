@@ -214,11 +214,6 @@ export function DashboardPortfolioHero({
           {!isMinimalMode ? <MonthTile currentDate={currentDate} dashboard={dashboard} stacked={stackTiles} /> : null}
         </View>
       ) : null}
-      {returnsDiffer ? (
-        <AppText color="secondary" testID="dashboard-returns-differ" variant="caption">
-          These differ: P&amp;L compares today&apos;s value with what you paid. XIRR also counts Cash and when each amount moved.
-        </AppText>
-      ) : null}
       {showPerformanceArea && showXirrDetails ? (
         <DashboardXirrDetails
           masked={dashboard.maskWealthValues}
@@ -231,6 +226,12 @@ export function DashboardPortfolioHero({
           summary={dashboard.wholePortfolioXirr}
         />
       ) : null}
+      {showPerformanceArea && showXirrDetails && returnsDiffer ? (
+        // Inside the breakdown, not under the hero (#904).
+        <AppText color="secondary" testID="dashboard-returns-differ" variant="caption">
+          Why this differs from P&amp;L: P&amp;L compares today&apos;s value with what you paid. XIRR also counts Cash and when each amount moved.
+        </AppText>
+      ) : null}
       <View testID="dashboard-quote-card" accessibilityLiveRegion="polite">
         <Pressable
           accessibilityRole="button"
@@ -238,7 +239,7 @@ export function DashboardPortfolioHero({
           accessibilityState={{ expanded: showPriceDetails }}
           hitSlop={PRICE_ROW_HIT_SLOP}
           onPress={() => setShowPriceDetails((visible) => !visible)}
-          style={styles.statusChip}
+          style={styles.priceLine}
           testID="dashboard-price-details-toggle"
         >
           <AppText color="secondary" style={[styles.priceDisclosureLabel, quoteStatus.prominent && styles.warningText]} variant="caption" weight="medium">
@@ -292,7 +293,7 @@ function MonthTile({ currentDate, dashboard, stacked }: { currentDate: Date; das
   return (
     <View
       accessibilityLabel={`${formatMonthYear(currentDate)} activity`}
-      style={[styles.glanceTile, stacked && styles.glanceTileFull]}
+      style={[styles.glanceTile, styles.glanceTileDivider, stacked && [styles.glanceTileFull, styles.glanceTileDividerStacked]]}
       testID="dashboard-monthly-context"
     >
       <AppText color="secondary" variant="caption">{`Put in · ${formatMonthYear(currentDate)}`}</AppText>

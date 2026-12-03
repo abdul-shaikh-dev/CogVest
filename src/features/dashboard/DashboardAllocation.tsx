@@ -264,7 +264,8 @@ export function DashboardAllocation({
             </View>
             {targetRow ? <AllocationTargetLine row={targetRow} /> : null}
             {item.cryptoBreakdown && (item.value !== 0 || dashboard.futuresContributions.length > 0) ? (
-              <>
+              // Indented under Crypto so it reads as a detail of that row, not a new heading (#904).
+              <View style={styles.cryptoBreakdown} testID="dashboard-crypto-breakdown-group">
                 <DisclosureButton title="Spot / Futures" expanded={showCryptoBreakdown}
                   onPress={() => setShowCryptoBreakdown(value => !value)} testID="dashboard-crypto-breakdown" />
                 {showCryptoBreakdown ? (
@@ -272,7 +273,10 @@ export function DashboardAllocation({
                     {(["spot", "futures"] as const).map(kind => (
                       <View key={kind} style={[styles.allocationLegendRow,
                         adaptiveLayoutMode !== "standard" && styles.allocationHeaderStacked]}>
-                        <AppText color="secondary" variant="caption">{kind === "spot" ? "Spot" : "Futures wallet equity"}</AppText>
+                        <AppText color="secondary" variant="caption">
+                          {kind === "spot" ? "Spot" : "Futures wallet equity"}
+                          {cryptoShareText(item.cryptoBreakdown!, kind)}
+                        </AppText>
                         <MaskedValue masked={dashboard.maskWealthValues}
                           testID={`dashboard-crypto-${kind}`}
                           exactValue={formatINR(item.cryptoBreakdown![kind])}
@@ -281,7 +285,7 @@ export function DashboardAllocation({
                     ))}
                   </View>
                 ) : null}
-              </>
+              </View>
             ) : null}
           </View>
           );
@@ -292,4 +296,11 @@ export function DashboardAllocation({
     </PremiumCard>
     </FadeInView>
   );
+}
+
+/** "· 73% of Crypto", only when both parts are positive amounts (#904). */
+function cryptoShareText(breakdown: { spot: number; futures: number }, kind: "spot" | "futures") {
+  const total = breakdown.spot + breakdown.futures;
+  if (breakdown.spot < 0 || breakdown.futures < 0 || total <= 0) return "";
+  return ` · ${formatUnsignedPercentage((breakdown[kind] / total) * 100)} of Crypto`;
 }

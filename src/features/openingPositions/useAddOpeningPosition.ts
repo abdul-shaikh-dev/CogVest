@@ -256,6 +256,13 @@ export function useAddOpeningPosition({
     ticker,
   };
 
+  // A saved asset's class, type and sector are already known, so it goes from
+  // Asset straight to Position (#904). Quick setup always does. If a saved
+  // asset still lacks a detail, Confirm details stays in the flow.
+  const savedAssetDetailsComplete = Boolean(selectedAssetId) &&
+    Object.keys(getClassPhaseErrors(formFields, now)).length === 0;
+  const skipsConfirmDetails = quickSetup || savedAssetDetailsComplete;
+
   function validateAssetPhase() {
     const phaseErrors = getAssetPhaseErrors({ assetName, symbol, ticker });
 
@@ -293,8 +300,11 @@ export function useAddOpeningPosition({
       }
     }
 
-    if (validateAssetPhase() && (!quickSetup || validateClassPhase())) {
-      moveToPhase(quickSetup ? "position" : "class");
+    if (!validateAssetPhase()) return;
+    if (!skipsConfirmDetails) {
+      moveToPhase("class");
+    } else if (validateClassPhase()) {
+      moveToPhase("position");
     }
   }
 
@@ -724,6 +734,7 @@ export function useAddOpeningPosition({
     sectorTypeConfidence,
     selectAsset,
     selectLookupResult,
+    skipsConfirmDetails,
     selectedAssetId,
     selectedLookupResult,
     selectedLookupQuote,

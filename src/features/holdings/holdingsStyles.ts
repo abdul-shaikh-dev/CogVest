@@ -46,6 +46,8 @@ export const useStyles = createThemedStyles((colors) => StyleSheet.create({
   detailHeader: {
     flexDirection: "row",
     alignItems: "center",
+    // Same gap between Back and the title as ScreenHeader (#904).
+    gap: spacing.sm,
     paddingHorizontal: spacing.sm,
     borderBottomWidth: StyleSheet.hairlineWidth,
     borderBottomColor: colors.border.subtle,

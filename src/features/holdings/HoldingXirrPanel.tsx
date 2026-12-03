@@ -29,20 +29,23 @@ export function HoldingXirrRate({ summary }: { summary: XirrSummary }) {
   );
 }
 
-/** How a holding's annualised return was worked out, with the cash flows behind it (#535). */
+/** Why there is no rate, said once under the answer strip's figure (#904). */
+export function HoldingXirrReason({ summary }: { summary: XirrSummary }) {
+  if (summary.status !== "unavailable") return null;
+  return summary.messages.map((message) => (
+    <AppText color="secondary" key={message} testID="holding-xirr-reason" variant="caption">{message}</AppText>
+  ));
+}
+
+/**
+ * How a holding's annualised return was worked out, with the cash flows behind
+ * it (#535). Only a rate has something to explain: without one, the answer
+ * strip already gives the reason (#904).
+ */
 export function HoldingXirrPanel({ assetId, masked, summary }: { assetId: string; masked: boolean; summary: XirrSummary }) {
   const styles = useStyles();
   const [expanded, setExpanded] = useState(false);
-  if (summary.status === "unavailable") {
-    return (
-      <View style={styles.openingRecords} testID={`holding-xirr-${assetId}`}>
-        <SectionHeader title="Annualised return (XIRR)" />
-        {summary.messages.map((message) => (
-          <AppText color="secondary" key={message} variant="caption">{message}</AppText>
-        ))}
-      </View>
-    );
-  }
+  if (summary.status === "unavailable") return null;
   return (
     <View style={styles.openingRecords} testID={`holding-xirr-${assetId}`}>
       <SectionHeader title="Annualised return (XIRR)" />

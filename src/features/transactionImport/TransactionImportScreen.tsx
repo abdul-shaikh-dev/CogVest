@@ -109,7 +109,7 @@ export function TransactionImportScreen(props: TransactionImportScreenProps) {
         leading={
           <IconButton
             accessibilityLabel="Go back"
-            icon="chevron-back"
+            icon="arrow-back"
             onPress={props.onCancel}
             testID="transaction-import-back"
           />
