@@ -111,6 +111,10 @@ describe("DashboardScreen", () => {
     await fireEvent.press(screen.getByTestId("dashboard-crypto-breakdown"));
     expect(screen.getByTestId("dashboard-crypto-spot").props.accessibilityLabel).toBe("₹1,00,000.00");
     expect(screen.getByTestId("dashboard-crypto-futures").props.accessibilityLabel).toBe("₹3,40,000.00");
+    // Each part's share of Crypto, inside the indented Crypto detail (#904).
+    const group = within(screen.getByTestId("dashboard-crypto-breakdown-group"));
+    expect(group.getByText("Spot · 22.73% of Crypto")).toBeTruthy();
+    expect(group.getByText("Futures wallet equity · 77.27% of Crypto")).toBeTruthy();
     await fireEvent.press(screen.getByTestId("dashboard-mask-toggle"));
     expect(screen.getByTestId("dashboard-crypto-futures").props.accessibilityLabel).toBe("Amount hidden");
     expect(JSON.stringify({ assets: store.getState().assets, accounts: store.getState().futuresAccounts,

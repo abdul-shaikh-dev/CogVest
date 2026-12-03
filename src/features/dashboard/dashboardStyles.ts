@@ -57,13 +57,11 @@ export const useStyles = createThemedStyles((colors) => StyleSheet.create({
   priceDetails: {
     gap: spacing.sm,
   },
-  // Glance row (#782, #904): XIRR and the month as one quiet row between
-  // hairlines, not two filled tiles. Stacked at large font sizes.
+  // Glance row (#782, #904): XIRR and the month as one quiet row under the
+  // value pair's hairline, not two filled tiles. Stacked at large font sizes.
   glanceTiles: {
     borderBottomColor: colors.border.subtle,
     borderBottomWidth: StyleSheet.hairlineWidth,
-    borderTopColor: colors.border.subtle,
-    borderTopWidth: StyleSheet.hairlineWidth,
     flexDirection: "row",
     gap: spacing.md,
   },

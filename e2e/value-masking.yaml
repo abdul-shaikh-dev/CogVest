@@ -70,6 +70,11 @@ appId: ${APP_ID}
 - assertVisible: "+11.11%"
 - tapOn:
     id: "holding-row-.*"
+# The price history empty state (#904) can push the position below the fold.
+- scrollUntilVisible:
+    element:
+      id: "holding-quantity-.*"
+    direction: DOWN
 - assertVisible:
     id: "holding-quantity-.*"
 - assertVisible: "Quantity"

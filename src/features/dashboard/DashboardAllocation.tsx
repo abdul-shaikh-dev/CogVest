@@ -298,9 +298,9 @@ export function DashboardAllocation({
   );
 }
 
-/** "· 73% of Crypto", only when both parts are positive amounts (#904). */
+/** "· 73% of Crypto", only when both parts hold money; 100% and 0% say nothing (#904). */
 function cryptoShareText(breakdown: { spot: number; futures: number }, kind: "spot" | "futures") {
   const total = breakdown.spot + breakdown.futures;
-  if (breakdown.spot < 0 || breakdown.futures < 0 || total <= 0) return "";
+  if (breakdown.spot <= 0 || breakdown.futures <= 0) return "";
   return ` · ${formatUnsignedPercentage((breakdown[kind] / total) * 100)} of Crypto`;
 }
