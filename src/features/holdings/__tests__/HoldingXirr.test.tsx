@@ -71,6 +71,16 @@ describe("holding XIRR", () => {
     expect(screen.getByTestId("holding-xirr-rate")).toHaveTextContent("+10.00% a year");
   });
 
+  it("says why there is no rate once, under the figure, without a second section (#904)", async () => {
+    const store = seed();
+    store.getState().addOpeningPosition({ id: "open", assetId: "stock", quantity: 10, averageCostPrice: 90, date: null });
+    const screen = await openDetail(store);
+    expect(screen.getByTestId("holding-xirr-unavailable")).toHaveTextContent("Unavailable");
+    expect(screen.getAllByTestId("holding-xirr-reason")).toHaveLength(1);
+    expect(screen.queryByTestId("holding-xirr-stock")).toBeNull();
+    expect(screen.queryByText("Annualised return (XIRR)")).toBeNull();
+  });
+
   it("labels a short period as annualised, not the period gain", async () => {
     const screen = await render(<HoldingXirrPanel assetId="a" masked={false} summary={{ status: "rate", rate: 0.25, startDate: "2025-10-01",
       endDate: "2026-01-01", days: 92, shortPeriod: true, valueAsOf: "2026-01-01", flows: [], notes: [] }} />);

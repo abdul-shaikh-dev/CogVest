@@ -249,7 +249,7 @@ export function BackupScreen({
     <ScreenContainer scroll testID="backup-screen">
       <View style={styles.content}>
         <ScreenHeader
-          leading={<IconButton accessibilityLabel="Back" disabled={isBusy} icon="chevron-back" onPress={handleBack} testID="backup-back" />}
+          leading={<IconButton accessibilityLabel="Back" disabled={isBusy} icon="arrow-back" onPress={handleBack} testID="backup-back" />}
           subtitle={isRestore ? "Review before replacing this device's portfolio" : undefined}
           title={title}
         />

@@ -108,6 +108,7 @@ export function AddOpeningPositionForm({
     savedAssetId,
     selectAsset,
     selectLookupResult,
+    skipsConfirmDetails,
     selectedAssetId,
     selectedLookupResult,
     selectedLookupQuote,
@@ -130,7 +131,7 @@ export function AddOpeningPositionForm({
   );
   const [isExitConfirmationVisible, setIsExitConfirmationVisible] =
     useState(false);
-  const displayPhases = quickSetup
+  const displayPhases = skipsConfirmDetails
     ? phases.filter((phase) => phase.key !== "class")
     : phases;
   const hasSelectedAssetSummary = Boolean(selectedAssetId || selectedLookupResult);
@@ -331,7 +332,7 @@ export function AddOpeningPositionForm({
               disabled={quickSetupDuplicate.kind === "blocked"}
               onPress={continueFromAsset}
               testID="continue-class-button"
-              title={quickSetup ? "Continue to position" : "Continue to confirm details"}
+              title={skipsConfirmDetails ? "Continue to position" : "Continue to confirm details"}
             />
           ) : null
         ) : null}

@@ -920,7 +920,7 @@ describe("AddOpeningPositionForm", () => {
     },
   );
 
-  it("persists metadata edits after selecting an existing saved asset", async () => {
+  it("takes a saved asset straight to Position, in three steps (#904)", async () => {
     const store = createPortfolioStore({ storage: createMemoryJsonStorage() });
     const savedAssetId = "asset-hdfc-bank";
     store.getState().addAsset({
@@ -941,10 +941,11 @@ describe("AddOpeningPositionForm", () => {
 
     await fireEvent.press(getByTestId(`existing-asset-${savedAssetId}`));
     expect(getByTestId("selected-asset-summary")).toBeTruthy();
+    expect(getByTestId("add-holding-step-asset").props.accessibilityValue.text).toBe("Step 1 of 3: Choose asset");
 
-    await fireEvent.press(getByText("Continue to confirm details"));
-    await selectOption(getByTestId, "sector-type", "technology");
     await fireEvent.press(getByText("Continue to position"));
+    expect(getByLabelText("Position, step 2 of 3")).toBeTruthy();
+    expect(() => getByLabelText(/Confirm details, step/u)).toThrow();
     await fireEvent.changeText(getByLabelText("Quantity"), "25");
     await fireEvent.changeText(getByLabelText("Average cost, in rupees"), "1450");
     await fireEvent.changeText(getByLabelText("Current price, in rupees"), "1678.25");
@@ -967,13 +968,13 @@ describe("AddOpeningPositionForm", () => {
     expect(savedPosition?.assetId).toBe(savedAssetId);
     expect(editedAsset).toMatchObject({
       name: "HDFC Bank",
-      sectorType: "technology",
+      sectorType: "other",
       symbol: "HDFCBANK",
       ticker: "HDFCBANK.NS",
     });
     expect(store.getState().assets[0]).toMatchObject({
       id: savedAssetId,
-      sectorType: "technology",
+      sectorType: "other",
     });
   });
 
@@ -1570,7 +1571,6 @@ describe("AddOpeningPositionForm", () => {
       );
 
       await fireEvent.press(getByTestId(`existing-asset-${asset.id}`));
-      await fireEvent.press(getByText("Continue to confirm details"));
       await fireEvent.press(getByText("Continue to position"));
       await fireEvent.changeText(getByLabelText("Quantity"), "25");
       await fireEvent.changeText(getByLabelText("Average cost, in rupees"), "1450");
@@ -1610,7 +1610,6 @@ describe("AddOpeningPositionForm", () => {
     );
 
     await fireEvent.press(getByTestId(`existing-asset-${asset.id}`));
-    await fireEvent.press(getByText("Continue to confirm details"));
     await fireEvent.press(getByText("Continue to position"));
     await fireEvent.changeText(getByLabelText("Quantity"), "25");
     await fireEvent.changeText(getByLabelText("Average cost, in rupees"), "1450");

@@ -57,28 +57,50 @@ export const useStyles = createThemedStyles((colors) => StyleSheet.create({
   priceDetails: {
     gap: spacing.sm,
   },
-  // Glance layout (#782): two quiet tiles under the hero value, stacked at
-  // large font sizes.
+  // Glance row (#782, #904): XIRR and the month as one quiet row under the
+  // value pair's hairline, not two filled tiles. Stacked at large font sizes.
   glanceTiles: {
+    borderBottomColor: colors.border.subtle,
+    borderBottomWidth: StyleSheet.hairlineWidth,
     flexDirection: "row",
-    gap: spacing.sm,
+    gap: spacing.md,
   },
   glanceTilesStacked: {
     flexDirection: "column",
+    gap: 0,
   },
   glanceTile: {
-    backgroundColor: colors.surface.elevated,
-    borderRadius: radii.button,
     flex: 1,
     flexBasis: 0,
     justifyContent: "center",
-    minHeight: 72,
+    minHeight: 56,
     minWidth: 0,
-    paddingHorizontal: spacing.cardInner,
     paddingVertical: spacing.sm,
   },
   glanceTileFull: {
     flexBasis: "auto",
+  },
+  // The second item in the row starts after a divider, like the value pair.
+  glanceTileDivider: {
+    borderLeftColor: colors.border.subtle,
+    borderLeftWidth: StyleSheet.hairlineWidth,
+    paddingLeft: spacing.md,
+  },
+  glanceTileDividerStacked: {
+    borderLeftWidth: 0,
+    borderTopColor: colors.border.subtle,
+    borderTopWidth: StyleSheet.hairlineWidth,
+    paddingLeft: 0,
+  },
+  // The prices line under the hero (#904): plain secondary text, no pill.
+  // 32dp plus the 8dp hit slop above and below keeps a 48dp touch target.
+  priceLine: {
+    alignItems: "center",
+    alignSelf: "flex-start",
+    flexDirection: "row",
+    gap: spacing.xs,
+    maxWidth: "100%",
+    minHeight: 32,
   },
   // A tappable status pill: neutral, with warning text when it needs attention.
   statusChip: {
@@ -119,6 +141,13 @@ export const useStyles = createThemedStyles((colors) => StyleSheet.create({
   },
   allocationItem: {
     gap: spacing.xs,
+  },
+  // Crypto's Spot / Futures detail sits under the label, past the 20dp icon (#904).
+  cryptoBreakdown: {
+    borderLeftColor: colors.border.subtle,
+    borderLeftWidth: 2,
+    marginLeft: 20 + spacing.sm,
+    paddingLeft: spacing.sm,
   },
   allocationLegendLabel: {
     alignItems: "center",

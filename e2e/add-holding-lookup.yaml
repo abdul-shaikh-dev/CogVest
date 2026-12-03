@@ -71,7 +71,8 @@ appId: ${APP_ID}
     id: "existing-asset-.*"
 - tapOn:
     id: "continue-class-button"
-- tapOn:
+# A saved asset goes straight to Position, without Confirm details (#904).
+- assertNotVisible:
     id: "continue-position-button"
 - tapOn:
     id: "quantity-input"

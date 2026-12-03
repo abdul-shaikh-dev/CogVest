@@ -24,7 +24,7 @@ import type { Asset, Distribution, DistributionCoverage, OpeningPosition, QuoteC
 import type { XirrSummary } from "@/src/domain/xirrSummary";
 
 import { AssetHistoryPanel } from "./AssetHistoryPanel";
-import { HoldingXirrPanel, HoldingXirrRate } from "./HoldingXirrPanel";
+import { HoldingXirrPanel, HoldingXirrRate, HoldingXirrReason } from "./HoldingXirrPanel";
 import { getFirstRecordedPurchase, type HoldingReviewItem } from "./holdingsReview";
 import { useStyles } from "./holdingsStyles";
 import { formatClassification, formatQuantity, formatSignedINR } from "./holdingsViewModel";
@@ -317,6 +317,7 @@ export function HoldingDetails({
             <HoldingXirrRate summary={xirr} />
           </View>
         ) : null}
+        {showXirr && xirr ? <HoldingXirrReason summary={xirr} /> : null}
       </View>
 
       {/* Evidence: history, position, then how the XIRR was worked out. */}

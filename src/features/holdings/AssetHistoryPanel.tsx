@@ -1,7 +1,7 @@
 import { useCallback, useMemo, useRef, useState } from "react";
 import { StyleSheet, View } from "react-native";
 
-import { AppButton, AppText, FadeInView, RangeSelector, SectionHeader, Skeleton } from "@/src/components/common";
+import { AppButton, AppText, EmptyState, FadeInView, RangeSelector, SectionHeader, Skeleton } from "@/src/components/common";
 import { buildAssetHistory } from "@/src/domain/calculations/assetHistory";
 import { formatCompactAxisValue, formatDate, formatPrice } from "@/src/domain/formatters";
 import { assetHistoryMaxMonths } from "@/src/services/quotes/assetHistoryProvider";
@@ -70,6 +70,8 @@ export function AssetHistoryPanel({
   const maxMonths = assetHistoryMaxMonths(asset);
   const { from, to } = assetHistoryRange(months);
   const history = useAssetHistory(asset, from, to, historyCache);
+  const failedWithoutHistory = !history.loading && history.failed === true && !history.entry;
+  const failedWithHistory = !history.loading && history.failed === true && Boolean(history.entry);
   const entry = history.entry;
   // Identical cache reads arrive as new objects; key the heavy work on content.
   const entryKey = entry
@@ -208,7 +210,22 @@ export function AssetHistoryPanel({
         // Holds the chart's place until the first history arrives (#783).
         <Skeleton height={160} style={styles.chartSkeleton} />
       ) : null}
-      {history.message ? (
+      {/* A failed refresh says what happened and when history last loaded, with one Retry (#904). */}
+      {failedWithoutHistory ? (
+        <View testID="asset-history-error">
+          <EmptyState
+            actionLabel="Retry"
+            actionTestID="asset-history-retry"
+            message={`${history.message ?? "History is unavailable."} Your holding and its value are unaffected.`}
+            onAction={history.retry}
+            title="Couldn't load price history"
+          />
+        </View>
+      ) : failedWithHistory && history.entry ? (
+        <AppText color="secondary" testID="asset-history-message">
+          Couldn't refresh · showing history saved {formatDate(history.entry.fetchedAt)}
+        </AppText>
+      ) : history.message ? (
         <AppText color="secondary" testID="asset-history-message">
           {history.message}
         </AppText>
@@ -335,13 +352,15 @@ export function AssetHistoryPanel({
       ) : null}
 
       <View style={styles.controls}>
-        <AppButton
-          disabled={history.loading}
-          onPress={history.retry}
-          testID="asset-history-refresh"
-          title="Refresh history"
-          variant="ghost"
-        />
+        {failedWithoutHistory ? null : (
+          <AppButton
+            disabled={history.loading}
+            onPress={history.retry}
+            testID="asset-history-refresh"
+            title={failedWithHistory ? "Retry" : "Refresh history"}
+            variant="ghost"
+          />
+        )}
         <AppButton
           onPress={() => setShowDetails(!showDetails)}
           title={showDetails ? "Hide explanation" : "About this history"}

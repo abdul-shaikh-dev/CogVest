@@ -8,6 +8,8 @@ type HistoryState = {
   entry?: DailyPriceEntry;
   loading: boolean;
   message?: string;
+  /** The last refresh failed; the panel offers Retry (#904). */
+  failed?: boolean;
   freshness?: "current" | "stale";
   holdingSafe?: boolean;
 };
@@ -91,13 +93,14 @@ export function useAssetHistory(asset: Asset, from: string, to: string, supplied
         entry: !blocked && latest.status === "hit" ? latest.entry : undefined,
         freshness: latest.status === "hit" ? latest.freshness : undefined,
         holdingSafe: !blocked && (request.provider !== "yahoo" || (latest.status === "hit" && verifiedYahooEntries.has(verificationKey(latest.entry)))),
+        failed: result.status !== "refreshed",
         message: result.status === "refreshed" ? undefined : failure ??
           (result.status === "failed" && result.reason === "timeout"
             ? "History refresh timed out. Cached observations remain available."
             : "History could not be refreshed. Cached observations remain available."),
       });
     }).catch(() => {
-      if (active) setState({ ...initial, loading: false, message: "History is unavailable. Please retry." });
+      if (active) setState({ ...initial, loading: false, failed: true, message: "History is unavailable. Please retry." });
     });
     return () => { active = false; };
     // The serialized provider/range identity owns results, not a recreated asset object.

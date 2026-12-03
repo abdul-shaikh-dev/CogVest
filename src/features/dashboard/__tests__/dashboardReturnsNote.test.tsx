@@ -24,11 +24,13 @@ function seed(displayMode: "standard" | "minimal" = "standard") {
   return store;
 }
 
-describe("Dashboard returns note (#875)", () => {
-  it("says what P&L and XIRR each measure when they point different ways", async () => {
+describe("Dashboard returns note (#875, #904)", () => {
+  it("says what P&L and XIRR each measure inside the XIRR breakdown", async () => {
     const screen = await render(<DashboardScreen now={now} store={seed()} />);
+    expect(screen.queryByTestId("dashboard-returns-differ")).toBeNull();
+    await fireEvent.press(screen.getByTestId("dashboard-xirr-toggle"));
     expect(screen.getByTestId("dashboard-returns-differ")).toHaveTextContent(
-      "These differ: P&L compares today's value with what you paid. XIRR also counts Cash and when each amount moved.",
+      "Why this differs from P&L: P&L compares today's value with what you paid. XIRR also counts Cash and when each amount moved.",
     );
   });
 
@@ -36,6 +38,7 @@ describe("Dashboard returns note (#875)", () => {
     const screen = await render(<DashboardScreen now={now} store={seed("minimal")} />);
     expect(screen.queryByTestId("dashboard-returns-differ")).toBeNull();
     await fireEvent.press(screen.getByTestId("dashboard-performance-toggle"));
+    await fireEvent.press(screen.getByTestId("dashboard-xirr-toggle"));
     expect(screen.getByTestId("dashboard-returns-differ")).toBeTruthy();
   });
 });
