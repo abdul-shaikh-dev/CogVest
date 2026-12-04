@@ -1,6 +1,6 @@
 # Depository Statement Check Contract (#952)
 
-Status: **draft**, awaiting the owner's decisions below.
+Status: **approved** by the owner on 5 December 2026, with the decisions below.
 
 ## Purpose
 
@@ -143,20 +143,20 @@ The only lasting changes are the fixes you choose and any ISIN you link.
 - **Maestro:** a synthetic statement through the QA harness. It asserts the
   result counts, and one chosen fix, through e2e-evidence.
 
-## Owner decisions needed
+## Owner decisions (5 December 2026)
 
 1. **Which statement first.** **Decided: CDSL**, the depository that sends the
    owner's statement. NSDL is added only if needed.
 2. **Where the layout comes from.** **Decided: the owner's own statement, layout
    only.** The owner unlocked it themselves, and only its layout was read (digits
    masked). Nothing from it is committed or quoted. Fixtures are synthetic.
-3. **Mutual funds in the check.** *Recommended: include fund units, in demat and in
+3. **Mutual funds in the check.** **Accepted:** include fund units, in demat and in
    statement-of-account form,* since it's the same check. NPS is listed as not
    tracked until NPS is supported (#763).
-4. **Fixes.** *Recommended: as above. Only a missing holding can be added (as an
+4. **Fixes.** **Accepted:** as above. Only a missing holding can be added (as an
    opening position needing a cost); differences are explained, not fixed
    automatically.*
-5. **History.** *Recommended: don't store the comparison.* Storing it would need a
+5. **History.** **Accepted:** don't store the comparison.* Storing it would need a
    schema change for little gain; the statement can be checked again at any time.
 
 ## Sources (checked 5 December 2026)
