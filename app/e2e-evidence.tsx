@@ -10,8 +10,10 @@ import {
   ScreenHeader,
   SectionHeader,
 } from "@/src/components/common";
+import { fiNumberTodayInr } from "@/src/domain/fireGoals";
 import { formatINR } from "@/src/domain/formatters";
 import { getPortfolioStore } from "@/src/store";
+import { isFireGoal } from "@/src/types";
 import {
   buildE2ePortfolioEvidence,
   toEvidenceKey,
@@ -80,7 +82,10 @@ export default function E2eEvidenceScreen() {
         </EvidenceText>
         {evidence.savingsGoals.map((goal) => (
           <EvidenceText key={goal.id} testID={`e2e-goal-${goal.name}`}>
-            {`Goal: ${goal.name} | target ${goal.targetAmountInr} by ${goal.targetDate} | return ${goal.assumedAnnualReturnPct}% | scope ${
+            {`Goal: ${goal.name} | ${isFireGoal(goal)
+              ? `FIRE payout ${goal.fire.yearlyPayoutInr} at ${goal.fire.withdrawalRatePct}% withdrawal, ${goal.fire.inflationPct}% inflation | FI number ${
+                fiNumberTodayInr(goal.fire)} | date ${goal.targetDate ?? "none"} | stored target ${"targetAmountInr" in goal ? "yes" : "none"}`
+              : `target ${goal.targetAmountInr} by ${goal.targetDate}`} | return ${goal.assumedAnnualReturnPct}% | scope ${
               goal.scope.kind === "portfolio"
                 ? "portfolio"
                 : [goal.scope.includeCash ? "cash" : "", ...goal.scope.assetIds, ...goal.scope.ppfAccountIds, ...goal.scope.epfAccountIds, ...(goal.scope.fixedDepositIds ?? [])].filter(Boolean).join(",")
