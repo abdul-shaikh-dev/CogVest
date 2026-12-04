@@ -13,6 +13,7 @@ import { spacing, createThemedStyles } from "@/src/theme";
 export default function VisualQaSeedRoute() {
   const styles = useStyles();
   const params = useLocalSearchParams<{
+    dates?: string;
     holdings?: string;
     history?: string;
     token?: string;
@@ -42,7 +43,11 @@ export default function VisualQaSeedRoute() {
         {
           onPress: () => {
             try {
+              // Dates follow today unless a flow pins the May 2026 fixture;
+              // ten-year history only exists in the fixed fixture.
+              const longFixture = params.history === "extended" || params.history === "long";
               seedVisualQaPortfolio(getPortfolioStore(), {
+                dates: params.dates === "fixed" || longFixture ? "fixed" : "relative",
                 holdingCount: params.holdings === "30" ? 30 : undefined,
                 historyMonths: params.history === "extended" ? 120
                   : params.history === "3" ? 3

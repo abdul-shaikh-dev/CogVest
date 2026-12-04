@@ -1,14 +1,18 @@
 import type { StoreApi } from "zustand/vanilla";
 
+import { buildGeneratedMonthEndSnapshot, getPreviousCompletedMonth } from "@/src/domain/calculations/monthEndSnapshots";
 import type { AssetLookupResult } from "@/src/services/assetLookup";
 import type { QuoteResult } from "@/src/services/quotes";
 import type { PortfolioStoreState } from "@/src/store";
-import type {
-  Asset,
-  CashEntry,
-  MonthlySnapshot,
-  OpeningPosition,
-  Quote,
+import {
+  historicalQuoteCacheKey,
+  type Asset,
+  type CashEntry,
+  type HistoricalQuote,
+  type HistoricalQuoteCache,
+  type MonthlySnapshot,
+  type OpeningPosition,
+  type Quote,
 } from "@/src/types";
 
 import { isQaHarnessEnabled } from "./qaHarness";
@@ -443,17 +447,29 @@ function resetPortfolioStoreForVisualQa(
 export function seedVisualQaPortfolio(
   store: StoreApi<PortfolioStoreState>,
   {
+    dates = "fixed",
     holdingCount,
     historyMonths,
     longHistory = false,
+    now = new Date(),
     sparseHistory = false,
   }: {
+    /**
+     * "fixed" keeps the May 2026 fixture that existing flows assert against.
+     * "relative" (#946) moves every date to the load day and works the
+     * month-ends out from the seeded records with the app's own builder.
+     */
+    dates?: VisualQaDates;
     holdingCount?: number;
     historyMonths?: number;
     longHistory?: boolean;
+    now?: Date;
     sparseHistory?: boolean;
   } = {},
 ) {
+  if (dates === "relative" && (longHistory || (historyMonths ?? 0) > maxRelativeHistoryMonths)) {
+    throw new Error(`Relative dates cover up to ${maxRelativeHistoryMonths} months; use the fixed fixture for longer history.`);
+  }
   visualQaSessionActive = true;
   resetPortfolioStoreForVisualQa(store);
 
@@ -501,6 +517,17 @@ export function seedVisualQaPortfolio(
     quantity: 10 + index,
   }));
 
+  if (dates === "relative") {
+    seedRelativeDates(store, {
+      historyMonths: historyMonths ?? visualQaMonthlySnapshots.length,
+      now,
+      scaleAssets,
+      scalePositions,
+      sparseHistory,
+    });
+    return;
+  }
+
   [...visualQaAssets, ...scaleAssets].forEach((asset) => state.addAsset(asset));
   [...visualQaOpeningPositions, ...scalePositions].forEach((position) =>
     state.addOpeningPosition(position),
@@ -543,4 +570,128 @@ export function seedVisualQaPortfolio(
         : snapshot,
     ));
   state.upsertQuotes(visualQaQuotes);
+}
+
+export type VisualQaDates = "fixed" | "relative";
+
+/** The fixed fixture's latest quote time: every relative date keeps its distance from it. */
+export const visualQaFixedAnchor = "2026-05-29T10:15:00.000Z";
+const maxRelativeHistoryMonths = 24;
+
+function monthIndex(month: string) {
+  const [year, monthNumber] = month.split("-").map(Number);
+  return year * 12 + monthNumber - 1;
+}
+
+/** The same day and time `months` later; the fixture's days are all 28 or less. */
+function shiftMonths(iso: string, months: number) {
+  const index = monthIndex(iso.slice(0, 7)) + months;
+  const month = `${Math.floor(index / 12)}-${String((index % 12) + 1).padStart(2, "0")}`;
+  return `${month}${iso.slice(7)}`;
+}
+
+function localDay(date: Date) {
+  const pad = (value: number) => String(value).padStart(2, "0");
+  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
+}
+
+function previousMonths(latest: string, count: number) {
+  const [year, month] = latest.split("-").map(Number);
+  return Array.from({ length: count }, (_, index) => {
+    const date = new Date(Date.UTC(year, month - 1 - (count - 1 - index), 1));
+    return date.toISOString().slice(0, 7);
+  });
+}
+
+/**
+ * A synthetic month-end close: today's price eased back about 1% a month, with
+ * a small repeating wobble per asset so the lines are not perfectly straight.
+ */
+function syntheticClose(price: number, monthsBack: number, assetIndex: number) {
+  const wobble = 1 + 0.01 * (((monthsBack + assetIndex) % 3) - 1);
+  return Math.round((price / Math.pow(1.01, monthsBack)) * wobble * 100) / 100;
+}
+
+/**
+ * The relative-date seed (#946): the fixed fixture's records moved by whole
+ * months so its May Cash entries fall in the load month (none after today),
+ * quotes priced today, and month-ends worked out from those records with the
+ * app's own builder and synthetic month-end closes. Values stay synthetic;
+ * only the dates follow the load day.
+ */
+function seedRelativeDates(
+  store: StoreApi<PortfolioStoreState>,
+  { historyMonths, now, scaleAssets, scalePositions, sparseHistory }: {
+    historyMonths: number;
+    now: Date;
+    scaleAssets: Asset[];
+    scalePositions: OpeningPosition[];
+    sparseHistory: boolean;
+  },
+) {
+  const state = store.getState();
+  const today = localDay(now);
+  const shift = monthIndex(today.slice(0, 7)) - monthIndex(visualQaFixedAnchor.slice(0, 7));
+  const todayStart = `${today}T00:00:00.000Z`;
+  const assets = [...visualQaAssets, ...scaleAssets];
+  assets.forEach((asset) => state.addAsset(asset));
+  [...visualQaOpeningPositions, ...scalePositions].forEach((position) =>
+    state.addOpeningPosition({ ...position, date: position.date ? shiftMonths(position.date, shift) : position.date }),
+  );
+  visualQaCashEntries.forEach((entry) => {
+    const date = shiftMonths(entry.date, shift);
+    state.addCashEntry({ ...entry, date: date > todayStart ? todayStart : date });
+  });
+  // Priced a few minutes ago, so the Dashboard reads them as today's prices.
+  const quotedAt = new Date(now.getTime() - 5 * 60_000).toISOString();
+  state.upsertQuotes(visualQaQuotes.map((quote) => ({ ...quote, asOf: quotedAt })));
+
+  const months = previousMonths(getPreviousCompletedMonth(now), historyMonths);
+  const quotes = visualQaQuotes;
+  const historicalQuotes: HistoricalQuoteCache = {};
+  months.forEach((month, monthIndex) => {
+    const monthsBack = months.length - monthIndex;
+    quotes.forEach((quote, assetIndex) => {
+      const close: HistoricalQuote = {
+        asOfMonth: month,
+        assetId: quote.assetId,
+        basis: "historical-close",
+        currency: quote.currency,
+        fetchedAt: quotedAt,
+        price: syntheticClose(quote.price, monthsBack, assetIndex),
+        source: quote.source,
+      };
+      historicalQuotes[historicalQuoteCacheKey(quote.assetId, month)] = close;
+    });
+  });
+  Object.values(historicalQuotes).forEach((close) => state.upsertHistoricalQuote(close));
+
+  const built: MonthlySnapshot[] = [];
+  for (const month of months) {
+    const current = store.getState();
+    const result = buildGeneratedMonthEndSnapshot({
+      assets: current.assets,
+      cashEntries: current.cashEntries,
+      existingSnapshots: built,
+      historicalQuotes,
+      now,
+      openingPositions: current.openingPositions,
+      quoteCache: current.quoteCache,
+      targetMonth: month,
+      trades: current.trades,
+    });
+    if (!result.snapshot) {
+      throw new Error(`Visual QA month-end ${month} could not be built: ${result.warnings.join(" ")}`);
+    }
+    built.push(result.snapshot);
+  }
+  const skipped = sparseHistory && months.length >= 2 ? months.at(-2) : undefined;
+  const latest = months.at(-1);
+  built
+    .filter((snapshot) => snapshot.month !== skipped)
+    .forEach((snapshot) => state.addMonthlySnapshot(
+      sparseHistory && snapshot.month === latest && snapshot.generated
+        ? { ...snapshot, generated: { ...snapshot.generated, confidence: "provisional", priceBasis: "manual-fallback" } }
+        : snapshot,
+    ));
 }

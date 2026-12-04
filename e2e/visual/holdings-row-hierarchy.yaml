@@ -12,7 +12,7 @@ appId: ${APP_ID}
     commands:
       - tapOn:
           point: "94%,93%"
-- openLink: "${SCHEME}:///visual-qa-seed?token=cogvest-local-visual-qa"
+- openLink: "${SCHEME}:///visual-qa-seed?token=cogvest-local-visual-qa&dates=fixed"
 - assertVisible: "Replace local developer data?"
 - tapOn: "Replace with visual QA data"
 - extendedWaitUntil:
@@ -38,7 +38,7 @@ appId: ${APP_ID}
 - assertNotVisible: "₹13.9L"
 - assertVisible: "+26.40%"
 - takeScreenshot: .expo/issue398-four-holdings-masked
-- openLink: "${SCHEME}:///visual-qa-seed?token=cogvest-local-visual-qa&holdings=30"
+- openLink: "${SCHEME}:///visual-qa-seed?token=cogvest-local-visual-qa&dates=fixed&holdings=30"
 - assertVisible: "Replace local developer data?"
 - tapOn: "Replace with visual QA data"
 - extendedWaitUntil:

@@ -12,7 +12,7 @@ appId: ${APP_ID}
     commands:
       - tapOn:
           point: "94%,93%"
-- openLink: "${SCHEME}:///visual-qa-seed?token=cogvest-local-visual-qa&history=${HISTORY}"
+- openLink: "${SCHEME}:///visual-qa-seed?token=cogvest-local-visual-qa&dates=fixed&history=${HISTORY}"
 - tapOn: "Replace with visual QA data"
 - extendedWaitUntil:
     visible: "Visual QA portfolio seeded."

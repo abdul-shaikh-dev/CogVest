@@ -19,7 +19,7 @@ appId: ${APP_ID}
 - assertVisible:
     id: "import-transactions-csv-option"
 - tapOn: "Close"
-- openLink: "${SCHEME}:///visual-qa-seed?token=cogvest-local-visual-qa"
+- openLink: "${SCHEME}:///visual-qa-seed?token=cogvest-local-visual-qa&dates=fixed"
 - extendedWaitUntil:
     visible: "Replace local developer data?"
     timeout: 15000

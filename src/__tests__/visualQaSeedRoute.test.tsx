@@ -8,10 +8,12 @@ const mockGetPortfolioStore = jest.fn(() => ({ getState: jest.fn() }));
 let mockToken: string | undefined = "cogvest-local-visual-qa";
 let mockHistory: string | undefined;
 let mockHoldings: string | undefined;
+let mockDates: string | undefined;
 
 jest.mock("expo-router", () => ({
   router: { replace: jest.fn() },
   useLocalSearchParams: () => ({
+    dates: mockDates,
     holdings: mockHoldings,
     history: mockHistory,
     token: mockToken,
@@ -42,6 +44,7 @@ describe("visual QA seed deep link", () => {
     mockToken = "cogvest-local-visual-qa";
     mockHistory = undefined;
     mockHoldings = undefined;
+    mockDates = undefined;
   });
 
   it("does not replace local data until the developer confirms", async () => {
@@ -81,7 +84,20 @@ describe("visual QA seed deep link", () => {
     await act(() => alertSpy.mock.calls.at(-1)?.[2]?.[1].onPress?.());
     expect(mockSeedVisualQaPortfolio).toHaveBeenCalledWith(
       mockGetPortfolioStore.mock.results.at(-1)?.value,
-      { longHistory: true, sparseHistory: false },
+      { dates: "fixed", longHistory: true, sparseHistory: false },
+    );
+  });
+
+  it.each([
+    [undefined, "relative"],
+    ["fixed", "fixed"],
+  ])("dates the seed from today unless the link pins the fixed fixture (dates=%s)", async (dates, expected) => {
+    mockDates = dates;
+    await render(<VisualQaSeedRoute />);
+    await act(() => alertSpy.mock.calls.at(-1)?.[2]?.[1].onPress?.());
+    expect(mockSeedVisualQaPortfolio).toHaveBeenCalledWith(
+      mockGetPortfolioStore.mock.results.at(-1)?.value,
+      expect.objectContaining({ dates: expected }),
     );
   });
 

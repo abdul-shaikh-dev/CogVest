@@ -8,7 +8,7 @@ appId: ${APP_ID}
     visible:
       id: dashboard-screen
     timeout: 60000
-- openLink: "${SCHEME}:///visual-qa-seed?token=cogvest-local-visual-qa"
+- openLink: "${SCHEME}:///visual-qa-seed?token=cogvest-local-visual-qa&dates=fixed"
 - assertVisible:
     id: visual-qa-seed-blocked
 - openLink: "${SCHEME}:///holdings"

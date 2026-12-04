@@ -10,7 +10,7 @@ appId: ${APP_ID}
 - assertVisible: "No holdings yet"
 - assertVisible: "Set up your portfolio"
 - takeScreenshot: .expo/holdings-278-empty
-- openLink: "${SCHEME}:///visual-qa-seed?token=cogvest-local-visual-qa"
+- openLink: "${SCHEME}:///visual-qa-seed?token=cogvest-local-visual-qa&dates=fixed"
 - assertVisible: "Replace local developer data?"
 - tapOn: "Replace with visual QA data"
 - extendedWaitUntil:

@@ -8,7 +8,7 @@ appId: ${APP_ID}
     timeout: 120000
 # The system picker remembers its last folder and view; start it fresh.
 - clearState: com.google.android.documentsui
-- openLink: "${SCHEME}:///visual-qa-seed?token=cogvest-local-visual-qa"
+- openLink: "${SCHEME}:///visual-qa-seed?token=cogvest-local-visual-qa&dates=fixed"
 - extendedWaitUntil:
     visible: "Replace with visual QA data"
     timeout: 10000

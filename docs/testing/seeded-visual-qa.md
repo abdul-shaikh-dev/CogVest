@@ -81,6 +81,19 @@ The fixture includes equity, ETF, debt, crypto, cash entries, mixed quote
 provenance, an optional conviction score, and seven monthly snapshots. It is
 test data only and must never be interpreted as a production portfolio.
 
+Dates follow the day the seed is loaded (#946). The records keep their days
+of the month but move by whole months, so the Cash entries fall in the
+current month (none after today) and quotes are priced today. The month-ends
+cover the complete months before today and are worked out from the seeded
+records by the app's own month-end code, with synthetic closes. The values
+stay synthetic, and one load date always gives the same data. The latest
+month-end and the Dashboard total differ only by the market change since
+that month-end plus the Cash put in this month.
+
+Append `&dates=fixed` for the original fixture dated May 2026, with
+hand-typed month-ends. Every Maestro flow that asserts dates or totals uses
+it. `&history=long` and `&history=extended` always use the fixed fixture.
+
 For opt-in long-history regression, append `&history=long` to the development
 seed link. This prepends 53 synthetic months, producing 60 consecutive snapshots
 from June 2021 through May 2026 without changing the standard seven-month tail.
