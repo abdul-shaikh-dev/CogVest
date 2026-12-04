@@ -60,7 +60,8 @@ contract's month counting):
   less withdrawals, from saved month-end snapshots. The average uses the
   months that have a flow, needing at least 3 of the 12. With fewer than 3,
   `C` is unknown. A negative average is used as it is: withdrawals larger than
-  contributions.
+  contributions. A month that Progress marks as out of date counts with its
+  saved flow until it is recalculated.
 - **Years to FI.** The first month `n` (up to 100 years) where
   `V × (1 + m)^n + C × ((1 + m)^n - 1) / m ≥ P / w × (1 + j)^n`. At `m = 0` the
   payment term is `C × n`. It shows as "about N years, around <Month YYYY>",

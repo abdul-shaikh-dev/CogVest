@@ -79,7 +79,7 @@ export function fireRequiredText(projection: FireGoalProjection, masked: boolean
   if (target.pastDue || target.requiredMonthlyInr === null) return "Target date has passed.";
   if (target.requiredMonthlyInr === 0) return `Growth alone gets there by ${formatDate(target.targetDate)} · estimate`;
   const amount = masked ? MASKED_INR_VALUE : formatEstimateINR(Math.ceil(target.requiredMonthlyInr));
-  return `About ${amount} a month needed by ${formatDate(target.targetDate)}, in rupees of each month · estimate`;
+  return `About ${amount} a month needed by ${formatDate(target.targetDate)}, in each month's rupees · estimate`;
 }
 
 /** Coast FI: whether today's value alone grows to the FI number by the target date. */
