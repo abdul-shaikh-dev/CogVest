@@ -7,7 +7,9 @@ import { createEpfReportingFixture, epfReportingDate } from "@/src/testing/epfRe
 import { buildGoalInput, goalDraftFrom } from "../goalForm";
 import { GoalScreen } from "../GoalScreen";
 import { GoalsSection } from "../GoalsSection";
-import { useSavingsGoals } from "../useSavingsGoals";
+import { useSavingsGoals, type SavingsGoalView } from "../useSavingsGoals";
+
+const progressOf = (view: SavingsGoalView) => (view.kind === "amount" ? view.progress : null);
 
 const now = epfReportingDate;
 const house: SavingsGoalInput = {
@@ -23,7 +25,7 @@ describe("savings goal values (#767)", () => {
     const goals = (await renderHook(() => useSavingsGoals({ now, store }))).result.current;
 
     expect(dashboard.totalValue).toBe(200_000);
-    expect(goals.goals[0].progress).toMatchObject({ currentValueInr: 200_000, reachedPct: 20, status: "inProgress" });
+    expect(progressOf(goals.goals[0])).toMatchObject({ currentValueInr: 200_000, reachedPct: 20, status: "inProgress" });
   });
 
   it("adds only the chosen holding and accounts", async () => {
@@ -33,7 +35,7 @@ describe("savings goal values (#767)", () => {
     } });
     const goals = (await renderHook(() => useSavingsGoals({ now, store }))).result.current;
 
-    expect(goals.goals[0].progress.currentValueInr).toBe(150_000);
+    expect(progressOf(goals.goals[0])?.currentValueInr).toBe(150_000);
   });
 });
 
@@ -51,7 +53,7 @@ describe("fixed deposits in goals (#763)", () => {
     const goals = (await renderHook(() => useSavingsGoals({ now, store }))).result.current;
 
     expect(dashboard.totalValue).toBe(254_000);
-    expect(goals.goals[0].progress.currentValueInr).toBe(254_000);
+    expect(progressOf(goals.goals[0])?.currentValueInr).toBe(254_000);
   });
 
   it("lets a deposit be chosen on its own", async () => {
@@ -74,7 +76,7 @@ describe("fixed deposits in goals (#763)", () => {
       assetIds: [], epfAccountIds: [], fixedDepositIds: ["fd-1"], includeCash: false, kind: "selected", ppfAccountIds: [],
     });
     const goals = (await renderHook(() => useSavingsGoals({ now, store }))).result.current;
-    expect(goals.goals[0].progress.currentValueInr).toBe(54_000);
+    expect(progressOf(goals.goals[0])?.currentValueInr).toBe(54_000);
   });
 });
 

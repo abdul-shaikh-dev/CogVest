@@ -6,16 +6,14 @@ import {
   AppButton,
   AppText,
   IconButton,
-  MASKED_INR_VALUE,
-  MaskedValue,
   PremiumCard,
   ScreenContainer,
   ScreenHeader,
 } from "@/src/components/common";
 import { DatePickerField, FormTextField, MoneyField, SelectionField } from "@/src/components/forms";
 import { formatLocalCalendarDate } from "@/src/domain/dates";
-import { formatCompactINR, formatDate, formatINR } from "@/src/domain/formatters";
-import { maxSavingsGoalReturnPct } from "@/src/domain/savingsGoals";
+import { formatDate } from "@/src/domain/formatters";
+import { maxFireWithdrawalRatePct, maxSavingsGoalReturnPct, minFireWithdrawalRatePct } from "@/src/domain/savingsGoals";
 import { EpfCheckRow } from "@/src/features/epf/EpfCheckRow";
 import { usePortfolioFields } from "@/src/hooks";
 import { getPortfolioStore, type PortfolioStoreState } from "@/src/store";
@@ -24,16 +22,20 @@ import { createId } from "@/src/utils";
 
 import { buildGoalInput, goalDraftFrom, toggleId, type GoalDraft, type GoalDraftErrors } from "./goalForm";
 import { buildSavingsGoalValueSources } from "./goalValueSources";
-import { formatEstimateINR, goalStatusText, monthsLeftText, reachedText } from "./goalViewModel";
+import { AmountGoalSummary, FireGoalSummary } from "./GoalSummaries";
 import { useSavingsGoals } from "./useSavingsGoals";
 
 const scopeOptions = [
   { label: "Whole portfolio", value: "portfolio" },
   { label: "Chosen holdings and accounts", value: "selected" },
 ] as const;
+const kindOptions = [
+  { label: "Reach an amount", value: "amount" },
+  { label: "Financial independence", value: "fire" },
+] as const;
 const latestTargetDate = new Date(2100, 11, 31);
 
-/** One savings goal (#767): its progress, and the form that creates or edits it. */
+/** One savings goal (#767) or FIRE goal (#916): its figures, and the form that creates or edits it. */
 export function GoalScreen({ goalId, now = new Date(), onBack, store = getPortfolioStore() }: {
   goalId?: string;
   now?: Date;
@@ -111,70 +113,65 @@ export function GoalScreen({ goalId, now = new Date(), onBack, store = getPortfo
     onBack();
   }
 
-  const progress = view?.progress;
+  const fire = draft.kind === "fire";
+  const subtitle = view?.goal.targetDate
+    ? `Target ${formatDate(view.goal.targetDate)}`
+    : fire ? "Financial independence" : "A target amount by a date";
   return (
     <KeyboardAvoidingView behavior="height" style={styles.flex}>
       <ScreenContainer scroll testID="goal-screen">
         <View style={styles.content}>
           <ScreenHeader
             leading={<IconButton accessibilityLabel="Back" icon="arrow-back" onPress={onBack} />}
-            subtitle={view ? `Target ${formatDate(view.goal.targetDate)}` : "A target amount by a date"}
+            subtitle={subtitle}
             title={view ? view.goal.name : "New goal"}
           />
-          {view && progress ? (
-            <PremiumCard testID="goal-summary">
-              {progress.currentValueInr === null ? (
-                <AppText color="secondary">Waiting for prices</AppText>
-              ) : (
-                <MaskedValue
-                  exactValue={formatINR(progress.currentValueInr)}
-                  masked={maskWealthValues}
-                  testID="goal-summary-value"
-                  value={formatCompactINR(progress.currentValueInr)}
-                  variant="title"
-                  weight="bold"
-                />
-              )}
-              <AppText color="secondary">
-                {reachedText(progress)} · {monthsLeftText(progress.monthsLeft)}
-              </AppText>
-              <AppText testID="goal-summary-status">{goalStatusText(view.goal, progress, maskWealthValues)}</AppText>
-              {progress.status === "inProgress" && progress.projectedValueInr !== null ? (
-                <AppText color="secondary" testID="goal-summary-projection" variant="caption">
-                  {`At ${view.goal.assumedAnnualReturnPct}% a year, today's value grows to about `}
-                  {maskWealthValues ? MASKED_INR_VALUE : formatEstimateINR(progress.projectedValueInr)}
-                  {` by ${formatDate(view.goal.targetDate)} without more investment.`}
-                </AppText>
-              ) : null}
-              {progress.excludedNonInrCount > 0 ? (
-                <AppText color="secondary" variant="caption">
-                  {progress.excludedNonInrCount === 1 ? "1 chosen holding is" : `${progress.excludedNonInrCount} chosen holdings are`} not in INR and not counted.
-                </AppText>
-              ) : null}
-              {progress.missingItemCount > 0 ? (
-                <AppText color="secondary" variant="caption">
-                  {progress.missingItemCount === 1 ? "1 chosen item is" : `${progress.missingItemCount} chosen items are`} no longer held and not counted.
-                </AppText>
-              ) : null}
-              {view.overlaps ? (
-                <AppText color="secondary" variant="caption">
-                  Shares holdings with another goal, so the same money counts toward both.
-                </AppText>
-              ) : null}
-            </PremiumCard>
-          ) : null}
+          {view?.kind === "amount" ? <AmountGoalSummary masked={maskWealthValues} view={view} /> : null}
+          {view?.kind === "fire" ? <FireGoalSummary masked={maskWealthValues} view={view} /> : null}
 
           <PremiumCard section style={styles.form}>
+            {view ? null : (
+              <SelectionField
+                helperText={fire
+                  ? "When your investments can pay a yearly amount for good."
+                  : "A target amount by a date, such as a house."}
+                label="Kind of goal"
+                onChange={(kind) => update({ kind })}
+                options={kindOptions}
+                testIDPrefix="goal-kind"
+                value={draft.kind}
+              />
+            )}
             <FormTextField error={errors.name} label="Goal name" onChangeText={(name) => update({ name })}
-              placeholder="House, retirement" testID="goal-name" value={draft.name} />
-            <MoneyField currency="INR" error={errors.targetAmount} label="Target amount"
-              onChangeText={(targetAmount) => update({ targetAmount })} testID="goal-target-amount" value={draft.targetAmount} />
-            <DatePickerField error={errors.targetDate} label="Target date" maximumDate={latestTargetDate}
+              placeholder={fire ? "Financial independence" : "House, retirement"} testID="goal-name" value={draft.name} />
+            {fire ? (
+              <>
+                <MoneyField currency="INR" error={errors.yearlyPayout} label="Yearly payout, in today's rupees"
+                  onChangeText={(yearlyPayout) => update({ yearlyPayout })} testID="goal-fire-payout" value={draft.yearlyPayout} />
+                <FormTextField error={errors.withdrawalRate} keyboardType="decimal-pad" label="Withdrawal rate (%)"
+                  onChangeText={(withdrawalRate) => update({ withdrawalRate })} testID="goal-fire-withdrawal" value={draft.withdrawalRate} />
+                <AppText color="secondary" variant="caption">
+                  {`The share of the portfolio paid out each year, from ${minFireWithdrawalRatePct}% to ${maxFireWithdrawalRatePct}%.`}
+                </AppText>
+                <FormTextField error={errors.inflation} keyboardType="decimal-pad" label="Yearly inflation (%)"
+                  onChangeText={(inflation) => update({ inflation })} testID="goal-fire-inflation" value={draft.inflation} />
+              </>
+            ) : (
+              <MoneyField currency="INR" error={errors.targetAmount} label="Target amount"
+                onChangeText={(targetAmount) => update({ targetAmount })} testID="goal-target-amount" value={draft.targetAmount} />
+            )}
+            <DatePickerField error={errors.targetDate} label={fire ? "Target date (optional)" : "Target date"} maximumDate={latestTargetDate}
               openAt={new Date(now.getFullYear() + 1, now.getMonth(), now.getDate())} onChange={(targetDate) => update({ targetDate })} testID="goal-target-date" value={draft.targetDate} />
+            {fire && draft.targetDate ? (
+              <AppButton onPress={() => update({ targetDate: "" })} testID="goal-target-date-clear" title="Remove target date"
+                variant="secondary" />
+            ) : null}
             <FormTextField error={errors.assumedReturn} keyboardType="decimal-pad" label="Assumed yearly return (%)"
               onChangeText={(assumedReturn) => update({ assumedReturn })} testID="goal-return" value={draft.assumedReturn} />
             <AppText color="secondary" variant="caption">
-              {`Your own assumption, from 0% to ${maxSavingsGoalReturnPct}%. CogVest does not suggest one.`}
+              {fire
+                ? "Your own assumptions. CogVest does not suggest a withdrawal rate, inflation or return."
+                : `Your own assumption, from 0% to ${maxSavingsGoalReturnPct}%. CogVest does not suggest one.`}
             </AppText>
           </PremiumCard>
 
@@ -216,8 +213,11 @@ export function GoalScreen({ goalId, now = new Date(), onBack, store = getPortfo
           </PremiumCard>
 
           <AppText color="secondary" variant="caption">
-            Estimates use today&apos;s values and your assumed return, in today&apos;s rupees with no inflation adjustment.
-            They are not a promise or advice. Holdings not in INR are not counted.
+            {fire
+              ? "Estimates use today's values and your own assumptions. Future amounts include your inflation figure and say " +
+                "which year's rupees they are in. They are not a promise or advice. Holdings not in INR are not counted."
+              : "Estimates use today's values and your assumed return, in today's rupees with no inflation adjustment. " +
+                "They are not a promise or advice. Holdings not in INR are not counted."}
           </AppText>
           {message ? <AppText style={styles.error} testID="goal-message">{message}</AppText> : null}
           <AppButton onPress={save} testID="goal-save" title={view ? "Save changes" : "Save goal"} />
