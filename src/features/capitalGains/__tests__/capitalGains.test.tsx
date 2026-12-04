@@ -171,3 +171,66 @@ describe("CapitalGainsScreen (#900)", () => {
     expect(screen.getByText("Estimated tax")).toBeTruthy();
   });
 });
+
+describe("tax return export on the screen (#947)", () => {
+  function setup() {
+    const store = createPortfolioStore({ now: () => new Date("2026-11-30T10:00:00"), storage: createMemoryJsonStorage() });
+    store.setState({ assets: [stock, old, gold], trades });
+    store.getState().upsertHistoricalQuote(jan2018("old", 150));
+    return store;
+  }
+
+  it("says what to fix while categories are only suggested, and saves nothing", async () => {
+    const saveFiles = jest.fn();
+    const screen = await render(<CapitalGainsScreen fetchHistoricalPrice={jest.fn()} now={new Date("2026-11-30T10:00:00")}
+      onClose={jest.fn()} saveFiles={saveFiles} store={setup()} />);
+    await fireEvent.press(screen.getByTestId("capital-gains-year-earlier"));
+    await fireEvent.press(screen.getByTestId("itr-export"));
+
+    expect(screen.getAllByTestId("itr-export-blocker").map((line) => line.props.children.join(""))).toEqual([
+      "• Synthetic Industries: confirm its tax category",
+      "• Synthetic Gold ETF: confirm its tax category",
+    ]);
+    expect(screen.queryByTestId("itr-export-confirm")).toBeNull();
+    expect(saveFiles).not.toHaveBeenCalled();
+  });
+
+  it("saves the Schedule 112A file and the summary after confirming", async () => {
+    const store = setup();
+    store.setState({ assets: [{ ...stock, taxCategory: "listedEquity" }, old, { ...gold, taxCategory: "otherFund" }] });
+    const saveFiles = jest.fn(async (files: readonly { name: string }[]) => files.map((file) => file.name));
+    const screen = await render(<CapitalGainsScreen fetchHistoricalPrice={jest.fn()} now={new Date("2026-11-30T10:00:00")}
+      onClose={jest.fn()} saveFiles={saveFiles} store={store} />);
+    await fireEvent.press(screen.getByTestId("capital-gains-year-earlier"));
+    await fireEvent.press(screen.getByTestId("itr-export"));
+    expect(screen.getByTestId("itr-export-contents")).toHaveTextContent(/with 2 rows/);
+    expect(screen.queryByTestId("itr-export-unpublished")).toBeNull();
+    expect(saveFiles).not.toHaveBeenCalled();
+
+    await fireEvent.press(screen.getByTestId("itr-export-confirm"));
+    await waitFor(() => expect(screen.getByTestId("capital-gains-export-status")).toHaveTextContent(
+      "Saved cogvest-schedule-112a-2025-26.csv and cogvest-capital-gains-summary-2025-26.csv.",
+    ));
+    const [[files]] = saveFiles.mock.calls as unknown as [[{ name: string; text: string }[]]];
+    expect(files[0].text.split("\r\n").slice(1, 3)).toEqual([
+      "BE,INNOTAVAILAB,Old Synthetic Ltd,10,300,3000,1500,1000,1500,150,1500,0,1500,1500",
+      "AE,INNOTREQUIRD,CONSOLIDATED,,,1500,1000,1000,,,,0,1000,500",
+    ]);
+    expect(files[1].text).toContain("Not tax advice.");
+  });
+
+  it("marks tax year 2026-27, whose form isn't published", async () => {
+    const store = setup();
+    store.setState({
+      assets: [{ ...stock, taxCategory: "listedEquity" }],
+      trades: [
+        { id: "b9", assetId: "syn", type: "buy", date: "2024-05-02", quantity: 2, pricePerUnit: 100, totalValue: 200 },
+        { id: "s9", assetId: "syn", type: "sell", date: "2026-06-02", quantity: 2, pricePerUnit: 150, totalValue: 300 },
+      ] as Trade[],
+    });
+    const screen = await render(<CapitalGainsScreen fetchHistoricalPrice={jest.fn()} now={new Date("2026-11-30T10:00:00")}
+      onClose={jest.fn()} saveFiles={jest.fn()} store={store} />);
+    await fireEvent.press(screen.getByTestId("itr-export"));
+    expect(screen.getByTestId("itr-export-unpublished")).toHaveTextContent(/isn't published yet/);
+  });
+});

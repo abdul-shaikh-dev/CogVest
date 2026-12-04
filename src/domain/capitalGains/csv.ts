@@ -21,7 +21,7 @@ const lotStatusText: Record<GainLot["status"], string> = {
   needsReview: "Needs review",
 };
 
-function cell(text: string) {
+export function csvCell(text: string) {
   // Quote fields with separators, and stop a spreadsheet reading text as a formula.
   const numeric = /^-?\d+(\.\d+)?$/u.test(text);
   const safe = !numeric && /^[=+\-@\t\r]/u.test(text) ? `'${text}` : text;
@@ -45,7 +45,7 @@ export function capitalGainsCsv(report: Extract<CapitalGainsReport, { status: "r
       ]);
     }
   }
-  return `${rows.map((row) => row.map(cell).join(",")).join("\r\n")}\r\n`;
+  return `${rows.map((row) => row.map(csvCell).join(",")).join("\r\n")}\r\n`;
 }
 
 export function capitalGainsCsvFileName(report: Extract<CapitalGainsReport, { status: "ready" }>) {
