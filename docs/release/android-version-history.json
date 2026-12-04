@@ -232,6 +232,11 @@
     {
       "versionCode": 46,
       "versionName": "1.0.45",
+      "status": "previous"
+    },
+    {
+      "versionCode": 47,
+      "versionName": "1.0.46",
       "status": "current"
     }
   ]
