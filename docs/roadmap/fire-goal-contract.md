@@ -1,6 +1,6 @@
 # FIRE Goal Contract (#916)
 
-Status: draft for owner approval, 4 December 2026. No code until approved.
+Status: approved by the owner, 4 December 2026.
 
 A FIRE goal asks one question: when can the chosen investments pay a chosen
 yearly amount for good? It is a kind of savings goal (#767). It reuses the
@@ -141,12 +141,14 @@ return.
 - **Maestro:** on synthetic data, a flow creates a FIRE goal and asserts its
   stored fields and the FI number through e2e-evidence.
 
-## Decisions for the owner
+## Decisions
 
-1. **Money added for chosen holdings and accounts.** Use growth alone, as
-   above (recommended), or don't allow chosen scopes for FIRE goals at all.
-2. **Target date instead of ages.** Coast FI and the monthly amount use a
-   target date, so CogVest never asks for an age (recommended). The issue
-   suggested an optional age.
-3. **Months of history.** Average over the last 12 months, needing at least 3
-   (recommended), or wait for a full 12.
+The owner approved these on 4 December 2026:
+
+1. **Money added for chosen holdings and accounts.** A goal on chosen
+   holdings and accounts uses growth alone, and says so. Chosen scopes stay
+   allowed.
+2. **Target date instead of ages.** Coast FI and the monthly amount use an
+   optional target date. CogVest never asks for an age.
+3. **Months of history.** Money added is the average over the last 12
+   complete months, needing at least 3 months with a flow.
