@@ -48,7 +48,7 @@ function payload(): BackupPayload {
         hasCompletedOnboarding: true,
         maskWealthValues: false,
       },
-      schemaVersion: 22,
+      schemaVersion: 23,
       savingsGoals: [],
       sipTemplates: [],
       fixedDeposits: [],

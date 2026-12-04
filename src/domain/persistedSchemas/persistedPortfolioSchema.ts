@@ -102,6 +102,9 @@ const persistedPortfolioSchema = z
     if ((portfolio.schemaVersion >= 20) !== (portfolio.savingsGoals !== undefined)) {
       context.addIssue({ code: "custom", message: "Savings goals are required from V20.", path: ["savingsGoals"] });
     }
+    if (portfolio.schemaVersion < 23 && (portfolio.savingsGoals ?? []).some((goal) => goal.fire !== undefined)) {
+      context.addIssue({ code: "custom", message: "FIRE goals require V23.", path: ["savingsGoals"] });
+    }
     if (savingsGoalsProblems((portfolio.savingsGoals ?? []) as SavingsGoal[]).length) {
       context.addIssue({ code: "custom", message: "Savings goals are invalid.", path: ["savingsGoals"] });
     }
@@ -359,7 +362,7 @@ export function parsePersistedPortfolio(
     !parsedJson.data ||
     typeof parsedJson.data !== "object" ||
     !Object.hasOwn(parsedJson.data, "schemaVersion") ||
-    ![1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22].includes(
+    ![1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23].includes(
       (parsedJson.data as { schemaVersion?: unknown }).schemaVersion as number,
     )
   ) {

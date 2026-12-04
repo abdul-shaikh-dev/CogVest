@@ -38,12 +38,12 @@ describe("schema 19 saved-basis migration (#647)", () => {
     const store = createPortfolioStore({ storage, now });
 
     expect(store.getState().storageRecovery).toBeUndefined();
-    expect(store.getState().schemaVersion).toBe(22);
+    expect(store.getState().schemaVersion).toBe(23);
     // Bought on 10 February: weight 19/28 of the month.
     expect(february(store).performanceBasis).toEqual(savedBefore647(10000, 6785.71));
     const [january] = store.getState().monthlySnapshots;
     expect(calculateMonthlyPerformance(january, february(store))).toMatchObject({ marketMovement: 0, status: "available" });
-    expect(JSON.parse(storage.getRawItem(portfolioStorageKey)!).schemaVersion).toBe(22);
+    expect(JSON.parse(storage.getRawItem(portfolioStorageKey)!).schemaVersion).toBe(23);
   });
 
   it("runs once: a second launch neither changes nor rewrites the portfolio", () => {

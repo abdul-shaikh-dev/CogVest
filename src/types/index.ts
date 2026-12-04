@@ -15,7 +15,8 @@ export type { Distribution, DistributionCoverage, DistributionTreatment } from "
 export type { CashEntry, CashEntryPurpose, CashEntryType } from "./cash";
 export type { Holding, HoldingValuation } from "./holding";
 export type { FundingSource, MeasurementBasis, MeasurementBasisLine } from "./measurementBasis";
-export type { SavingsGoal, SavingsGoalScope } from "./savingsGoal";
+export type { AmountSavingsGoal, FireGoalSettings, FireSavingsGoal, SavingsGoal, SavingsGoalScope } from "./savingsGoal";
+export { isFireGoal } from "./savingsGoal";
 export type { SipFunding, SipHandledMonth, SipTemplate } from "./sipTemplate";
 export type { StockSplitEvent } from "./stockSplit";
 export type {

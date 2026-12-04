@@ -1,5 +1,5 @@
 import { decimal, normalizeMoney, normalizePercentage, sumFinancialValues } from "@/src/domain/precision";
-import type { SavingsGoal } from "@/src/types";
+import { isFireGoal, type AmountSavingsGoal, type SavingsGoal } from "@/src/types";
 
 /**
  * Savings goals (#767). Pure checks and projections; values come in already
@@ -11,6 +11,12 @@ export const maxSavingsGoalNameLength = 60;
 export const minSavingsGoalReturnPct = 0;
 export const maxSavingsGoalReturnPct = 30;
 const maxTargetAmountInr = 1_000_000_000_000;
+/** FIRE goal limits (#916). */
+export const minFireWithdrawalRatePct = 1;
+export const maxFireWithdrawalRatePct = 10;
+export const minFireInflationPct = 0;
+export const maxFireInflationPct = 15;
+export const maxFireYearlyPayoutInr = 1_000_000_000;
 const maxSelectedItems = 500;
 
 function isCalendarDate(value: string) {
@@ -24,22 +30,47 @@ function hasAtMostTwoDecimals(value: number) {
   return decimal(value).decimalPlaces() <= 2;
 }
 
-/** Problems with a goal's own fields, as user-facing messages keyed by field. */
+type SavingsGoalProblemField =
+  | "name" | "targetAmountInr" | "targetDate" | "assumedAnnualReturnPct" | "scope"
+  | "yearlyPayoutInr" | "withdrawalRatePct" | "inflationPct";
+
+function isPercentInRange(value: number, min: number, max: number) {
+  return Number.isFinite(value) && value >= min && value <= max && hasAtMostTwoDecimals(value);
+}
+
+/**
+ * Problems with a goal's own fields, as user-facing messages keyed by field.
+ * A FIRE goal (#916) has a `fire` block, no stored target amount and an
+ * optional date; an amount goal needs both an amount and a date.
+ */
 export function savingsGoalProblems(goal: SavingsGoal) {
-  const problems: Partial<Record<"name" | "targetAmountInr" | "targetDate" | "assumedAnnualReturnPct" | "scope", string>> = {};
+  const problems: Partial<Record<SavingsGoalProblemField, string>> = {};
   const name = goal.name.trim();
   if (!name || name !== goal.name || name.length > maxSavingsGoalNameLength) {
     problems.name = `Enter a name of up to ${maxSavingsGoalNameLength} characters.`;
   }
-  if (!Number.isFinite(goal.targetAmountInr) || goal.targetAmountInr <= 0 ||
-    goal.targetAmountInr > maxTargetAmountInr || !hasAtMostTwoDecimals(goal.targetAmountInr)) {
-    problems.targetAmountInr = "Enter a target amount above ₹0.";
+  if (isFireGoal(goal)) {
+    const { inflationPct, withdrawalRatePct, yearlyPayoutInr } = goal.fire;
+    if ("targetAmountInr" in goal) problems.targetAmountInr = "A FIRE goal has no stored target amount.";
+    if (goal.targetDate !== undefined && !isCalendarDate(goal.targetDate)) problems.targetDate = "Choose a target date.";
+    if (!Number.isFinite(yearlyPayoutInr) || yearlyPayoutInr <= 0 || yearlyPayoutInr > maxFireYearlyPayoutInr ||
+      !hasAtMostTwoDecimals(yearlyPayoutInr)) {
+      problems.yearlyPayoutInr = "Enter a yearly payout above ₹0.";
+    }
+    if (!isPercentInRange(withdrawalRatePct, minFireWithdrawalRatePct, maxFireWithdrawalRatePct)) {
+      problems.withdrawalRatePct = `Enter a withdrawal rate from ${minFireWithdrawalRatePct}% to ${maxFireWithdrawalRatePct}%.`;
+    }
+    if (!isPercentInRange(inflationPct, minFireInflationPct, maxFireInflationPct)) {
+      problems.inflationPct = `Enter yearly inflation from ${minFireInflationPct}% to ${maxFireInflationPct}%.`;
+    }
+  } else {
+    if (!Number.isFinite(goal.targetAmountInr) || goal.targetAmountInr <= 0 ||
+      goal.targetAmountInr > maxTargetAmountInr || !hasAtMostTwoDecimals(goal.targetAmountInr)) {
+      problems.targetAmountInr = "Enter a target amount above ₹0.";
+    }
+    if (typeof goal.targetDate !== "string" || !isCalendarDate(goal.targetDate)) problems.targetDate = "Choose a target date.";
   }
-  if (!isCalendarDate(goal.targetDate)) problems.targetDate = "Choose a target date.";
-  if (!Number.isFinite(goal.assumedAnnualReturnPct) ||
-    goal.assumedAnnualReturnPct < minSavingsGoalReturnPct ||
-    goal.assumedAnnualReturnPct > maxSavingsGoalReturnPct ||
-    !hasAtMostTwoDecimals(goal.assumedAnnualReturnPct)) {
+  if (!isPercentInRange(goal.assumedAnnualReturnPct, minSavingsGoalReturnPct, maxSavingsGoalReturnPct)) {
     problems.assumedAnnualReturnPct = `Enter a yearly return from ${minSavingsGoalReturnPct}% to ${maxSavingsGoalReturnPct}%.`;
   }
   if (goal.scope.kind === "selected") {
@@ -109,7 +140,8 @@ export function wholeMonthsBetween(from: string, to: string) {
   return Math.max(0, (toYear - fromYear) * 12 + (toMonth - fromMonth) - (toDay < fromDay ? 1 : 0));
 }
 
-function selectedValue(goal: SavingsGoal, sources: SavingsGoalValueSources) {
+/** The INR value a goal counts today; null while any counted value is pending. */
+export function savingsGoalCurrentValue(goal: SavingsGoal, sources: SavingsGoalValueSources) {
   if (goal.scope.kind === "portfolio") {
     return { excludedNonInrCount: 0, missingItemCount: 0, value: sources.portfolioTotalInr };
   }
@@ -164,11 +196,11 @@ function selectedValue(goal: SavingsGoal, sources: SavingsGoalValueSources) {
  * left. Nominal rupees: no inflation adjustment.
  */
 export function calculateSavingsGoalProgress(
-  goal: SavingsGoal,
+  goal: AmountSavingsGoal,
   sources: SavingsGoalValueSources,
   today: string,
 ): SavingsGoalProgress {
-  const { excludedNonInrCount, missingItemCount, value } = selectedValue(goal, sources);
+  const { excludedNonInrCount, missingItemCount, value } = savingsGoalCurrentValue(goal, sources);
   const monthsLeft = wholeMonthsBetween(today, goal.targetDate);
   const base = { excludedNonInrCount, missingItemCount, monthsLeft };
   if (value === null) {

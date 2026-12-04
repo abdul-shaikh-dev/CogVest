@@ -89,7 +89,7 @@ describe("savings goals persistence (#767)", () => {
 
     expect(migrated.getState().storageRecovery).toBeUndefined();
     expect(migrated.getState().captureBackup().payload).toEqual(store.getState().captureBackup().payload);
-    expect(JSON.parse(storage.getRawItem(portfolioStorageKey)!)).toMatchObject({ savingsGoals: [], schemaVersion: 22 });
+    expect(JSON.parse(storage.getRawItem(portfolioStorageKey)!)).toMatchObject({ savingsGoals: [], schemaVersion: 23 });
   });
 
   it("rejects a V19 record that already carries goals, and a V20 record with an invalid goal", () => {
@@ -116,7 +116,7 @@ describe("savings goals persistence (#767)", () => {
 
     const { savingsGoals: _goals, sipTemplates: _sips, fixedDeposits: _fds, ...v19Portfolio } = payload.portfolio;
     expect(validateBackupPayload({ ...payload, portfolio: { ...v19Portfolio, schemaVersion: 19 } as never }).portfolio)
-      .toMatchObject({ savingsGoals: [], schemaVersion: 22 });
+      .toMatchObject({ savingsGoals: [], schemaVersion: 23 });
 
     const tampered = JSON.parse(JSON.stringify(payload));
     tampered.portfolio.savingsGoals[0].targetAmountInr = 0;

@@ -212,6 +212,7 @@ export const schemaVersionSchema = z.union([
   z.literal(20),
   z.literal(21),
   z.literal(22),
+  z.literal(23),
 ]);
 
 // D9: inception has no opening value or fingerprint; an opening value is the sum of its lines.
@@ -234,6 +235,12 @@ export const measurementBasisSchema = z.object({
 export const savingsGoalSchema = z.object({
   assumedAnnualReturnPct: finiteNumberSchema,
   createdAt: z.string().datetime({ offset: true }),
+  // FIRE goals (#916, V23): the target is derived and the date optional.
+  fire: z.object({
+    inflationPct: finiteNumberSchema,
+    withdrawalRatePct: finiteNumberSchema,
+    yearlyPayoutInr: finiteNumberSchema,
+  }).strict().optional(),
   id: nonEmptyStringSchema,
   name: z.string(),
   scope: z.discriminatedUnion("kind", [
@@ -247,8 +254,8 @@ export const savingsGoalSchema = z.object({
       ppfAccountIds: z.array(nonEmptyStringSchema).max(500),
     }).strict(),
   ]),
-  targetAmountInr: finiteNumberSchema,
-  targetDate: calendarDateSchema,
+  targetAmountInr: finiteNumberSchema.optional(),
+  targetDate: calendarDateSchema.optional(),
   updatedAt: z.string().datetime({ offset: true }),
 }).strict().superRefine((goal, context) => {
   if (Object.keys(savingsGoalProblems(goal as SavingsGoal)).length > 0) {
