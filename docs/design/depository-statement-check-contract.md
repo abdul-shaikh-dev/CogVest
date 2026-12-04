@@ -33,6 +33,43 @@ Facts from NSDL's investor FAQ and its "Know your CAS" page, checked
 The exact line layout is not published. NSDL and CDSL statements differ from
 each other, and both change over time.
 
+### CDSL layout (read from a real statement, 5 December 2026)
+
+Only the layout is recorded here. Every fixture is synthetic. English and Hindi
+text are interleaved on every page. Wherever the Hindi text breaks into the
+English, the parser keys on the English headings and on line shape.
+
+- **Statement period.** A line "Statement for the period from DD-Mon-YYYY to
+  DD-Mon-YYYY".
+- **Demat holdings.** These follow the heading "HOLDING STATEMENT AS ON
+  DD-MM-YYYY", once per demat account. The columns are ISIN, Security, Current
+  Bal, Frozen Bal, Pledge Bal, Pledge Setup Bal, Free Bal, Market Price / Face
+  Value, and Value (₹).
+  - Each holding starts with its ISIN, `IN` plus 10 characters.
+  - The security name follows, often wrapped over several lines, and is
+    sometimes on the ISIN's line.
+  - Then comes one numeric line: current balance, four balances (`--` when
+    nil), the price to 4 decimals, and the value with Indian digit grouping.
+  - Each account's table ends with "Portfolio Value ₹ … as on DD-MM-YYYY".
+- **Mutual fund units held outside demat.** These follow the heading "MUTUAL
+  FUND UNITS HELD AS ON DD-MM-YYYY". Each row has:
+  - the scheme code, a hyphen and the scheme name (wrapped);
+  - the ISIN;
+  - the folio;
+  - DIRECT or REGULAR;
+  - the closing units, NAV, amount invested and value;
+  - TER, commission, and unrealised profit or loss.
+- **Exchange-traded funds and other fund units in demat.** These appear in the
+  demat holdings table.
+- **Other sections.** The summary pages, account details, transaction history
+  and notes are skipped. Contact details, PAN and account numbers in them are
+  never read into CogVest.
+
+The text came from a desktop PDF library. The app's on-device extraction may
+order lines differently, so the parser is checked on the device against a
+real statement before release. You select it and type the password in the app
+yourself.
+
 ## What the check does
 
 1. **You pick the PDF**, as with the CAMS + KFintech import. The password is asked
@@ -108,15 +145,11 @@ The only lasting changes are the fixes you choose and any ISIN you link.
 
 ## Owner decisions needed
 
-1. **Which statement first.** *Recommended: only the depository that sends your
-   statement.* It's one of NSDL or CDSL, and the other is added only if needed.
-2. **Where the layout comes from.** Fixtures must be synthetic, since the repository
-   is public, but the parser must follow the real layout. *Recommended: you put
-   one of your statements on the PC, and I read only its layout (headings, column
-   order and line shapes) to write synthetic fixtures. Nothing from it is
-   committed, quoted in issues or PRs, or kept after the work.* The alternative is
-   to build from public descriptions only, which risks a parser that doesn't read
-   your statement.
+1. **Which statement first.** **Decided: CDSL**, the depository that sends the
+   owner's statement. NSDL is added only if needed.
+2. **Where the layout comes from.** **Decided: the owner's own statement, layout
+   only.** The owner unlocked it themselves, and only its layout was read (digits
+   masked). Nothing from it is committed or quoted. Fixtures are synthetic.
 3. **Mutual funds in the check.** *Recommended: include fund units, in demat and in
    statement-of-account form,* since it's the same check. NPS is listed as not
    tracked until NPS is supported (#763).
