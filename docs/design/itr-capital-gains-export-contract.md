@@ -1,6 +1,6 @@
 # ITR Capital Gains Export Contract (#947)
 
-Status: **draft**, awaiting the owner's decisions below.
+Status: **approved** by the owner on 5 December 2026, with the decisions below.
 
 This contract builds on the capital gains report
 ([capital-gains-contract.md](capital-gains-contract.md), #900). That report
@@ -41,7 +41,7 @@ categories never appear in it.
 
 | Column 1a | When | Rows |
 | --- | --- | --- |
-| `BE` | Lot bought on or before 31 January 2018 | One row per scrip, with its ISIN, name, units and sale price per unit |
+| `BE` | Lot bought on or before 31 January 2018 | One row per sale of the scrip, grouped by ISIN, with its ISIN, name, units and sale price per unit (decision 2) |
 | `AE` | Lot bought after 31 January 2018 | **One `CONSOLIDATED` row for all of them**: ISIN `INNOTREQUIRD`, name `CONSOLIDATED`, units and sale price per unit blank, totals only |
 
 The issue (#947) asked for "one row per ISIN". The official rules say that
@@ -109,8 +109,10 @@ Nothing is filled in silently.
   ones used by the AY 2026-27 utilities, for sales in **FY 2025-26**. That year
   has no 23 July 2024 split.
 - The return for **tax year 2026-27** (filed in 2027, under the Income-tax Act,
-  2025) has no published form yet. Its section numbers and schedule may change
-  (decision 1).
+  2025) has no published form yet. Its section numbers and schedule may change.
+  The export is offered for it in the same shape. The screen and the summary
+  say: "The return form for this year isn't published yet. Check it before
+  uploading." (decision 1).
 - FY 2024-25 is not offered, since its return was due in 2025 and its form split
   sales at 23 July 2024.
 
@@ -144,7 +146,9 @@ format must be checked again when each new form is published.
   synthetic or test copy, or checks its headings against the downloaded
   template, since automated reads can't reach the template.
 
-## Owner decisions needed
+## Owner decisions (5 December 2026)
+
+The owner chose the recommended option on each.
 
 1. **Tax year 2026-27.** Offer the export for that year in the FY 2025-26
    shape, marked "the form for this year isn't published yet; check it before
