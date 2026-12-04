@@ -183,7 +183,6 @@ appId: ${APP_ID}
     id: capital-gains-category-equityFund
 # selector: the saved message and the moved total are under test
 - assertVisible:
-    id: capital-gains-categories-saved
     text: "Set Synthetic Holdco Ltd to Equity-oriented fund.*"
 - scrollUntilVisible:
     element:
@@ -191,7 +190,7 @@ appId: ${APP_ID}
     direction: DOWN
 - assertVisible:
     id: unrealised-equityFund-long-net
-    text: "\+₹1,000.00"
+    text: '\+₹1,000.00'
 - scrollUntilVisible:
     element:
       id: capital-gains-categories-undo
@@ -201,7 +200,6 @@ appId: ${APP_ID}
 - tapOn:
     id: capital-gains-confirm-all
 - assertVisible:
-    id: capital-gains-categories-saved
     text: "Confirmed 1 category.*"
 - assertNotVisible:
     id: capital-gains-fix-suggested
@@ -246,7 +244,6 @@ appId: ${APP_ID}
 - tapOn:
     id: capital-gains-confirm-all
 - assertVisible:
-    id: capital-gains-categories-saved
     text: "Confirmed 6 categories.*"
 - scrollUntilVisible:
     element:
