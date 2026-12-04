@@ -96,6 +96,7 @@ export function useCapitalGains({
     slabRate: state.preferences.capitalGainsSlabRate,
     mode,
     report,
+    trades: state.trades,
     setMode,
     setSlabRate: (rate: SlabRate | undefined) => state.updatePreferences({ capitalGainsSlabRate: rate }),
     /** Confirms or changes suggested categories from To check (#932). */

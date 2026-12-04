@@ -32,13 +32,15 @@ function Line({ label, masked, testID, value }: { label: string; masked: boolean
 
 /** The realised view for one year (#900, #926): a hero, the estimate, what to check, categories, then detail. */
 export function RealisedView({
-  assets, exportMessage, masked, onChooseSlab, onExport, onSetCategories, onViewUnrealised, report, slabRate,
+  assets, exportMessage, masked, onChooseSlab, onExport, onExportItr, onSetCategories, onViewUnrealised, report, slabRate,
 }: {
   assets: readonly Asset[];
   exportMessage?: string;
   masked: boolean;
   onChooseSlab: () => void;
   onExport: () => void;
+  /** Present only for years the tax return export covers (#947). */
+  onExportItr?: () => void;
   onSetCategories: SetCategories;
   onViewUnrealised: () => void;
   report: ReadyReport;
@@ -112,6 +114,15 @@ export function RealisedView({
           testID="capital-gains-export"
           title="Export CSV"
         />
+        {onExportItr ? (
+          <GroupedListRow
+            icon="document-text-outline"
+            meta="A Schedule 112A file to upload, and totals by schedule. Includes amounts even while hidden."
+            onPress={onExportItr}
+            testID="itr-export"
+            title="Export for the tax return"
+          />
+        ) : null}
         {exportMessage ? (
           <AppText accessibilityLiveRegion="polite" color="secondary" testID="capital-gains-export-status" variant="caption">
             {exportMessage}

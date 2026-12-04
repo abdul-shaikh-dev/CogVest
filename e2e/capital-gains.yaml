@@ -216,3 +216,54 @@ appId: ${APP_ID}
     id: unrealised-listedEquity-long-net
 - assertNotVisible:
     id: capital-gains-fix-suggested
+# Tax return export (#947): blocked until every category is confirmed, then
+# the Schedule 112A file holds the BE row for Heritage and one consolidated
+# AE row for the fund: 1,500 + 1,30,000.
+- tapOn:
+    id: capital-gains-mode-realised
+- tapOn:
+    id: capital-gains-year-earlier
+- assertVisible:
+    id: capital-gains-year
+    text: "FY 2025-26"
+- scrollUntilVisible:
+    element:
+      id: itr-export
+    direction: DOWN
+- tapOn:
+    id: itr-export
+# selector: the blocker wording is under test
+- assertVisible:
+    id: itr-export-blocker
+    text: ".*confirm its tax category"
+- takeScreenshot: .expo/capital-gains-${SHOT}-itr-blocked
+- tapOn:
+    id: itr-export-close
+- scrollUntilVisible:
+    element:
+      id: capital-gains-confirm-all
+    direction: UP
+- tapOn:
+    id: capital-gains-confirm-all
+- assertVisible:
+    id: capital-gains-categories-saved
+    text: "Confirmed 6 categories.*"
+- scrollUntilVisible:
+    element:
+      id: itr-export
+    direction: DOWN
+- tapOn:
+    id: itr-export
+- assertVisible:
+    id: itr-export-contents
+    text: ".*with 2 rows.*"
+- takeScreenshot: .expo/capital-gains-${SHOT}-itr-ready
+- tapOn:
+    id: itr-export-confirm
+- scrollUntilVisible:
+    element:
+      id: capital-gains-export-status
+    direction: DOWN
+- assertVisible:
+    id: capital-gains-export-status
+    text: 'Saved cogvest-schedule-112a-2025-26.csv \(2 rows, 112A total 131500\) and cogvest-capital-gains-summary-2025-26.csv\.'

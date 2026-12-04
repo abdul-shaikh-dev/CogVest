@@ -14,6 +14,19 @@ const now = new Date("2026-11-30T12:00:00");
 const token = "cogvest-local-visual-qa";
 const noFetch = async () => ({ ok: false as const, error: "QA fixture: no network" });
 
+/**
+ * Stands in for the folder picker (#947): reports what the Schedule 112A file
+ * actually holds, its row count and column 14 total, so a flow can assert it.
+ */
+async function recordFiles(files: readonly { name: string; text: string }[]) {
+  return files.map(({ name, text }) => {
+    if (!name.includes("schedule-112a")) return name;
+    const rows = text.trimEnd().split(/\r?\n/u).slice(1);
+    const total = rows.reduce((sum, row) => sum + Number(row.split(",").at(-1)), 0);
+    return `${name} (${rows.length} rows, 112A total ${total})`;
+  });
+}
+
 let sharedStore: ReturnType<typeof createPortfolioStore> | undefined;
 function qaStore() {
   sharedStore ??= createPortfolioStore({ storage: createMmkvJsonStorage(createMMKV({ id: "capital-gains-qa" })), now: () => now });
@@ -24,7 +37,9 @@ function EnabledQa({ page }: { page?: string }) {
   const store = qaStore();
   const [ready, setReady] = useState(false);
   if (page === "report") {
-    return <CapitalGainsScreen fetchHistoricalPrice={noFetch} now={now} onClose={() => router.back()} store={store} />;
+    return (
+      <CapitalGainsScreen fetchHistoricalPrice={noFetch} now={now} onClose={() => router.back()} saveFiles={recordFiles} store={store} />
+    );
   }
   function reset() {
     const state = store.getState();

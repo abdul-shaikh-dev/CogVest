@@ -1,18 +1,22 @@
-import { useState } from "react";
 import { StyleSheet, View } from "react-native";
 import type { StoreApi } from "zustand/vanilla";
 
 import {
   AppButton, AppText, BottomSheet, GroupedListRow, IconButton, ScreenContainer, ScreenHeader, SegmentedControl, type SegmentedOption,
 } from "@/src/components/common";
-import { capitalGainsCsv, capitalGainsCsvFileName, financialYearRange, july2024ChangeDate } from "@/src/domain/capitalGains";
+import { useMemo, useState } from "react";
+import {
+  buildItrExport, capitalGainsCsv, capitalGainsCsvFileName, financialYearRange, firstItrExportYear, itrFileNames, itrSummaryCsv,
+  july2024ChangeDate, schedule112ACsv,
+} from "@/src/domain/capitalGains";
 import { formatLocalCalendarDate } from "@/src/domain/dates";
 import { formatDate } from "@/src/domain/formatters";
-import { saveCapitalGainsCsv } from "@/src/services/import-export/capitalGainsCsvFile";
+import { saveCapitalGainsCsv, saveCapitalGainsFiles } from "@/src/services/import-export/capitalGainsCsvFile";
 import { getPortfolioStore, type PortfolioStoreState } from "@/src/store";
 import { spacing, createThemedStyles } from "@/src/theme";
 
 import { RealisedView } from "./CapitalGainsSections";
+import { ItrExportSheet } from "./ItrExportSheet";
 import { AboutSheet, SlabRateSheet } from "./CapitalGainsSummary";
 import { UnrealisedView } from "./UnrealisedSections";
 import { useCapitalGains, type CapitalGainsMode, type FetchHistoricalPrice } from "./useCapitalGains";
@@ -31,18 +35,20 @@ export function CapitalGainsScreen({
   now = new Date(),
   onClose,
   saveCsv = saveCapitalGainsCsv,
+  saveFiles = saveCapitalGainsFiles,
   store = getPortfolioStore(),
 }: {
   fetchHistoricalPrice?: FetchHistoricalPrice;
   now?: Date;
   onClose: () => void;
   saveCsv?: (fileName: string, text: string) => Promise<string | undefined>;
+  saveFiles?: (files: readonly { name: string; text: string }[]) => Promise<string[] | undefined>;
   store?: StoreApi<PortfolioStoreState>;
 }) {
   const styles = useStyles();
   const view = useCapitalGains({ fetchHistoricalPrice, now, store });
   const assets = view.assets;
-  const [sheet, setSheet] = useState<"export" | "slab" | "about" | null>(null);
+  const [sheet, setSheet] = useState<"export" | "itr" | "slab" | "about" | null>(null);
   const [exportMessage, setExportMessage] = useState<string>();
   const [saving, setSaving] = useState(false);
   const yearIndex = view.years.indexOf(view.year);
@@ -50,6 +56,29 @@ export function CapitalGainsScreen({
   const report = view.report;
   const today = formatLocalCalendarDate(now);
   const firstYear = yearIndex === view.years.length - 1;
+  const trades = view.trades;
+  const itr = useMemo(
+    () => (report.status === "ready" && view.year >= firstItrExportYear ? buildItrExport(report, assets, trades) : null),
+    [assets, report, trades, view.year],
+  );
+
+  async function exportItr() {
+    if (report.status !== "ready" || itr?.status !== "ready" || saving) return;
+    setSaving(true);
+    try {
+      const names = itrFileNames(report);
+      const saved = await saveFiles([
+        { name: names.schedule112A, text: schedule112ACsv(itr.rows) },
+        { name: names.summary, text: itrSummaryCsv(report, itr) },
+      ]);
+      setExportMessage(saved ? `Saved ${saved.join(" and ")}.` : "Not saved.");
+    } catch (error) {
+      setExportMessage(error instanceof Error ? error.message : "The tax return files couldn't be saved.");
+    } finally {
+      setSaving(false);
+      setSheet(null);
+    }
+  }
 
   async function exportCsv() {
     if (report.status !== "ready" || saving) return;
@@ -140,6 +169,10 @@ export function CapitalGainsScreen({
                   setExportMessage(undefined);
                   setSheet("export");
                 }}
+                onExportItr={itr ? () => {
+                  setExportMessage(undefined);
+                  setSheet("itr");
+                } : undefined}
                 onViewUnrealised={() => view.setMode("unrealised")}
                 report={report}
                 slabRate={view.slabRate}
@@ -176,6 +209,15 @@ export function CapitalGainsScreen({
           <AppButton disabled={saving} onPress={() => setSheet(null)} testID="capital-gains-export-cancel" title="Cancel" variant="secondary" />
         </View>
       </BottomSheet>
+      <ItrExportSheet
+        assets={assets}
+        itr={itr}
+        onClose={() => setSheet(null)}
+        onSave={exportItr}
+        saving={saving}
+        visible={sheet === "itr"}
+        yearLabel={range.label}
+      />
       <SlabRateSheet
         onClose={() => setSheet(null)}
         onSelect={(rate) => {
