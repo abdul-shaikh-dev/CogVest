@@ -234,7 +234,7 @@ describe("EPF durable account records", () => {
     apply({ type: "eventPut", event: withdrawal, cash: { id: "cash", label: "From EPF" } });
     const payload = JSON.parse(JSON.stringify(store.getState().captureBackup().payload));
     if (kind === "missing") delete payload.portfolio.epf;
-    if (kind === "future") payload.portfolio.schemaVersion = 23;
+    if (kind === "future") payload.portfolio.schemaVersion = 24;
     if (kind === "dangling") payload.portfolio.epf.cashLinks[0].eventId = "missing";
     if (kind === "amount") payload.portfolio.cashEntries[0].amount += 1;
     if (kind === "audit") payload.portfolio.epf.audit.push(payload.portfolio.epf.audit[0]);

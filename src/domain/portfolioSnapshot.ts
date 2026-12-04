@@ -17,7 +17,7 @@ import type {
   Trade,
 } from "@/src/types";
 
-export const portfolioSchemaVersion = 22;
+export const portfolioSchemaVersion = 23;
 
 /** The raw saved portfolio records, shared by the store and backup (#666). */
 export type RawPortfolioSnapshot = {

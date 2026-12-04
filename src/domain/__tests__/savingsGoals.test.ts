@@ -6,9 +6,9 @@ import {
   wholeMonthsBetween,
   type SavingsGoalValueSources,
 } from "@/src/domain/savingsGoals";
-import type { SavingsGoal } from "@/src/types";
+import type { AmountSavingsGoal } from "@/src/types";
 
-const goal = (overrides: Partial<SavingsGoal> = {}): SavingsGoal => ({
+const goal = (overrides: Partial<AmountSavingsGoal> = {}): AmountSavingsGoal => ({
   assumedAnnualReturnPct: 12,
   createdAt: "2026-11-24T00:00:00.000Z",
   id: "goal-house",
@@ -31,7 +31,7 @@ const sources = (overrides: Partial<SavingsGoalValueSources> = {}): SavingsGoalV
   ...overrides,
 });
 
-const selected = (scope: Partial<Extract<SavingsGoal["scope"], { kind: "selected" }>> = {}): SavingsGoal["scope"] => ({
+const selected = (scope: Partial<Extract<AmountSavingsGoal["scope"], { kind: "selected" }>> = {}): AmountSavingsGoal["scope"] => ({
   assetIds: [], epfAccountIds: [], includeCash: false, kind: "selected", ppfAccountIds: [], ...scope,
 });
 

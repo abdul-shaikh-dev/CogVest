@@ -304,7 +304,9 @@ export type PpfAccountDeletionResult =
   | { account: PpfAccount; deletedEntries: number; status: "applied" }
   | { reason: "notFound" | "insufficientCash"; status: "rejected" };
 
-export type SavingsGoalInput = Omit<SavingsGoal, "createdAt" | "updatedAt">;
+export type SavingsGoalInput = SavingsGoal extends infer Goal
+  ? Goal extends SavingsGoal ? Omit<Goal, "createdAt" | "updatedAt"> : never
+  : never;
 export type SavingsGoalResult =
   | { status: "applied"; goal: SavingsGoal }
   | { status: "rejected"; reason: "limit" }

@@ -1,7 +1,7 @@
 import { MASKED_INR_VALUE } from "@/src/components/common";
 import type { SavingsGoalProgress } from "@/src/domain/savingsGoals";
 import { formatINR } from "@/src/domain/formatters";
-import type { SavingsGoal } from "@/src/types";
+import type { AmountSavingsGoal } from "@/src/types";
 
 /** An estimate in whole rupees: paise would claim more precision than an assumption has. */
 export function formatEstimateINR(value: number) {
@@ -18,7 +18,7 @@ function formatReturn(pct: number) {
 }
 
 /** The goal's next-step line. Monthly amounts are always labelled as estimates. */
-export function goalStatusText(goal: SavingsGoal, progress: SavingsGoalProgress, masked: boolean) {
+export function goalStatusText(goal: AmountSavingsGoal, progress: SavingsGoalProgress, masked: boolean) {
   switch (progress.status) {
     case "pending":
       return "Some counted holdings have no price yet.";
@@ -36,13 +36,17 @@ export function goalStatusText(goal: SavingsGoal, progress: SavingsGoalProgress,
   }
 }
 
+/** "9 years 9 months". */
+export function durationText(months: number) {
+  const years = Math.floor(months / 12);
+  const rest = months % 12;
+  return [
+    years ? `${years} ${years === 1 ? "year" : "years"}` : "",
+    rest ? `${rest} ${rest === 1 ? "month" : "months"}` : "",
+  ].filter(Boolean).join(" ");
+}
+
 export function monthsLeftText(monthsLeft: number) {
   if (monthsLeft <= 0) return "Less than a month left";
-  const years = Math.floor(monthsLeft / 12);
-  const months = monthsLeft % 12;
-  const parts = [
-    years ? `${years} ${years === 1 ? "year" : "years"}` : "",
-    months ? `${months} ${months === 1 ? "month" : "months"}` : "",
-  ].filter(Boolean);
-  return `${parts.join(" ")} left`;
+  return `${durationText(monthsLeft)} left`;
 }

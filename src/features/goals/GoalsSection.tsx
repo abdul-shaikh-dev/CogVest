@@ -16,6 +16,7 @@ import { formatCompactINR, formatDate, formatINR } from "@/src/domain/formatters
 import type { PortfolioStoreState } from "@/src/store";
 import { radii, spacing, createThemedStyles } from "@/src/theme";
 
+import { fireReachedText, fireStatusText } from "./fireGoalViewModel";
 import { goalStatusText, reachedText } from "./goalViewModel";
 import { useSavingsGoals, type SavingsGoalView } from "./useSavingsGoals";
 
@@ -49,7 +50,8 @@ export function GoalsSection({ now, onOpenGoal, store }: {
         <>
           {goals.length === 0 ? (
             <AppText color="secondary" testID="goals-empty">
-              Set a target amount and date, such as a house or retirement fund, and see what it takes to get there.
+              Set a target amount and date, such as a house, or a yearly payout for financial independence, and see what it
+              takes to get there.
             </AppText>
           ) : (
             goals.map((view) => (
@@ -67,8 +69,11 @@ export function GoalsSection({ now, onOpenGoal, store }: {
 
 function GoalCard({ masked, onPress, view }: { masked: boolean; onPress: () => void; view: SavingsGoalView }) {
   const styles = useStyles();
-  const { goal, overlaps, progress } = view;
-  const percent = progress.reachedPct ?? 0;
+  const { goal, overlaps } = view;
+  const currentValueInr = view.kind === "fire" ? view.projection.currentValueInr : view.progress.currentValueInr;
+  const targetInr = view.kind === "fire" ? view.projection.fiNumberTodayInr : view.goal.targetAmountInr;
+  const reached = view.kind === "fire" ? fireReachedText(view.projection) : reachedText(view.progress);
+  const percent = (view.kind === "fire" ? view.projection.reachedPct : view.progress.reachedPct) ?? 0;
   return (
     <Pressable
       accessibilityHint="Opens the goal"
@@ -81,38 +86,40 @@ function GoalCard({ masked, onPress, view }: { masked: boolean; onPress: () => v
       <PremiumCard style={styles.card}>
         <View style={styles.titleRow}>
           <AppText style={styles.title} weight="bold">{goal.name}</AppText>
-          <AppText color="secondary" variant="caption">by {formatDate(goal.targetDate)}</AppText>
+          {goal.targetDate ? <AppText color="secondary" variant="caption">by {formatDate(goal.targetDate)}</AppText> : null}
         </View>
         <View style={styles.valueRow}>
-          {progress.currentValueInr === null ? (
+          {currentValueInr === null ? (
             <AppText color="secondary" testID={`goal-value-${goal.id}`}>Waiting for prices</AppText>
           ) : (
             <MaskedValue
-              exactValue={formatINR(progress.currentValueInr)}
+              exactValue={formatINR(currentValueInr)}
               masked={masked}
               testID={`goal-value-${goal.id}`}
-              value={formatCompactINR(progress.currentValueInr)}
+              value={formatCompactINR(currentValueInr)}
               weight="bold"
             />
           )}
           <AppText color="secondary"> of </AppText>
           <MaskedValue
-            exactValue={formatINR(goal.targetAmountInr)}
+            exactValue={formatINR(targetInr)}
             masked={masked}
-            value={formatCompactINR(goal.targetAmountInr)}
+            testID={`goal-target-${goal.id}`}
+            value={formatCompactINR(targetInr)}
           />
+          {view.kind === "fire" ? <AppText color="secondary"> FI number, today&apos;s ₹</AppText> : null}
         </View>
         <View
-          accessibilityLabel={reachedText(progress)}
+          accessibilityLabel={reached}
           accessible
           style={styles.track}
           testID={`goal-bar-${goal.id}`}
         >
           <View style={[styles.fill, { width: `${percent}%` }]} />
         </View>
-        <AppText testID={`goal-reached-${goal.id}`} variant="caption" weight="medium">{reachedText(progress)}</AppText>
+        <AppText testID={`goal-reached-${goal.id}`} variant="caption" weight="medium">{reached}</AppText>
         <AppText color="secondary" testID={`goal-status-${goal.id}`} variant="caption">
-          {goalStatusText(goal, progress, masked)}
+          {view.kind === "fire" ? fireStatusText(view.projection) : goalStatusText(view.goal, view.progress, masked)}
         </AppText>
         {overlaps ? (
           <AppText color="secondary" testID={`goal-overlap-${goal.id}`} variant="caption">

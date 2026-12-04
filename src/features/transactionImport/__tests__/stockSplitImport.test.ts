@@ -87,7 +87,7 @@ describe("verified split import", () => {
     const backup = store.getState().captureBackup().payload;
     const { futuresAccounts: _currentOnly, ...legacyPortfolio } = backup.portfolio;
     const { epf: _epf, distributions: _distributions, distributionCoverage: _coverage, measurementBasis: _basis, savingsGoals: _goals, sipTemplates: _sips, fixedDeposits: _fds, ...preEpfPortfolio } = legacyPortfolio;
-    expect(validateBackupPayload({ ...backup, portfolio: { ...preEpfPortfolio, schemaVersion: 9 } }).portfolio.schemaVersion).toBe(22);
+    expect(validateBackupPayload({ ...backup, portfolio: { ...preEpfPortfolio, schemaVersion: 9 } }).portfolio.schemaVersion).toBe(23);
   });
 
   it("revisits old automatic snapshots when attaching a split but preserves manual snapshots", () => {

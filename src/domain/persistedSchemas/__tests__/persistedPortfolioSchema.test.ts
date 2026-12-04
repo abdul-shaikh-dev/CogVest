@@ -51,7 +51,7 @@ describe("persisted portfolio schema", () => {
   });
 
   it("returns a safe failure for an unsupported schema version", () => {
-    expect(parsePersistedPortfolio(serialize({ schemaVersion: 23 }))).toEqual({
+    expect(parsePersistedPortfolio(serialize({ schemaVersion: 24 }))).toEqual({
       reason: "unsupported-schema",
       success: false,
     });

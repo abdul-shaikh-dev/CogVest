@@ -1,7 +1,8 @@
 appId: ${APP_ID}
 ---
 # Savings goals (#767): create, edit and delete a goal, asserting the stored
-# records through e2e-evidence after each save.
+# records through e2e-evidence after each save. Then a FIRE goal (#916):
+# create one with no date and assert its stored assumptions and FI number.
 - launchApp:
     clearState: true
 - extendedWaitUntil:
@@ -130,3 +131,63 @@ appId: ${APP_ID}
       id: e2e-goal-count
     direction: DOWN
 - assertVisible: "Goal count: 0"
+
+# A FIRE goal (#916): ₹6,00,000 a year at 3.5% is an FI number of ₹1,71,42,857.14.
+- openLink: "${SCHEME}:///progress"
+- scrollUntilVisible:
+    element:
+      id: goals-add
+    direction: DOWN
+- tapOn:
+    id: goals-add
+- extendedWaitUntil:
+    visible:
+      id: goal-screen
+    timeout: 15000
+- tapOn:
+    id: goal-kind-picker
+- tapOn:
+    id: goal-kind-fire
+- tapOn:
+    id: goal-name
+- inputText: Freedom
+- tapOn:
+    id: goal-fire-payout
+- inputText: "600000"
+- tapOn:
+    id: goal-fire-withdrawal
+- inputText: "3.5"
+- hideKeyboard
+- scrollUntilVisible:
+    element:
+      id: goal-fire-inflation
+    direction: DOWN
+- tapOn:
+    id: goal-fire-inflation
+- inputText: "6"
+- hideKeyboard
+- scrollUntilVisible:
+    element:
+      id: goal-return
+    direction: DOWN
+- tapOn:
+    id: goal-return
+- inputText: "10"
+- hideKeyboard
+- scrollUntilVisible:
+    element:
+      id: goal-save
+    direction: DOWN
+- tapOn:
+    id: goal-save
+- extendedWaitUntil:
+    visible:
+      id: progress-screen
+    timeout: 15000
+- runFlow: helpers/open-e2e-evidence.yaml
+- scrollUntilVisible:
+    element:
+      id: e2e-goal-count
+    direction: DOWN
+- assertVisible: "Goal count: 1"
+- assertVisible: 'Goal: Freedom \| FIRE payout 600000 at 3.5% withdrawal, 6% inflation \| FI number 17142857.14 \| date none \| stored target none \| return 10% \| scope portfolio'

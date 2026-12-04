@@ -42,7 +42,7 @@ describe("fixed deposit records (#763)", () => {
     const reopened = createPortfolioStore({ storage, now });
     expect(reopened.getState().storageRecovery).toBeUndefined();
     expect(reopened.getState().fixedDeposits).toEqual(store.getState().fixedDeposits);
-    expect(JSON.parse(storage.getRawItem(portfolioStorageKey)!)).toMatchObject({ schemaVersion: 22 });
+    expect(JSON.parse(storage.getRawItem(portfolioStorageKey)!)).toMatchObject({ schemaVersion: 23 });
   });
 
   it("records a closure into Cash and keeps createdAt on edits", () => {
@@ -115,7 +115,7 @@ describe("fixed deposit records (#763)", () => {
     const older = harness().store.getState().captureBackup().payload;
     const { fixedDeposits: _fds, ...v21Portfolio } = older.portfolio;
     const v21 = await parsePortfolioBackup(await createPortfolioBackup({ ...older, portfolio: { ...v21Portfolio, schemaVersion: 21 } as never }, meta, digest), digest);
-    expect(v21.payload.portfolio).toMatchObject({ fixedDeposits: [], schemaVersion: 22 });
+    expect(v21.payload.portfolio).toMatchObject({ fixedDeposits: [], schemaVersion: 23 });
 
     const tampered = {
       ...payload,

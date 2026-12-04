@@ -17,25 +17,35 @@ export function createGoalActions({ get, now, set, storage }: StoreContext): Goa
         return { reason: "limit", status: "rejected" };
       }
       const timestamp = now().toISOString();
-      const goal: SavingsGoal = {
+      const shared = {
         assumedAnnualReturnPct: input.assumedAnnualReturnPct,
         createdAt: existing?.createdAt ?? timestamp,
         id: input.id,
         name: input.name.trim(),
         scope: input.scope.kind === "portfolio"
-          ? { kind: "portfolio" }
+          ? { kind: "portfolio" as const }
           : {
               assetIds: [...new Set(input.scope.assetIds)],
               epfAccountIds: [...new Set(input.scope.epfAccountIds)],
               ...(input.scope.fixedDepositIds?.length ? { fixedDepositIds: [...new Set(input.scope.fixedDepositIds)] } : {}),
               includeCash: input.scope.includeCash,
-              kind: "selected",
+              kind: "selected" as const,
               ppfAccountIds: [...new Set(input.scope.ppfAccountIds)],
             },
-        targetAmountInr: input.targetAmountInr,
-        targetDate: input.targetDate,
         updatedAt: timestamp,
       };
+      // A FIRE goal (#916) stores its assumptions, never a target amount.
+      const goal: SavingsGoal = "fire" in input
+        ? {
+            ...shared,
+            fire: {
+              inflationPct: input.fire.inflationPct,
+              withdrawalRatePct: input.fire.withdrawalRatePct,
+              yearlyPayoutInr: input.fire.yearlyPayoutInr,
+            },
+            ...(input.targetDate ? { targetDate: input.targetDate } : {}),
+          }
+        : { ...shared, targetAmountInr: input.targetAmountInr, targetDate: input.targetDate };
       const problems = savingsGoalProblems(goal);
       if (Object.keys(problems).length > 0) return { problems, reason: "invalidEntry", status: "rejected" };
       const savingsGoals = existing
