@@ -11,7 +11,7 @@ appId: ${APP_ID}
     when:
       true: ${STATE != "empty"}
     commands:
-      - openLink: "${SCHEME}:///visual-qa-seed?token=cogvest-local-visual-qa"
+      - openLink: "${SCHEME}:///visual-qa-seed?token=cogvest-local-visual-qa&dates=fixed"
       - assertVisible: "Replace local developer data?"
       - tapOn: "Replace with visual QA data"
       - assertVisible: "Visual QA portfolio seeded."

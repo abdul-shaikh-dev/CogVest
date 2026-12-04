@@ -22,7 +22,7 @@ appId: ${APP_ID}
 - assertVisible:
     id: settings-screen
 - takeScreenshot: .expo/ux-final/${SHOT}/empty-settings
-- openLink: "${SCHEME}:///visual-qa-seed?token=cogvest-local-visual-qa"
+- openLink: "${SCHEME}:///visual-qa-seed?token=cogvest-local-visual-qa&dates=fixed"
 - extendedWaitUntil:
     visible: "Replace local developer data?"
     timeout: 15000
