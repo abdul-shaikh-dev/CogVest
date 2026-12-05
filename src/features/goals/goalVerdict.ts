@@ -35,8 +35,14 @@ export type GoalVerdict = {
  */
 export function monthlyAmount(value: number, masked: boolean, round: "up" | "nearest" = "nearest") {
   if (masked) return MASKED_INR_VALUE;
-  const rounded = (round === "up" ? Math.ceil(value / 100) : Math.round(value / 100)) * 100;
+  const rounded = roundedMonthly(value, round);
   return rounded >= 100_000 ? formatCompactINR(rounded) : formatEstimateINR(rounded);
+}
+
+/** The amount as shown: to ₹100, and to ₹1,000 (two decimals of a lakh) from a lakh up. */
+function roundedMonthly(value: number, round: "up" | "nearest") {
+  const hundreds = (round === "up" ? Math.ceil(value / 100) : Math.round(value / 100)) * 100;
+  return hundreds >= 100_000 ? Math.round(hundreds / 1000) * 1000 : hundreds;
 }
 
 /** "7 months early", "1 year 9 months late", or "right on time". */
@@ -59,11 +65,12 @@ function pace(
     value: `${monthlyAmount(Math.abs(addition.amountInr), masked)} a month`,
   };
   if (!needed) return { added, gap: null, needed: null };
-  const gap = needed.inr - addition.amountInr;
+  // From the rounded figures shown, so the gap is their difference to the eye too.
+  const gap = roundedMonthly(needed.inr, "up") - Math.sign(addition.amountInr) * roundedMonthly(Math.abs(addition.amountInr), "nearest");
   return {
     added,
     gap: gap > 0
-      ? `${monthlyAmount(gap, masked, "up")} a month short`
+      ? `${monthlyAmount(gap, masked)} a month short`
       : gap < 0 ? `${monthlyAmount(-gap, masked)} a month to spare` : null,
     needed: { label: `Needed by ${shortDate(needed.by)}`, value: `${monthlyAmount(needed.inr, masked, "up")} a month` },
   };

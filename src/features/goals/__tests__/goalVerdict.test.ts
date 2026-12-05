@@ -125,6 +125,12 @@ describe("FIRE goal verdict (#955)", () => {
     const masked = fireGoalVerdict(fire(), true);
     expect(JSON.stringify(masked)).not.toMatch(/₹\d/u);
     // A lakh or more reads compact.
-    expect(fireGoalVerdict(fire({ monthlyAddition: known(183_270) }), false).pace?.added.value).toBe("₹1.83L a month");
+    const lakhs = fireGoalVerdict(fire({ monthlyAddition: known(183_270), target: { ...projection.target!, requiredMonthlyInr: 494_480 } }), false);
+    expect(lakhs.pace).toEqual({
+      added: { label: "You add", value: "₹1.83L a month" },
+      // ₹4.95L less ₹1.83L: the difference of the figures shown.
+      gap: "₹3.12L a month short",
+      needed: { label: "Needed by Mar 2038", value: "₹4.95L a month" },
+    });
   });
 });
