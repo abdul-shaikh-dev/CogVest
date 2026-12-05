@@ -15,6 +15,7 @@ import {
 } from "@/src/components/common";
 import { FormTextField } from "@/src/components/forms";
 import type { StatementCheckRow } from "@/src/domain/depositoryStatement/compare";
+import { useAutoSelectOnce } from "@/src/features/importFile/useAutoSelectOnce";
 import { readDepositoryStatement } from "@/src/services/import-export/depositoryStatementRead";
 import { getPortfolioStore } from "@/src/store";
 import { createThemedStyles, spacing } from "@/src/theme";
@@ -32,6 +33,8 @@ import {
 import { useDepositoryCheck, type DepositoryCheckDeps } from "./useDepositoryCheck";
 
 type Props = Partial<Pick<DepositoryCheckDeps, "readStatement" | "store">> & Pick<DepositoryCheckDeps, "pickFile"> & {
+  /** "Import a file" already chose the statement (#960): take it on arrival. */
+  autoChoose?: boolean;
   onAddHolding: (prefill: { isin: string; quantity: string; query: string }) => void;
   onBack: () => void;
   onOpenHolding: (assetId: string) => void;
@@ -42,6 +45,7 @@ type Props = Partial<Pick<DepositoryCheckDeps, "readStatement" | "store">> & Pic
  * on the phone; the PDF, its password and the comparison are never saved.
  */
 export function DepositoryCheckScreen({
+  autoChoose,
   onAddHolding,
   onBack,
   onOpenHolding,
@@ -51,6 +55,7 @@ export function DepositoryCheckScreen({
 }: Props) {
   const styles = useStyles();
   const state = useDepositoryCheck({ pickFile, readStatement, store });
+  useAutoSelectOnce(autoChoose, state.choose);
   const [showMatches, setShowMatches] = useState(false);
   const { check } = state;
 

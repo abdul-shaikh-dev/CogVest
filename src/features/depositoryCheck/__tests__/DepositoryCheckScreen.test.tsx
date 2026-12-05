@@ -65,6 +65,20 @@ describe("depository statement check screen (#952)", () => {
     expect(JSON.stringify(store.getState())).not.toContain("INF000N01AB1");
   });
 
+  it("takes a statement chosen under Import a file on arrival, once (#960)", async () => {
+    const pickFile = jest.fn(async () => ({ name: "shared.pdf", size: 1, uri: "content://shared" }));
+    const screen = await render(
+      <DepositoryCheckScreen autoChoose onAddHolding={jest.fn()} onBack={jest.fn()} onOpenHolding={jest.fn()}
+        pickFile={pickFile} readStatement={jest.fn()} store={setup()} />,
+    );
+    await waitFor(() => expect(screen.getByTestId("depository-statement-file")).toHaveTextContent("shared.pdf"));
+    await screen.rerender(
+      <DepositoryCheckScreen autoChoose onAddHolding={jest.fn()} onBack={jest.fn()} onOpenHolding={jest.fn()}
+        pickFile={pickFile} readStatement={jest.fn()} store={setup()} />,
+    );
+    expect(pickFile).toHaveBeenCalledTimes(1);
+  });
+
   it("says when the password is wrong and keeps nothing", async () => {
     const { screen, store } = await open();
     await readWith(screen, "WRONG");

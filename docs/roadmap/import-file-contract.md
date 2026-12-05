@@ -14,8 +14,8 @@
   | CogVest transactions CSV | `cogvest_version`, `transaction_type`, `trade_date` | Transactions review, CogVest CSV source |
   | Zerodha tradebook | the tradebook's seven key columns | Transactions review, Zerodha source |
   | PPF statement CSV | the PPF import's own column rule, including passbook names | PPF review for the only account; asks among several; explains when there is none |
-  | Encrypted PDF | `%PDF-` with `/Encrypt` in the trailer | Transactions review, CAS source (asks for the password as always) |
-  | Readable PDF | `%PDF-` without `/Encrypt` | Asks: CAS or EPF passbook |
+  | Encrypted PDF | `%PDF-` with `/Encrypt` in the trailer | Asks: CAS, CDSL statement or EPF passbook. The password hides which it is (#960). CAS opens the transactions review; CDSL opens the statement check with the file chosen. |
+  | Readable PDF | `%PDF-` without `/Encrypt` | Asks the same |
   | Spreadsheet | ZIP/OLE bytes, spreadsheet type or extension | Message: save it as CSV |
   | Anything else, empty or binary | — | Message listing the supported files; nothing changes |
 

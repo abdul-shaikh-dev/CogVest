@@ -43,7 +43,6 @@ describe("import file routing (#771)", () => {
     ["holdingsCsv", "/import-holdings", { file: "1" }],
     ["transactionsCsv", "/import-transactions", { file: "1", source: "cogvestCsvV1" }],
     ["zerodhaTradebook", "/import-transactions", { file: "1", source: "zerodhaTradebookEqV1" }],
-    ["casPdf", "/import-transactions", { file: "1", source: "camsKfinCasPdfV1" }],
   ])("opens the %s review", (kind, pathname, params) => {
     expect(routeForImportFile(kind, [])).toEqual({ kind: "open", params, pathname });
   });
@@ -56,8 +55,10 @@ describe("import file routing (#771)", () => {
     expect(routeForImportFile("ppfCsv", [])).toMatchObject({ kind: "message", message: expect.stringContaining("Add the PPF account") });
   });
 
-  it("asks about a readable PDF and explains spreadsheets and unknown files", () => {
+  it("asks about any PDF and explains spreadsheets and unknown files", () => {
     expect(routeForImportFile("pdf", [])).toEqual({ kind: "choosePdf" });
+    // A password hides whether it is a CAS or a CDSL statement (#960).
+    expect(routeForImportFile("casPdf", [])).toEqual({ kind: "choosePdf" });
     expect(routeForImportFile("spreadsheet", [])).toMatchObject({ message: expect.stringContaining("save it as CSV") });
     expect(routeForImportFile("unknown", [])).toMatchObject({ message: expect.stringContaining("nothing was imported") });
   });
@@ -153,6 +154,17 @@ describe("ImportFileScreen (#771)", () => {
     const { onOpen, view } = await screen("pdf", { shared: pdf });
     await fireEvent.press(await view.findByTestId("import-file-pdf-epf"));
     expect(onOpen).toHaveBeenCalledWith(pdf, { params: { file: "1" }, pathname: "/epf-import" });
+  });
+
+  it.each([
+    ["import-file-pdf-cas", { file: "1", source: "camsKfinCasPdfV1" }, "/import-transactions"],
+    ["import-file-pdf-cdsl", { file: "1" }, "/depository-check"],
+  ])("opens a password-protected PDF where the user says: %s (#960)", async (testID, params, pathname) => {
+    const pdf = { mimeType: "application/pdf", name: "statement.pdf", size: 900, uri: "content://statement" };
+    const { onOpen, view } = await screen("casPdf", { shared: pdf });
+    expect(await view.findByTestId("import-file-kind")).toHaveTextContent("Password-protected statement PDF");
+    await fireEvent.press(view.getByTestId(testID));
+    expect(onOpen).toHaveBeenCalledWith(pdf, { params, pathname });
   });
 
   it("asks which PPF account a statement is for", async () => {
