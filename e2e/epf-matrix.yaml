@@ -34,7 +34,11 @@ appId: ${APP_ID}
       id: dashboard-epf-status
     direction: DOWN
 - assertVisible: "EPF recorded balances"
-- assertVisible: "Includes an EPF transfer in transit, counted once."
+# selector: the in-transit note is the text under test; it can sit below the fold.
+- scrollUntilVisible:
+    element:
+      text: "Includes an EPF transfer in transit, counted once."
+    direction: DOWN
 - takeScreenshot: .expo/epf-547/matrix/dark-standard-shown-dashboard
 - openLink: "${SCHEME}:///epf-accounts-qa?token=cogvest-local-visual-qa&page=matrix&screen=progress&appearance=dark&mode=standard&masked=0"
 - assertVisible: "EPF is not in monthly history"
@@ -57,7 +61,11 @@ appId: ${APP_ID}
       id: dashboard-epf-status
     direction: DOWN
 - assertVisible: "EPF recorded balances"
-- assertVisible: "Includes an EPF transfer in transit, counted once."
+# selector: the in-transit note is the text under test; it can sit below the fold.
+- scrollUntilVisible:
+    element:
+      text: "Includes an EPF transfer in transit, counted once."
+    direction: DOWN
 - takeScreenshot: .expo/epf-547/matrix/light-standard-shown-dashboard
 - openLink: "${SCHEME}:///epf-accounts-qa?token=cogvest-local-visual-qa&page=matrix&screen=progress&appearance=light&mode=standard&masked=0"
 - assertVisible: "EPF is not in monthly history"
@@ -81,7 +89,11 @@ appId: ${APP_ID}
       id: dashboard-epf-status
     direction: DOWN
 - assertVisible: "EPF recorded balances"
-- assertVisible: "Includes an EPF transfer in transit, counted once."
+# selector: the in-transit note is the text under test; it can sit below the fold.
+- scrollUntilVisible:
+    element:
+      text: "Includes an EPF transfer in transit, counted once."
+    direction: DOWN
 - takeScreenshot: .expo/epf-547/matrix/dark-minimal-masked-dashboard
 - openLink: "${SCHEME}:///epf-accounts-qa?token=cogvest-local-visual-qa&page=matrix&screen=progress&appearance=dark&mode=minimal&masked=1"
 - assertVisible: "EPF is not in monthly history"
@@ -105,7 +117,11 @@ appId: ${APP_ID}
       id: dashboard-epf-status
     direction: DOWN
 - assertVisible: "EPF recorded balances"
-- assertVisible: "Includes an EPF transfer in transit, counted once."
+# selector: the in-transit note is the text under test; it can sit below the fold.
+- scrollUntilVisible:
+    element:
+      text: "Includes an EPF transfer in transit, counted once."
+    direction: DOWN
 - takeScreenshot: .expo/epf-547/matrix/light-minimal-masked-dashboard
 - openLink: "${SCHEME}:///epf-accounts-qa?token=cogvest-local-visual-qa&page=matrix&screen=progress&appearance=light&mode=minimal&masked=1"
 - assertVisible: "EPF is not in monthly history"
