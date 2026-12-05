@@ -5,14 +5,12 @@ import { useMemo } from "react";
 import { DepositoryCheckScreen } from "@/src/features/depositoryCheck";
 import type { ImportFileRef } from "@/src/services/import-export/importFileProbe";
 import { withPendingFile } from "@/src/services/import-export/pendingImportFile";
+import { pickDocument } from "@/src/services/import-export/pickDocuments";
 
 async function pickStatement() {
   try {
-    const picked = await File.pickFileAsync({ mimeTypes: "application/pdf" });
-    if (picked.canceled) return null;
-    const file = picked.result as typeof picked.result & { name?: string };
-    const uriName = decodeURIComponent(file.uri).split(/[\/]/u).at(-1);
-    return { name: file.name?.trim() || uriName || "Selected PDF", size: file.size, uri: file.uri };
+    const picked = await pickDocument("application/pdf");
+    return picked ? { name: picked.name, size: picked.size ?? new File(picked.uri).size, uri: picked.uri } : null;
   } catch (error) {
     if (/cancelled|canceled/iu.test(error instanceof Error ? error.message : "")) return null;
     throw error;

@@ -8,6 +8,7 @@ import type { TransactionImportSourceId } from "@/src/domain/transactionImportSo
 import { readPickedCsvFile } from "@/src/services/import-export/boundedTextFile";
 import type { ImportFileRef } from "@/src/services/import-export/importFileProbe";
 import { withPendingFile } from "@/src/services/import-export/pendingImportFile";
+import { pickDocument } from "@/src/services/import-export/pickDocuments";
 
 const detectedSources = new Set<TransactionImportSourceId>(["camsKfinCasPdfV1", "cogvestCsvV1", "zerodhaTradebookEqV1"]);
 
@@ -21,13 +22,9 @@ async function readCasStatement(file: ImportFileRef) {
 
 async function pickCsvFile() {
   try {
-    const picked = await File.pickFileAsync(undefined, "text/*");
-    const selected = Array.isArray(picked) ? picked[0] : picked;
+    const selected = await pickDocument("text/*");
     if (!selected) return undefined;
-    const named = selected as typeof selected & { name?: string };
-    const uriName = decodeURIComponent(selected.uri).split(/[\\/]/u).at(-1);
-    const name = named.name?.trim() || uriName || "Selected CSV file";
-    return { name, ...(await readPickedCsvFile(selected, transactionCsvMaxBytes)) };
+    return { name: selected.name, ...(await readPickedCsvFile(selected, transactionCsvMaxBytes)) };
   } catch (error) {
     if (/cancelled|canceled/iu.test(error instanceof Error ? error.message : "")) return undefined;
     throw error;

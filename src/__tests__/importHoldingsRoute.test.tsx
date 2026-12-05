@@ -24,6 +24,13 @@ jest.mock("expo-file-system/legacy", () => ({
 }));
 const base64 = (text: string) => Buffer.from(text, "utf8").toString("base64");
 
+jest.mock("expo-document-picker", () => ({
+  getDocumentAsync: async (options: unknown) => {
+    const selected = await mockPickFileAsync(options);
+    return selected ? { assets: [selected], canceled: false } : { assets: null, canceled: true };
+  },
+}));
+
 jest.mock("expo-file-system", () => ({
   Directory: class MockDirectory {
     static pickDirectoryAsync(...args: unknown[]) {
@@ -90,10 +97,12 @@ describe("Import holdings route", () => {
 
   it("reads the selected Android CSV and enters Quick Setup review after import", async () => {
     const csv = "cogvest_version,quantity,average_cost\n1,1,1";
+    // The picker reports the display name; the URI need not end in it (#964).
     mockPickFileAsync.mockResolvedValue({
+      name: "holdings.csv",
       size: 123,
       text: () => Promise.resolve(csv),
-      uri: "content://com.android.externalstorage.documents/document/holdings.csv",
+      uri: "content://com.android.externalstorage.documents/document/primary%3ADownload%2Fexport",
     });
     mockReadAsStringAsync.mockResolvedValue(base64(csv));
     await render(<ImportHoldingsRoute />);
@@ -102,7 +111,7 @@ describe("Import holdings route", () => {
     await expect(
       (capturedProps?.pickCsvFile as () => Promise<unknown>)(),
     ).resolves.toEqual({ name: "holdings.csv", size: csv.length, text: csv });
-    expect(mockPickFileAsync).toHaveBeenCalledWith(undefined, "text/*");
+    expect(mockPickFileAsync).toHaveBeenCalledWith({ copyToCacheDirectory: false, multiple: false, type: "text/*" });
 
     await act(() => {
       (capturedProps?.onImported as (result: unknown) => void)({
