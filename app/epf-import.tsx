@@ -4,16 +4,12 @@ import { router, useLocalSearchParams } from "expo-router";
 import { EpfPassbookImportScreen } from "@/src/features/epfImport";
 import type { ImportFileRef } from "@/src/services/import-export/importFileProbe";
 import { withPendingFile } from "@/src/services/import-export/pendingImportFile";
+import { pickDocuments } from "@/src/services/import-export/pickDocuments";
 
 async function pickPassbooks() {
   try {
-    const picked = await File.pickFileAsync({ multipleFiles: true, mimeTypes: "application/pdf" });
-    if (picked.canceled) return [];
-    return picked.result.map((file) => {
-      const named = file as typeof file & { name?: string };
-      const uriName = decodeURIComponent(file.uri).split(/[\\/]/u).at(-1);
-      return { name: named.name?.trim() || uriName || "Selected PDF", size: file.size, uri: file.uri };
-    });
+    const picked = await pickDocuments({ multiple: true, type: "application/pdf" });
+    return picked.map(({ name, size, uri }) => ({ name, size: size ?? new File(uri).size, uri }));
   } catch (error) {
     if (/cancelled|canceled/iu.test(error instanceof Error ? error.message : "")) return [];
     throw error;

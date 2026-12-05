@@ -4,6 +4,13 @@ const mockReadAsStringAsync = jest.fn();
 const mockCreateFile = jest.fn();
 const mockWrite = jest.fn();
 
+jest.mock("expo-document-picker", () => ({
+  getDocumentAsync: async (options: unknown) => {
+    const selected = await mockPickFileAsync(options);
+    return selected ? { assets: [selected], canceled: false } : { assets: null, canceled: true };
+  },
+}));
+
 jest.mock("expo-file-system", () => ({
   Directory: { pickDirectoryAsync: (...args: unknown[]) => mockPickDirectoryAsync(...args) },
   File: { pickFileAsync: (...args: unknown[]) => mockPickFileAsync(...args) },
@@ -58,7 +65,7 @@ describe("PPF CSV file adapter", () => {
       size: selected.size,
       text,
     });
-    expect(mockPickFileAsync).toHaveBeenCalledWith(undefined, "text/*");
+    expect(mockPickFileAsync).toHaveBeenCalledWith({ copyToCacheDirectory: false, multiple: false, type: "text/*" });
     expect(selected.text).not.toHaveBeenCalled();
     expect(mockReadAsStringAsync).toHaveBeenCalledWith(selected.uri, {
       encoding: "base64",

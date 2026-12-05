@@ -17,6 +17,13 @@ jest.mock("expo-router", () => ({
   useLocalSearchParams: () => mockParams,
 }));
 
+jest.mock("expo-document-picker", () => ({
+  getDocumentAsync: async (options: unknown) => {
+    const selected = await mockPickFileAsync(options);
+    return selected ? { assets: [selected], canceled: false } : { assets: null, canceled: true };
+  },
+}));
+
 jest.mock("expo-file-system", () => ({
   Directory: class MockDirectory {
     static pickDirectoryAsync(...args: unknown[]) {
@@ -87,7 +94,7 @@ describe("Import transactions route", () => {
       size: text.length,
       text,
     });
-    expect(mockPickFileAsync).toHaveBeenCalledWith(undefined, "text/*");
+    expect(mockPickFileAsync).toHaveBeenCalledWith({ copyToCacheDirectory: false, multiple: false, type: "text/*" });
     // A native read capped one byte past the limit (#659).
     expect(mockReadAsStringAsync).toHaveBeenCalledWith("content://com.android.externalstorage.documents/document/transactions.csv",
       { encoding: "base64", length: 1_000_001, position: 0 });

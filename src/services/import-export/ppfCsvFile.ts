@@ -1,7 +1,8 @@
-import { Directory, File } from "expo-file-system";
+import { Directory } from "expo-file-system";
 
 import { decodeBoundedBase64Text } from "./boundedTextFile";
 import { readPickedFileBase64 } from "./pickedFileRead";
+import { pickDocument } from "./pickDocuments";
 import {
   ppfCsvMaxBytes,
   ppfCsvByteLength,
@@ -40,8 +41,7 @@ type PickedPpfCsvFile = { name: string; size: number; text: string };
 
 export async function pickPpfCsvFile(): Promise<PickedPpfCsvFile | undefined> {
   try {
-    const picked = await File.pickFileAsync(undefined, "text/*");
-    const selected = Array.isArray(picked) ? picked[0] : picked;
+    const selected = await pickDocument("text/*");
     if (!selected) return undefined;
     return await readPpfCsvFile(selected);
   } catch (error) {

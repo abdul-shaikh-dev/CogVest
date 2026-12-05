@@ -1,4 +1,4 @@
-import { Directory, File } from "expo-file-system";
+import { Directory } from "expo-file-system";
 import { router, useLocalSearchParams } from "expo-router";
 
 import {
@@ -13,6 +13,7 @@ import { getQuickSetupSessionStore } from "@/src/features/quickSetup";
 import { readPickedCsvFile } from "@/src/services/import-export/boundedTextFile";
 import type { ImportFileRef } from "@/src/services/import-export/importFileProbe";
 import { withPendingFile } from "@/src/services/import-export/pendingImportFile";
+import { pickDocument } from "@/src/services/import-export/pickDocuments";
 import {
   canUseVisualQaHarness,
   resolveVisualQaQuote,
@@ -21,20 +22,9 @@ import {
 
 async function pickCsvFile() {
   try {
-    const picked = await File.pickFileAsync(undefined, "text/*");
-    const selected = Array.isArray(picked) ? picked[0] : picked;
+    const selected = await pickDocument("text/*");
     if (!selected) return undefined;
-    const selectedWithName = selected as typeof selected & { name?: string };
-    const decodedUri = decodeURIComponent(selected.uri);
-    const uriName = decodedUri.split(/[\\/]/u).at(-1);
-    const selectedName = selectedWithName.name?.trim();
-    const name = selectedName && /\.csv$/iu.test(selectedName)
-      ? selectedName
-      : uriName && /\.csv$/iu.test(uriName)
-        ? uriName
-        : "Selected CSV file";
-
-    return { name, ...(await readPickedCsvFile(selected, holdingsCsvMaxBytes)) };
+    return { name: selected.name, ...(await readPickedCsvFile(selected, holdingsCsvMaxBytes)) };
   } catch (error) {
     const message = error instanceof Error ? error.message : "";
     if (/cancelled|canceled/iu.test(message)) return undefined;
