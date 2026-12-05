@@ -11,7 +11,7 @@ export type ImportFileKind =
   | "transactionsCsv"
   | "zerodhaTradebook"
   | "ppfCsv"
-  /** An encrypted PDF: CAMS + KFintech statements are password-protected. */
+  /** An encrypted PDF: a CAMS + KFintech CAS or a CDSL statement; the password hides which (#960). */
   | "casPdf"
   /** A readable PDF that could be a CAS statement or an EPF passbook: ask. */
   | "pdf"
@@ -77,7 +77,7 @@ export function pdfDeclaresEncryption(tail: string) {
 }
 
 export const importFileKindLabels: Record<ImportFileKind, string> = {
-  casPdf: "CAMS + KFintech CAS statement",
+  casPdf: "Password-protected statement PDF",
   holdingsCsv: "CogVest holdings CSV",
   pdf: "PDF statement",
   ppfCsv: "PPF statement CSV",

@@ -11,6 +11,7 @@ import { spacing, createThemedStyles } from "@/src/theme";
 
 import {
   casDestination,
+  depositoryDestination,
   epfDestination,
   ppfDestination,
   routeForImportFile,
@@ -110,6 +111,12 @@ export function ImportFileScreen({ onBack, onOpen, pickFile, probeFile, store = 
                     onPress={() => onOpen(detected.file, casDestination)}
                     testID="import-file-pdf-cas"
                     title="CAMS + KFintech CAS"
+                  />
+                  <AppButton
+                    onPress={() => onOpen(detected.file, depositoryDestination)}
+                    testID="import-file-pdf-cdsl"
+                    title="CDSL statement"
+                    variant="secondary"
                   />
                   <AppButton
                     onPress={() => onOpen(detected.file, epfDestination)}

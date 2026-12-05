@@ -3,7 +3,7 @@ import type { ImportFileKind } from "@/src/domain/importFileDetection";
 /** Where a detected file goes (#771). Every destination is a review: nothing is saved here. */
 export type ImportFileDestination = {
   params: Record<string, string>;
-  pathname: "/epf-import" | "/import-holdings" | "/import-ppf" | "/import-transactions";
+  pathname: "/depository-check" | "/epf-import" | "/import-holdings" | "/import-ppf" | "/import-transactions";
 };
 
 export type ImportFileRoute =
@@ -17,12 +17,14 @@ export const casDestination: ImportFileDestination = {
   pathname: "/import-transactions",
 };
 export const epfDestination: ImportFileDestination = { params: { file: "1" }, pathname: "/epf-import" };
+/** The CDSL statement check (#952, #960): it checks holdings and adds no records itself. */
+export const depositoryDestination: ImportFileDestination = { params: { file: "1" }, pathname: "/depository-check" };
 export function ppfDestination(accountId: string): ImportFileDestination {
   return { params: { accountId, file: "1" }, pathname: "/import-ppf" };
 }
 
 export const supportedImportFilesText =
-  "CAMS + KFintech CAS PDF, Zerodha tradebook CSV, EPF passbook PDF, PPF statement CSV, and CogVest holdings or transactions CSV";
+  "CAMS + KFintech CAS PDF, CDSL statement PDF, Zerodha tradebook CSV, EPF passbook PDF, PPF statement CSV, and CogVest holdings or transactions CSV";
 
 export function routeForImportFile(
   kind: ImportFileKind,
@@ -35,8 +37,8 @@ export function routeForImportFile(
       return { kind: "open", params: { file: "1", source: "cogvestCsvV1" }, pathname: "/import-transactions" };
     case "zerodhaTradebook":
       return { kind: "open", params: { file: "1", source: "zerodhaTradebookEqV1" }, pathname: "/import-transactions" };
+    // A password hides which statement it is, CAS or CDSL (#960), so ask, as for a readable PDF.
     case "casPdf":
-      return { kind: "open", ...casDestination };
     case "pdf":
       return { kind: "choosePdf" };
     case "ppfCsv":

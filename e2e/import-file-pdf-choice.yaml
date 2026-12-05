@@ -1,0 +1,57 @@
+appId: ${APP_ID}
+---
+# "Import a file" with a password-protected PDF (#960): the password hides
+# whether it is a CAS or a CDSL statement, so CogVest asks. Choosing CDSL
+# opens the statement check with the file already chosen.
+# The runner copies fixtures/cas-native-synthetic.pdf (synthetic, encrypted) into Downloads.
+- launchApp:
+    clearState: true
+- extendedWaitUntil:
+    visible:
+      id: "dashboard-screen"
+    timeout: 120000
+# The system picker remembers its last folder and view; start it fresh.
+- clearState: com.google.android.documentsui
+- openLink: "${SCHEME}:///import-file"
+- extendedWaitUntil:
+    visible:
+      id: "import-file-screen"
+    timeout: 10000
+- tapOn:
+    id: "import-file-choose"
+- runFlow: standalone/helpers/open-downloads.yaml
+- extendedWaitUntil:
+    visible: "cas-native-synthetic.pdf"
+    timeout: 10000
+- tapOn: "cas-native-synthetic.pdf"
+- runFlow:
+    when:
+      visible: "1 selected"
+    commands:
+      # A slow emulator can turn the tap into a long press (selection mode).
+      - tapOn: "Select"
+- extendedWaitUntil:
+    visible:
+      id: "import-file-pdf-cdsl"
+    timeout: 10000
+# selector: the detected kind is the text under test
+- assertVisible:
+    id: "import-file-kind"
+    text: "Password-protected statement PDF"
+- assertVisible:
+    id: "import-file-pdf-cas"
+- tapOn:
+    id: "import-file-pdf-cdsl"
+- extendedWaitUntil:
+    visible:
+      id: "depository-check-screen"
+    timeout: 10000
+# The file is already chosen. Its shown name comes from the picker URI, not the file name (#964).
+- extendedWaitUntil:
+    visible:
+      id: "depository-statement-file"
+    timeout: 10000
+- assertVisible:
+    id: "depository-statement-password"
+- takeScreenshot:
+    path: import-file-pdf-cdsl-choice
