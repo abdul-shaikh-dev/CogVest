@@ -4,6 +4,40 @@ Record every full-tier run (weekly and before a release gate) and any smoke run
 used as PR evidence. Newest first. See [`maestro-e2e.md`](maestro-e2e.md) for
 the run cadence.
 
+## 2026-12-05: Full tier for 1.0.47, 89 flows, all passing after 4 flow fixes
+
+First full tier since 28 November; the design pass, #902 and #904 to #955
+landed in between.
+
+- Build: E2E APK (release config, QA harness on) for x86_64, built from
+  `main` 210ec7d3 in the build worktree.
+- Emulator `CogVest_UX_Proof`, API 36, 1280x2856 at 480 dpi, font scale 1.0.
+- Run in parts with `node scripts/maestro-run.mjs`, because the emulator died
+  once and hung once:
+  - Flows up to `add-holding-asset-class`: 30 passed. The emulator then died
+    mid-run, so later flows failed in 0s or at setup ("unable to copy ...").
+  - `epf-claim-transfer` alone: passed, 1m 07s. The second attempt hung on
+    this flow until the emulator was closed; alone, it passed first time.
+  - The remaining 56 flows: 54 passed, 2 failed, 53m 50s.
+
+None of the failures was a defect in the app's records or values. All four
+were stale flows from screen changes after 28 November:
+
+- `add-holding-asset-class`: Holdings rows dropped "Invested" in #873. The
+  flow checks the row value, and Invested on holding details. The
+  classification line now continues with a note, so it matches as a prefix.
+- `quick-portfolio-setup`: the Continue setup card sits below the Value over
+  time chart (#902). The flow scrolls to it, retrying scroll and tap once
+  after relaunch.
+- `epf-matrix`: the EPF card's transfer-in-transit note is below the fold.
+  The flow scrolls to it.
+- `holdings-list-first-layout`: holding actions moved below the position on
+  Holding details (#877). The flow scrolls to them.
+
+Rerun with the fixes (#957, #958), same APK and emulator: all four passed
+(add-holding-asset-class 1m 13s, quick-portfolio-setup 2m 29s, epf-matrix
+0m 46s, holdings-list-first-layout 0m 39s).
+
 ## 2026-12-01: Smoke tier back under budget (#905), 15 passed, 11m 19s
 
 - Emulator: `CogVest_UX_Proof`, API 36, 1280x2856 at 480 dpi, font scale 1.0,
