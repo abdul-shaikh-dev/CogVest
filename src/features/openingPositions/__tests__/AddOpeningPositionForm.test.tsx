@@ -2047,4 +2047,46 @@ describe("AddOpeningPositionForm", () => {
     await fireEvent.press(getByText("Review and save"));
     expect(getAllByText("Valuation pending").length).toBeGreaterThan(1);
   });
+
+  describe("prefilled from the statement check (#952)", () => {
+    const prefill = { isin: "INE000Z01019", quantity: "25", query: "SYNTHETIC HOLDINGS LTD" };
+    const noLookup = jest.fn().mockResolvedValue({ failures: [], results: [] });
+
+    async function savePosition(screen: Awaited<ReturnType<typeof render>>) {
+      await fireEvent.changeText(screen.getByLabelText("Average cost, in rupees"), "100");
+      await fireEvent.changeText(screen.getByLabelText("Current price, in rupees"), "120");
+      await selectDate(screen.getByTestId, "date-input", "2026-04-15");
+      await fireEvent.press(screen.getByText("Review and save"));
+      await fireEvent.press(screen.getByText("Save Holding"));
+      await waitFor(() => expect(screen.getByText("Opening position saved.")).toBeTruthy());
+    }
+
+    it("starts with the statement's name and units, and saves its ISIN on a new asset", async () => {
+      const store = createPortfolioStore({ storage: createMemoryJsonStorage() });
+      const screen = await render(<AddOpeningPositionForm prefill={prefill} searchAssetLookupResults={noLookup} store={store} />);
+      expect(screen.getByTestId("asset-lookup-input")).toHaveProp("value", "SYNTHETIC HOLDINGS LTD");
+
+      await openManualConfirmDetails(screen.getByLabelText, screen.getByTestId, screen.getByText);
+      await fireEvent.press(screen.getByText("Continue to position"));
+      expect(screen.getByLabelText("Quantity")).toHaveProp("value", "25");
+      await savePosition(screen);
+
+      expect(store.getState().assets).toEqual([expect.objectContaining({ isin: "INE000Z01019", name: "Reliance Industries" })]);
+      expect(store.getState().openingPositions[0]).toMatchObject({ quantity: 25 });
+    });
+
+    it("never changes a saved asset's ISIN", async () => {
+      const store = createPortfolioStore({ storage: createMemoryJsonStorage() });
+      store.getState().addAsset({ assetClass: "stock", currency: "INR", exchange: "NSE", id: "saved", instrumentType: "stock",
+        name: "Synthetic Holdings", quoteSourceId: "SYNH.NS", sectorType: "other", symbol: "SYNH", ticker: "SYNH.NS" });
+      const screen = await render(<AddOpeningPositionForm prefill={prefill} searchAssetLookupResults={noLookup} store={store} />);
+      await fireEvent.changeText(screen.getByTestId("asset-lookup-input"), "Synthetic");
+      await fireEvent.press(screen.getByTestId("existing-asset-saved"));
+      await fireEvent.press(screen.getByText("Continue to position"));
+      await savePosition(screen);
+
+      expect(store.getState().assets[0]?.isin).toBeUndefined();
+      expect(store.getState().openingPositions[0]).toMatchObject({ assetId: "saved", quantity: 25 });
+    });
+  });
 });

@@ -98,9 +98,13 @@ is saved to that holding. After that, it matches by ISIN.
 
 ## Fixes (decision 4)
 
-- **Only in the statement:** add an opening position dated on the statement date,
-  with the statement's quantity. Its cost is unknown, so it is flagged as
-  needing a cost, as opening positions are today.
+- **Only in the statement:** "Add holding" opens Add Holding with the
+  statement's name as the search, its units as the quantity, and its ISIN saved
+  on a new asset. You enter the cost: an opening position always needs one, so
+  CogVest has no cost-less "needs a cost" position (found while building).
+  A saved asset's ISIN is never changed this way.
+- **Link to a holding:** a statement line can be linked to a holding with no
+  ISIN saved; only that ISIN is saved, through the asset correction action.
 - **Different or only in CogVest:** no automatic fix. The row explains the usual
   causes (a missed bonus, split, merger, transfer, or an import not yet done)
   and opens the holding.
@@ -134,7 +138,8 @@ The only lasting changes are the fixes you choose and any ISIN you link.
   - a holding sold after the date;
   - the quantity rounding.
 - **Fix tests:**
-  - the opening position is flagged as needing a cost;
+  - Add Holding starts with the statement's name, units and ISIN, and leaves a
+    saved asset's ISIN alone;
   - the ISIN link is saved;
   - nothing else changes.
 - **Privacy tests:**
@@ -153,9 +158,9 @@ The only lasting changes are the fixes you choose and any ISIN you link.
 3. **Mutual funds in the check.** **Accepted:** include fund units, in demat and in
    statement-of-account form, since it's the same check. NPS is listed as not
    tracked until NPS is supported (#763).
-4. **Fixes.** **Accepted:** as above. Only a missing holding can be added (as an
-   opening position needing a cost); differences are explained, not fixed
-   automatically.
+4. **Fixes.** **Accepted:** as above. Only a missing holding can be added
+   (through a prefilled Add Holding, cost entered by you); differences are
+   explained, not fixed automatically.
 5. **History.** **Accepted:** don't store the comparison. Storing it would need a
    schema change for little gain; the statement can be checked again at any time.
 

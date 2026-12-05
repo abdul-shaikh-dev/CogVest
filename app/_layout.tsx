@@ -348,6 +348,8 @@ function RootContents() {
               <Stack.Screen name="investing-cash-qa" options={{ headerShown: false }} />
               <Stack.Screen name="xirr-qa" options={{ headerShown: false }} />
               <Stack.Screen name="capital-gains-qa" options={{ headerShown: false }} />
+              <Stack.Screen name="depository-check" options={{ headerShown: false }} />
+              <Stack.Screen name="depository-check-qa" options={{ headerShown: false }} />
               <Stack.Screen
                 name="opening-position"
                 options={{ headerShown: false }}

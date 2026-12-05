@@ -11,6 +11,9 @@ import {
 export default function AddHoldingScreen() {
   const isFocused = useIsFocused();
   const params = useLocalSearchParams<{
+    isin?: string;
+    quantity?: string;
+    query?: string;
     token?: string;
     visualQaState?: string;
   }>();
@@ -38,6 +41,11 @@ export default function AddHoldingScreen() {
         })
       }
       onComplete={() => router.replace("/(tabs)/holdings")}
+      prefill={
+        params.query || params.quantity || params.isin
+          ? { isin: params.isin, quantity: params.quantity, query: params.query }
+          : undefined
+      }
       resolveQuote={
         visualQaState === "lookup"
           ? async ({ asset }) => resolveVisualQaQuote(asset)

@@ -64,6 +64,8 @@ export type AddOpeningPositionControllerInput = {
   initialVisualQaState?: "review";
   now?: Date;
   onComplete?: (assetId: string) => void;
+  /** From the statement check (#952): search text, quantity and ISIN to start with. */
+  prefill?: { isin?: string; quantity?: string; query?: string };
   quickSetup?: boolean;
   recentSearchStorage?: JsonStorage;
   resolveQuote?: (input: ResolveQuoteInput) => Promise<QuoteResult>;
@@ -96,6 +98,7 @@ export function useAddOpeningPosition({
   initialVisualQaState,
   now = new Date(),
   onComplete,
+  prefill,
   quickSetup = false,
   recentSearchStorage,
   resolveQuote = defaultResolveQuote,
@@ -113,6 +116,7 @@ export function useAddOpeningPosition({
   );
   const discovery = useAssetDiscovery({
     assets: snapshot.assets,
+    initialQuery: prefill?.query,
     recentSearchStorage,
     searchAssetLookupResults,
   });
@@ -143,7 +147,7 @@ export function useAddOpeningPosition({
     initialReviewAsset?.quoteSourceId ?? "",
   );
   const [quantity, setQuantity] = useState(
-    initialReviewPosition?.quantity.toString() ?? "",
+    initialReviewPosition?.quantity.toString() ?? prefill?.quantity ?? "",
   );
   const [averageCostPrice, setAverageCostPrice] = useState(
     initialReviewPosition?.averageCostPrice.toString() ?? "",
@@ -204,7 +208,8 @@ export function useAddOpeningPosition({
   }
 
   function resetPositionFields() {
-    setQuantity("");
+    // A statement-check prefill (#952) survives choosing a different asset.
+    setQuantity(prefill?.quantity ?? "");
     setAverageCostPrice("");
     setCurrentPrice("");
     setDate("");
@@ -611,11 +616,17 @@ export function useAddOpeningPosition({
           }
         : undefined;
 
+      // A new asset from the statement check keeps the statement's ISIN; a
+      // saved asset is never changed here.
+      const isNewAsset = !snapshot.assets.some((asset) => asset.id === reviewAsset.id);
+      const assetToSave = isNewAsset && !reviewAsset.isin && prefill?.isin
+        ? { ...reviewAsset, isin: prefill.isin }
+        : reviewAsset;
       const commandResult = commitOpeningPosition({
         commandId: reviewCommandIdRef.current,
         quickSetupDuplicate,
         quote,
-        reviewAsset,
+        reviewAsset: assetToSave,
         reviewOpeningPosition,
         store,
       });
