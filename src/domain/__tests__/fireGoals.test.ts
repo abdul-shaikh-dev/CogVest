@@ -1,4 +1,5 @@
 import {
+  projectAmountGoalReach,
   averageMonthlyAddition,
   calculateFireGoalProjection,
   fiNumberTodayInr,
@@ -138,5 +139,23 @@ describe("FIRE goal checks (#916)", () => {
     const { fire: _fire, ...withoutFire } = goal();
     expect(Object.keys(savingsGoalProblems({ ...withoutFire, targetAmountInr: 1_000 } as unknown as SavingsGoal)))
       .toEqual(["targetDate"]);
+  });
+});
+
+describe("amount goal pace (#955)", () => {
+  it("finds the month a fixed target is reached with money added each month end", () => {
+    // ₹1,00,000 at 0% plus ₹10,000 a month reaches ₹1,50,000 after 5 months.
+    expect(projectAmountGoalReach({ additionInr: 10_000, assumedAnnualReturnPct: 0, targetInr: 150_000, today: "2026-11-20", valueInr: 100_000 }))
+      .toEqual({ month: "2027-04", months: 5 });
+    // Growth helps: at 12% a year it gets there sooner.
+    expect(projectAmountGoalReach({ additionInr: 10_000, assumedAnnualReturnPct: 12, targetInr: 150_000, today: "2026-11-20", valueInr: 100_000 })?.months)
+      .toBeLessThanOrEqual(5);
+  });
+
+  it("is already there, or never within 100 years", () => {
+    expect(projectAmountGoalReach({ additionInr: 0, assumedAnnualReturnPct: 0, targetInr: 100, today: "2026-11-20", valueInr: 100 }))
+      .toEqual({ month: "2026-11", months: 0 });
+    expect(projectAmountGoalReach({ additionInr: -1_000, assumedAnnualReturnPct: 0, targetInr: 200, today: "2026-11-20", valueInr: 100 }))
+      .toBeNull();
   });
 });

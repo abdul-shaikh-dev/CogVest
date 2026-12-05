@@ -81,7 +81,7 @@ describe("fixed deposits in goals (#763)", () => {
 });
 
 describe("Goals on Progress (#767)", () => {
-  it("shows progress in words, the monthly estimate, overlap notes, and opens goals", async () => {
+  it("shows progress in words and the verdict, and opens goals", async () => {
     const store = createEpfReportingFixture();
     store.getState().saveSavingsGoal(house);
     store.getState().saveSavingsGoal({ ...house, id: "goal-car", name: "Car", targetAmountInr: 100_000 });
@@ -89,9 +89,12 @@ describe("Goals on Progress (#767)", () => {
     const screen = await render(<GoalsSection now={now} onOpenGoal={onOpenGoal} store={store} />);
 
     expect(screen.getByTestId("goal-reached-goal-house")).toHaveTextContent("20% reached");
-    expect(screen.getByTestId("goal-status-goal-house")).toHaveTextContent("About ₹8,855 a month needed · estimate at 10% a year");
+    expect(screen.getByTestId("goal-target-goal-house")).toHaveTextContent("₹10L");
+    // No month-end history, so no pace to judge: it leads with what's needed, to the nearest ₹100.
+    expect(screen.getByTestId("goal-status-goal-house")).toHaveTextContent("About ₹8,900 a month needed by 05 Oct 2031");
     expect(screen.getByTestId("goal-status-goal-car")).toHaveTextContent("Target reached.");
-    expect(screen.getByTestId("goal-overlap-goal-house")).toBeTruthy();
+    // The shared-holdings note lives in the goal's workings, not on the card.
+    expect(screen.queryByText(/Shares holdings/u)).toBeNull();
     await fireEvent.press(screen.getByTestId("goal-card-goal-car"));
     expect(onOpenGoal).toHaveBeenCalledWith("goal-car");
     await fireEvent.press(screen.getByTestId("goals-add"));
@@ -105,7 +108,7 @@ describe("Goals on Progress (#767)", () => {
     const screen = await render(<GoalsSection now={now} onOpenGoal={jest.fn()} store={store} />);
 
     expect(screen.getByTestId("goal-value-goal-house").props.accessibilityLabel).toBe("Amount hidden");
-    expect(screen.getByTestId("goal-status-goal-house")).toHaveTextContent(/^About ₹•+ a month needed/u);
+    expect(screen.getByTestId("goal-status-goal-house")).toHaveTextContent(/^About ₹•+ a month needed by 05 Oct 2031$/u);
     expect(screen.queryByText(/₹2\.00L/u)).toBeNull();
   });
 
@@ -161,8 +164,15 @@ describe("Goal screen (#767)", () => {
     const screen = await render(<GoalScreen goalId="goal-house" now={now} onBack={onBack} store={store} />);
 
     expect(screen.getByTestId("goal-summary-value").props.accessibilityLabel).toBe("₹2,00,000.00");
-    expect(screen.getByTestId("goal-summary-status")).toHaveTextContent(/estimate at 10% a year/u);
-    expect(screen.getByTestId("goal-summary-projection")).toHaveTextContent(/without more investment\.$/u);
+    expect(screen.getByTestId("goal-summary-target")).toHaveTextContent("₹10L");
+    expect(screen.getByTestId("goal-summary-reached")).toHaveTextContent("20% reached");
+    expect(screen.getByTestId("goal-summary-status")).toHaveTextContent("About ₹8,900 a month needed by 05 Oct 2031");
+    // The workings stay closed until asked for.
+    expect(screen.queryByTestId("goal-summary-projection")).toBeNull();
+    await fireEvent.press(screen.getByTestId("goal-workings-toggle"));
+    expect(screen.getByTestId("goal-summary-projection"))
+      .toHaveTextContent(/^Growth alone: today's value grows to about ₹[\d.]+L by 05 Oct 2031 at 10% a year\.$/u);
+    expect(screen.getByTestId("goal-summary-average")).toHaveTextContent(/at least 3 months of saved month-end records/u);
     await fireEvent.press(screen.getByTestId("goal-delete"));
     expect(store.getState().savingsGoals).toHaveLength(1);
     await fireEvent.press(screen.getByTestId("goal-delete"));

@@ -45,17 +45,21 @@ describe("FIRE goal screen (#916)", () => {
     expect(saved).not.toHaveProperty("targetDate");
   });
 
-  it("shows the figures in order, labelling which rupees each amount is in", async () => {
+  it("leads with the verdict and keeps the workings, with each amount's rupees, behind a disclosure", async () => {
     const store = createEpfReportingFixture();
     store.getState().saveSavingsGoal({ ...fire, fire: { ...fire.fire, inflationPct: 6 }, targetDate: "2030-10-05" });
     const screen = await render(<GoalScreen goalId="goal-fire" now={now} onBack={jest.fn()} store={store} />);
 
-    expect(screen.getByTestId("goal-fi-number")).toHaveTextContent(/^₹3(\.00)?L in today's ₹$/u);
-    expect(screen.getByTestId("goal-fi-reached")).toHaveTextContent("66.67% of your FI number reached");
-    expect(screen.getByTestId("goal-summary-status")).toHaveTextContent(/^About .+, around .+ from growth alone · estimate$/u);
-    expect(screen.getByTestId("goal-fi-then")).toHaveTextContent(/^FI number then: ₹.+ in \d{4} rupees \(₹3(\.00)?L today\)\.$/u);
-    expect(screen.getByTestId("goal-fi-addition")).toHaveTextContent(/fewer than 3 months of saved month-end records/u);
-    expect(screen.getByTestId("goal-fi-required")).toHaveTextContent(/^About ₹[\d,]+ a month needed by 05 Oct 2030/u);
+    expect(screen.getByTestId("goal-summary-target")).toHaveTextContent(/^₹3(\.00)?L$/u);
+    expect(screen.getByText("FI number, in today's ₹")).toBeTruthy();
+    expect(screen.getByTestId("goal-summary-reached")).toHaveTextContent("66.67% of your FI number reached");
+    // No month-end history: no pace to judge, so it leads with what's needed.
+    expect(screen.getByTestId("goal-summary-status")).toHaveTextContent(/^About ₹[\d,]+00 a month needed by 05 Oct 2030$/u);
+    expect(screen.queryByTestId("goal-fi-then")).toBeNull();
+
+    await fireEvent.press(screen.getByTestId("goal-workings-toggle"));
+    expect(screen.getByTestId("goal-fi-then")).toHaveTextContent(/^FI number around \d{4}: ₹.+ in \d{4} rupees \(₹3(\.00)?L today\)\.$/u);
+    expect(screen.getByTestId("goal-fi-addition")).toHaveTextContent(/at least 3 months of saved month-end records/u);
     expect(screen.getByTestId("goal-fi-target-then")).toHaveTextContent(/in 2030 rupees/u);
     // ₹2,00,000 x 1.12^4 = ₹3.15L falls short of ₹3,00,000 x 1.06^4 = ₹3.79L.
     expect(screen.getByTestId("goal-fi-coast"))
@@ -71,9 +75,10 @@ describe("FIRE goal screen (#916)", () => {
     store.getState().updatePreferences({ maskWealthValues: true });
     const screen = await render(<GoalScreen goalId="goal-fire" now={now} onBack={jest.fn()} store={store} />);
 
-    expect(screen.getByTestId("goal-fi-number")).toHaveTextContent("₹•••• in today's ₹");
+    expect(screen.getByTestId("goal-summary-target").props.accessibilityLabel).toBe("Amount hidden");
     expect(screen.getByTestId("goal-summary-value").props.accessibilityLabel).toBe("Amount hidden");
-    expect(screen.getByTestId("goal-fi-reached")).toHaveTextContent("66.67% of your FI number reached");
+    expect(screen.getByTestId("goal-summary-reached")).toHaveTextContent("66.67% of your FI number reached");
+    await fireEvent.press(screen.getByTestId("goal-workings-toggle"));
     expect(screen.getByTestId("goal-fi-assumptions")).toHaveTextContent(/^Payout ₹•••• a year/u);
     expect(screen.queryByText(/₹\d/u)).toBeNull();
   });
@@ -83,6 +88,7 @@ describe("FIRE goal screen (#916)", () => {
     store.getState().saveSavingsGoal({ ...fire, scope: { assetIds: ["debt"], epfAccountIds: [], includeCash: false, kind: "selected", ppfAccountIds: [] } });
     const screen = await render(<GoalScreen goalId="goal-fire" now={now} onBack={jest.fn()} store={store} />);
 
+    await fireEvent.press(screen.getByTestId("goal-workings-toggle"));
     expect(screen.getByTestId("goal-fi-addition")).toHaveTextContent(/records can't say which holding new money went to/u);
     expect(screen.queryByTestId("goal-fi-locked")).toBeNull();
   });
@@ -96,9 +102,8 @@ describe("FIRE goals on Progress (#916)", () => {
 
     expect(screen.getByTestId("goal-reached-goal-fire")).toHaveTextContent("66.67% of your FI number reached");
     // ₹2,00,000 x 1.12^(n/12) first reaches ₹3,00,000 at n = 43 months: May 2030.
-    expect(screen.getByTestId("goal-status-goal-fire"))
-      .toHaveTextContent("About 3 years 7 months, around May 2030 from growth alone · estimate");
-    expect(screen.getByText(/FI number, today's ₹/u)).toBeTruthy();
+    expect(screen.getByTestId("goal-status-goal-fire")).toHaveTextContent("Around May 2030 from growth alone");
+    expect(screen.getByText("FI number, in today's ₹")).toBeTruthy();
   });
 });
 

@@ -45,8 +45,3 @@ export function durationText(months: number) {
     rest ? `${rest} ${rest === 1 ? "month" : "months"}` : "",
   ].filter(Boolean).join(" ");
 }
-
-export function monthsLeftText(monthsLeft: number) {
-  if (monthsLeft <= 0) return "Less than a month left";
-  return `${durationText(monthsLeft)} left`;
-}

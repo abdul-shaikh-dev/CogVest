@@ -104,15 +104,25 @@ growth alone, and says so.
 
 A FIRE goal sits in the Progress goals section beside amount goals, and opens
 the same goal screen. The editor first asks which kind: "Reach an amount" or
-"Financial independence". The figures appear in this order:
+"Financial independence".
 
-1. FI number today.
-2. Progress.
-3. Years to FI.
-4. Monthly amount needed.
-5. Coast FI.
+Since #955, a goal leads with one verdict instead of a stack of equal-weight
+lines:
 
-The assumptions line follows them: payout, withdrawal rate, inflation, return.
+1. Progress: current value of the FI number in today's ₹, the bar and the
+   percentage.
+2. The verdict, in words: "On track" when the monthly average reaches FI by
+   the target date (with the month and how early), "Behind" when it doesn't,
+   or the pace alone without a target date. Without a monthly average it leads
+   with the monthly amount needed, or the FI date from growth alone.
+3. One line comparing the monthly average with the amount needed.
+4. "How this is worked out", closed by default: the FI numbers in future
+   years' rupees, Coast FI, where the monthly average comes from, the
+   assumptions (payout, withdrawal rate, inflation, return), and the
+   locked-money and shared-holdings notes.
+
+Amount goals follow the same pattern. The Progress card shows the progress
+and the verdict only.
 Masking hides every amount, the FI numbers included; percentages, dates and
 years stay visible. Minimal Mode folds the section, as today.
 
