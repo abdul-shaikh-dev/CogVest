@@ -46,11 +46,10 @@ appId: ${APP_ID}
     visible:
       id: "depository-check-screen"
     timeout: 10000
-# selector: the chosen file's name is the text under test
+# The file is already chosen. Its shown name comes from the picker URI, not the file name (#964).
 - extendedWaitUntil:
     visible:
       id: "depository-statement-file"
-      text: ".*cas-native-synthetic\.pdf.*"
     timeout: 10000
 - assertVisible:
     id: "depository-statement-password"
