@@ -106,6 +106,34 @@ function projectedValue(value: number, addition: number, rate: number, months: n
 }
 
 /**
+ * When a fixed target in today's rupees is first reached, with `additionInr`
+ * invested at each month end at the assumed yearly return (#955). Null when
+ * not within 100 years.
+ */
+export function projectAmountGoalReach({
+  additionInr,
+  assumedAnnualReturnPct,
+  targetInr,
+  today,
+  valueInr,
+}: {
+  additionInr: number;
+  assumedAnnualReturnPct: number;
+  targetInr: number;
+  today: string;
+  valueInr: number;
+}): { month: string; months: number } | null {
+  if (valueInr >= targetInr) return { month: today.slice(0, 7), months: 0 };
+  const rate = monthlyRateFromYearlyPct(assumedAnnualReturnPct);
+  for (let count = 1; count <= maxFireProjectionMonths; count += 1) {
+    if (projectedValue(valueInr, additionInr, rate, count) >= targetInr) {
+      return { month: addMonths(today.slice(0, 7), count), months: count };
+    }
+  }
+  return null;
+}
+
+/**
  * Projection for one FIRE goal on `today` (YYYY-MM-DD). `months` are the
  * portfolio's saved monthly net additions; a goal on chosen holdings and
  * accounts uses growth alone.

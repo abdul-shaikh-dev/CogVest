@@ -73,6 +73,15 @@ appId: ${APP_ID}
     visible:
       id: goal-summary
     timeout: 15000
+# The verdict leads (#955); the workings stay closed until asked for.
+- assertVisible:
+    id: goal-summary-status
+- assertNotVisible:
+    id: goal-summary-projection
+- tapOn:
+    id: goal-workings-toggle
+- assertVisible:
+    id: goal-summary-projection
 - scrollUntilVisible:
     element:
       id: goal-scope-picker

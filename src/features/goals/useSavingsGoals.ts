@@ -3,7 +3,14 @@ import type { StoreApi } from "zustand/vanilla";
 
 import { calculateMonthlyProgressSummaries } from "@/src/domain/calculations";
 import { formatLocalCalendarDate } from "@/src/domain/dates";
-import { calculateFireGoalProjection, type FireGoalProjection, type MonthlyNetAddition } from "@/src/domain/fireGoals";
+import {
+  averageMonthlyAddition,
+  calculateFireGoalProjection,
+  projectAmountGoalReach,
+  type FireGoalProjection,
+  type FireMonthlyAddition,
+  type MonthlyNetAddition,
+} from "@/src/domain/fireGoals";
 import {
   calculateSavingsGoalProgress,
   overlappingSavingsGoalIds,
@@ -17,7 +24,16 @@ import { isFireGoal, type AmountSavingsGoal, type FireSavingsGoal, type SavingsG
 import { buildSavingsGoalValueSources } from "./goalValueSources";
 
 export type SavingsGoalView =
-  | { kind: "amount"; goal: AmountSavingsGoal; overlaps: boolean; progress: SavingsGoalProgress }
+  | {
+      kind: "amount";
+      goal: AmountSavingsGoal;
+      /** The portfolio's average monthly net new money (#955); never known for chosen holdings. */
+      monthlyAddition: FireMonthlyAddition;
+      overlaps: boolean;
+      progress: SavingsGoalProgress;
+      /** When the target is reached at the monthly average; null without one, or once reached or past due. */
+      reachAtPace: { month: string; months: number } | null;
+    }
   | {
       kind: "fire";
       goal: FireSavingsGoal;
@@ -34,6 +50,28 @@ function countsLockedMoney(goal: SavingsGoal, sources: SavingsGoalValueSources) 
   return [...sources.ppfBalancesInr.values()].some((value) => value > 0) ||
     [...sources.epfBalancesInr.values()].some((value) => value !== 0) ||
     [...sources.fixedDepositValuesInr.values()].some((value) => value > 0);
+}
+
+function amountGoalView(
+  goal: AmountSavingsGoal,
+  overlaps: boolean,
+  progress: SavingsGoalProgress,
+  months: readonly MonthlyNetAddition[],
+  today: string,
+): SavingsGoalView {
+  const monthlyAddition: FireMonthlyAddition = goal.scope.kind === "selected"
+    ? { status: "selectedScope" }
+    : averageMonthlyAddition(months, today);
+  const reachAtPace = monthlyAddition.status === "known" && progress.status === "inProgress" && progress.currentValueInr !== null
+    ? projectAmountGoalReach({
+        additionInr: monthlyAddition.amountInr,
+        assumedAnnualReturnPct: goal.assumedAnnualReturnPct,
+        targetInr: goal.targetAmountInr,
+        today,
+        valueInr: progress.currentValueInr,
+      })
+    : null;
+  return { goal, kind: "amount", monthlyAddition, overlaps, progress, reachAtPace };
 }
 
 /**
@@ -53,14 +91,14 @@ export function useSavingsGoals({ now = new Date(), store = getPortfolioStore() 
     assets, cashEntries, epf, fixedDeposits, futuresAccounts, monthlySnapshots, openingPositions, ppfAccounts, ppfLedgerEntries,
     quoteCache, savingsGoals, trades,
   } = snapshot;
-  const hasFireGoal = savingsGoals.some(isFireGoal);
+  const hasGoal = savingsGoals.length > 0;
   // Monthly net new money from saved month-end performance, as Progress shows it.
-  const monthlyAdditions = useMemo<MonthlyNetAddition[]>(() => (hasFireGoal
+  const monthlyAdditions = useMemo<MonthlyNetAddition[]>(() => (hasGoal
     ? calculateMonthlyProgressSummaries(monthlySnapshots).map(({ performance, snapshot: month }) => ({
         month: month.month,
         netExternalFlowInr: performance.netExternalFlow,
       }))
-    : []), [hasFireGoal, monthlySnapshots]);
+    : []), [hasGoal, monthlySnapshots]);
   const goals = useMemo<SavingsGoalView[]>(() => {
     if (savingsGoals.length === 0) return [];
     const sources = buildSavingsGoalValueSources(
@@ -76,7 +114,7 @@ export function useSavingsGoals({ now = new Date(), store = getPortfolioStore() 
           overlaps: overlapping.has(goal.id),
           projection: calculateFireGoalProjection(goal, sources, monthlyAdditions, today),
         }
-      : { goal, kind: "amount", overlaps: overlapping.has(goal.id), progress: calculateSavingsGoalProgress(goal, sources, today) });
+      : amountGoalView(goal, overlapping.has(goal.id), calculateSavingsGoalProgress(goal, sources, today), monthlyAdditions, today));
     // eslint-disable-next-line react-hooks/exhaustive-deps -- keyed on the calendar day (today), not the per-render Date.
   }, [assets, cashEntries, epf, fixedDeposits, futuresAccounts, monthlyAdditions, openingPositions, ppfAccounts, ppfLedgerEntries,
     quoteCache, savingsGoals, trades, today]);
