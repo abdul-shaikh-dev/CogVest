@@ -237,6 +237,11 @@
     {
       "versionCode": 47,
       "versionName": "1.0.46",
+      "status": "previous"
+    },
+    {
+      "versionCode": 48,
+      "versionName": "1.0.47",
       "status": "current"
     }
   ]
