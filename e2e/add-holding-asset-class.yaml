@@ -73,15 +73,17 @@ appId: ${APP_ID}
 - tapOn:
     id: view-holding-button
 - assertVisible: "Sample ETF"
-- assertVisible: "Invested"
-- assertVisible: "₹180"
+- assertVisible: "₹200"
 - assertVisible: "SAMPLEETF · ETF.*"
 - tapOn:
     id: "holding-row-.*"
+# Invested moved from the row to holding details (#873).
+- assertVisible: "Invested in remaining units"
+- assertVisible: "₹180.00"
 # selector: the saved classification is the value under test
 - scrollUntilVisible:
     element:
-      text: "Equity · ETF · Diversified"
+      text: "Equity · ETF · Diversified.*"
     direction: DOWN
 - stopApp
 - launchApp
@@ -92,14 +94,16 @@ appId: ${APP_ID}
 - tapOn:
     id: tab-holdings
 - assertVisible: "Sample ETF"
-- assertVisible: "Invested"
-- assertVisible: "₹180"
+- assertVisible: "₹200"
 - assertVisible: "SAMPLEETF · ETF.*"
 - tapOn:
     id: "holding-row-.*"
+# Invested moved from the row to holding details (#873).
+- assertVisible: "Invested in remaining units"
+- assertVisible: "₹180.00"
 # selector: the saved classification is the value under test
 - scrollUntilVisible:
     element:
-      text: "Equity · ETF · Diversified"
+      text: "Equity · ETF · Diversified.*"
     direction: DOWN
 - takeScreenshot: .expo/asset-class-280-saved-etf
