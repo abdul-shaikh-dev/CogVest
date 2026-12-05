@@ -13,6 +13,7 @@ import { readRecentAssetSearches, saveRecentAssetSearch, clearRecentAssetSearche
 
 type UseAssetDiscoveryInput = {
   assets: Asset[];
+  initialQuery?: string;
   recentSearchStorage?: JsonStorage;
   searchAssetLookupResults: (input: {
     query: string;
@@ -26,10 +27,11 @@ type UseAssetDiscoveryInput = {
  */
 export function useAssetDiscovery({
   assets,
+  initialQuery = "",
   recentSearchStorage,
   searchAssetLookupResults,
 }: UseAssetDiscoveryInput) {
-  const [lookupQuery, setLookupQuery] = useState("");
+  const [lookupQuery, setLookupQuery] = useState(initialQuery);
   const [discoveryFilter, setDiscoveryFilter] = useState<DiscoveryFilter>("all");
   const [visibleResultCount, setVisibleResultCount] = useState(20);
   const [visibleSavedCount, setVisibleSavedCount] = useState(6);

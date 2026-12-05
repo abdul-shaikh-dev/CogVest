@@ -1,0 +1,51 @@
+appId: ${APP_ID}
+---
+# Depository statement check (#952): the synthetic CDSL statement against an
+# isolated synthetic portfolio, then one link fix.
+- launchApp:
+    clearState: true
+- extendedWaitUntil:
+    visible:
+      id: dashboard-screen
+    timeout: 120000
+- openLink: "${SCHEME}:///depository-check-qa?token=cogvest-local-visual-qa"
+- tapOn:
+    id: depository-check-qa-reset
+- assertVisible:
+    id: depository-check-qa-status
+    text: "Fixture ready"
+- tapOn:
+    id: depository-check-qa-open
+- tapOn:
+    id: choose-depository-statement
+- tapOn:
+    id: depository-statement-password
+- inputText: "SYNTHETIC"
+- hideKeyboard
+- tapOn:
+    id: read-depository-statement
+# selector: the counts are the values under test; the date's spelling follows the locale
+- extendedWaitUntil:
+    visible:
+      id: depository-check-summary
+      text: '.*: 4 match · 1 different · 2 only on the statement · 1 only in CogVest'
+    timeout: 15000
+- assertVisible:
+    id: depository-row-INE000P02020
+- scrollUntilVisible:
+    element:
+      id: depository-link-INE000M03030
+- tapOn:
+    id: depository-link-INE000M03030
+- tapOn:
+    id: depository-link-to-dcqa-motors
+# selector: the updated counts are under test
+- scrollUntilVisible:
+    element:
+      id: depository-check-summary
+    direction: UP
+- assertVisible:
+    id: depository-check-summary
+    text: '.*: 5 match · 1 different · 1 only on the statement'
+- assertNotVisible:
+    id: depository-link-INE000M03030

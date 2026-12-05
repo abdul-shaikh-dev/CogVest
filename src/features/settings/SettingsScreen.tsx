@@ -257,6 +257,18 @@ export function SettingsScreen({
           {backupStatusStore ? <BackupReminderSettings backupStatusStore={backupStatusStore} /> : null}
         </PremiumCard>
 
+        <PremiumCard section testID="statement-check-card">
+          <SectionHeader title="Check your records" />
+          <GroupedListRow
+            icon="git-compare-outline"
+            meta="Compare your holdings with your CDSL statement, read on this phone."
+            onPress={() => router.push("/depository-check")}
+            showChevron
+            testID="depository-check-action"
+            title="Check against your depository statement"
+          />
+        </PremiumCard>
+
         <View style={styles.informationGroup}>
           <SectionHeader title="App information" />
           <PremiumCard section testID="privacy-storage-card">
