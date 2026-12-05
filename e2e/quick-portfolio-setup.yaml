@@ -118,16 +118,33 @@ appId: ${APP_ID}
     id: "add-holding-exit"
 - extendedWaitUntil:
     visible:
-      id: "dashboard-continue-setup-button"
+      id: "dashboard-screen"
     timeout: 10000
+# The card sits below the value chart (#902).
+- scrollUntilVisible:
+    element:
+      id: "dashboard-continue-setup-button"
+    direction: DOWN
 - stopApp
 - launchApp
 - extendedWaitUntil:
     visible:
-      id: "dashboard-continue-setup-button"
+      id: "dashboard-screen"
     timeout: 30000
-- tapOn:
-    id: "dashboard-continue-setup-button"
+# The card sits below the value chart (#902). Right after launch the scroll
+# can land before the Dashboard settles, so scroll and tap retry once.
+- retry:
+    maxRetries: 1
+    commands:
+      - waitForAnimationToEnd
+      - scrollUntilVisible:
+          element:
+            id: "dashboard-continue-setup-button"
+          direction: DOWN
+      - tapOn:
+          id: "dashboard-continue-setup-button"
+      - assertVisible:
+          id: "add-multiple-holdings-option"
 - tapOn:
     id: "add-multiple-holdings-option"
 - assertVisible: "2 holdings saved"
