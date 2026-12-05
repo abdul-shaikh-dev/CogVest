@@ -24,8 +24,11 @@ appId: ${APP_ID}
 - takeScreenshot: .expo/holdings-278-enlarged
 - tapOn:
     id: holding-row-visual-qa-asset-bitcoin
-- assertVisible:
-    id: holding-primary-actions
+# Actions sit below the position on Holding details (#877).
+- scrollUntilVisible:
+    element:
+      id: holding-primary-actions
+    direction: DOWN
 - assertVisible: "View records"
 - assertVisible: "Sell / redeem"
 - back
