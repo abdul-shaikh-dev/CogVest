@@ -2,15 +2,22 @@ import { useState } from "react";
 import { StyleSheet, View } from "react-native";
 
 import { AppText, DisclosureButton, MASKED_INR_VALUE, PremiumCard } from "@/src/components/common";
-import { formatCompactINR, formatDate } from "@/src/domain/formatters";
+import { formatCompactINR } from "@/src/domain/formatters";
 import { createThemedStyles, spacing } from "@/src/theme";
 
-import { coastFiText, fireAssumptionsText, futureFiNumberText } from "./fireGoalViewModel";
+import { monthYearText } from "./fireGoalViewModel";
 import { GoalProgress } from "./GoalProgress";
-import { goalVerdict, noAverageText } from "./goalVerdict";
+import { goalVerdict, noAverageText, shortDate } from "./goalVerdict";
 import type { SavingsGoalView } from "./useSavingsGoals";
 
 const summaryIds = { bar: "goal-summary-bar", reached: "goal-summary-reached", target: "goal-summary-target", value: "goal-summary-value" };
+
+type Row = { label: string; testID?: string; value: string };
+type Note = { testID?: string; text: string };
+
+function percent(pct: number) {
+  return `${Number.isInteger(pct) ? pct : pct.toFixed(2).replace(/0$/u, "")}%`;
+}
 
 /** Data problems stay in view: they change what the figures mean. */
 function CountWarnings({ excludedNonInrCount, missingItemCount }: { excludedNonInrCount: number; missingItemCount: number }) {
@@ -30,61 +37,97 @@ function CountWarnings({ excludedNonInrCount, missingItemCount }: { excludedNonI
   );
 }
 
-function averageBasis(view: SavingsGoalView) {
+/** Where the monthly average comes from: a row when known, a note saying why when not. */
+function averageFacts(view: SavingsGoalView, testID: string): { notes: Note[]; rows: Row[] } {
   const addition = view.kind === "fire" ? view.projection.monthlyAddition : view.monthlyAddition;
   return addition.status === "known"
-    ? `The monthly figure is your average net new money over the last ${addition.months} months of saved month-end records.`
-    : noAverageText(addition);
+    ? { notes: [], rows: [{ label: "Monthly average", testID, value: `Last ${addition.months} months` }] }
+    : { notes: [{ testID, text: noAverageText(addition) }], rows: [] };
+}
+
+function FactRow({ label, testID, value }: Row) {
+  const styles = useStyles();
+  return (
+    <View style={styles.factRow}>
+      <AppText color="secondary" style={styles.factLabel} variant="caption">{label}</AppText>
+      <AppText style={styles.factValue} testID={testID} variant="caption" weight="medium">{value}</AppText>
+    </View>
+  );
 }
 
 /** How the estimate is worked out: closed by default, so the answer reads first. */
-function Workings({ lines }: { lines: { key: string; testID?: string; text: string }[] }) {
+function Workings({ notes, rows }: { notes: Note[]; rows: Row[] }) {
   const styles = useStyles();
   const [open, setOpen] = useState(false);
   return (
     <View style={styles.workings}>
       <DisclosureButton expanded={open} onPress={() => setOpen((value) => !value)} testID="goal-workings-toggle"
         title="How this is worked out" />
-      {open ? lines.map((line) => (
-        <AppText color="secondary" key={line.key} testID={line.testID} variant="caption">{line.text}</AppText>
-      )) : null}
+      {open ? (
+        <>
+          {rows.map((row) => <FactRow key={row.label} {...row} />)}
+          {notes.map((note) => (
+            <AppText color="secondary" key={note.text} testID={note.testID} variant="caption">{note.text}</AppText>
+          ))}
+        </>
+      ) : null}
     </View>
   );
 }
 
+/** The verdict, then what you add beside what's needed, and the gap. */
 function Verdict({ masked, view }: { masked: boolean; view: SavingsGoalView }) {
-  const verdict = goalVerdict(view, masked);
+  const styles = useStyles();
+  const { headline, pace } = goalVerdict(view, masked);
   return (
-    <View>
-      <AppText testID="goal-summary-status" weight="bold">{verdict.headline}</AppText>
-      {verdict.detail ? <AppText color="secondary" testID="goal-summary-detail">{verdict.detail}</AppText> : null}
+    <View style={styles.verdict}>
+      <AppText testID="goal-summary-status" weight="bold">{headline}</AppText>
+      {pace ? (
+        <View style={styles.paceRow}>
+          <View style={styles.paceCell} testID="goal-pace-added">
+            <AppText color="secondary" variant="caption">{pace.added.label}</AppText>
+            <AppText weight="medium">{pace.added.value}</AppText>
+          </View>
+          {pace.needed ? (
+            <View style={styles.paceCell} testID="goal-pace-needed">
+              <AppText color="secondary" variant="caption">{pace.needed.label}</AppText>
+              <AppText weight="medium">{pace.needed.value}</AppText>
+            </View>
+          ) : null}
+        </View>
+      ) : null}
+      {pace?.gap ? <AppText color="secondary" testID="goal-pace-gap" variant="caption">{pace.gap}</AppText> : null}
     </View>
   );
 }
 
-const overlapLine = { key: "overlap", testID: "goal-overlap", text: "Shares holdings with another goal, so the same money counts toward both." };
+const overlapNote = { testID: "goal-overlap", text: "Shares holdings with another goal, so the same money counts toward both." };
 
 /** An amount goal (#767), led by its verdict (#955). */
 export function AmountGoalSummary({ masked, view }: { masked: boolean; view: Extract<SavingsGoalView, { kind: "amount" }> }) {
   const styles = useStyles();
   const { goal, progress } = view;
-  const lines = [
-    ...(progress.status === "inProgress" && progress.projectedValueInr !== null ? [{
-      key: "growth",
+  const average = averageFacts(view, "goal-summary-average");
+  const rows: Row[] = [
+    ...(progress.projectedValueInr !== null ? [{
+      label: `Growth alone by ${shortDate(goal.targetDate)}`,
       testID: "goal-summary-projection",
-      text: `Growth alone: today's value grows to about ${masked ? MASKED_INR_VALUE : formatCompactINR(progress.projectedValueInr)} ` +
-        `by ${formatDate(goal.targetDate)} at ${goal.assumedAnnualReturnPct}% a year.`,
+      value: masked ? MASKED_INR_VALUE : formatCompactINR(progress.projectedValueInr),
     }] : []),
-    { key: "average", testID: "goal-summary-average", text: averageBasis(view) },
-    { key: "rupees", text: "Amounts are in today's rupees, with no inflation adjustment." },
-    ...(view.overlaps ? [overlapLine] : []),
+    { label: "Return", value: `${percent(goal.assumedAnnualReturnPct)} a year` },
+    ...average.rows,
+  ];
+  const notes: Note[] = [
+    ...average.notes,
+    { text: "Amounts are in today's rupees, with no inflation adjustment." },
+    ...(view.overlaps ? [overlapNote] : []),
   ];
   return (
     <PremiumCard style={styles.card} testID="goal-summary">
       <GoalProgress ids={summaryIds} large masked={masked} view={view} />
       <Verdict masked={masked} view={view} />
       <CountWarnings excludedNonInrCount={progress.excludedNonInrCount} missingItemCount={progress.missingItemCount} />
-      {progress.status === "inProgress" ? <Workings lines={lines} /> : null}
+      {progress.status === "inProgress" ? <Workings notes={notes} rows={rows} /> : null}
     </PremiumCard>
   );
 }
@@ -95,31 +138,49 @@ export function FireGoalSummary({ masked, view }: { masked: boolean; view: Extra
   const { goal, projection } = view;
   const fiDate = projection.fiDate?.reached ? projection.fiDate : null;
   const target = projection.target && !projection.target.pastDue ? projection.target : null;
-  const coast = coastFiText(projection);
-  const lines = [
-    ...(fiDate ? [{ key: "then", testID: "goal-fi-then",
-      text: `FI number around ${fiDate.month.slice(0, 4)}: ${futureFiNumberText(fiDate.fiNumberThenInr, fiDate.month, projection, masked)}.` }] : []),
-    ...(target ? [{ key: "target-then", testID: "goal-fi-target-then",
-      text: `FI number by ${formatDate(target.targetDate)}: ${futureFiNumberText(target.fiNumberThenInr, target.targetDate, projection, masked)}.` }] : []),
-    ...(target?.requiredMonthlyInr ? [{ key: "rupees", text: "The monthly amount needed is in each month's rupees." }] : []),
-    ...(coast ? [{ key: "coast", testID: "goal-fi-coast", text: coast }] : []),
-    { key: "average", testID: "goal-fi-addition", text: averageBasis(view) },
-    { key: "assumptions", testID: "goal-fi-assumptions", text: fireAssumptionsText(goal, masked) },
-    ...(view.countsLockedMoney ? [{ key: "locked", testID: "goal-fi-locked",
-      text: "Counts PPF, EPF or fixed deposits, which may not be withdrawable yet." }] : []),
-    ...(view.overlaps ? [overlapLine] : []),
+  const money = (value: number) => (masked ? MASKED_INR_VALUE : formatCompactINR(value));
+  const average = averageFacts(view, "goal-fi-addition");
+  const rows: Row[] = [
+    ...(target ? [{ label: `FI number in ${shortDate(target.targetDate)}`, testID: "goal-fi-target-then", value: money(target.fiNumberThenInr) }] : []),
+    ...(fiDate ? [{ label: `FI number in ${monthYearText(fiDate.month)}`, testID: "goal-fi-then", value: money(fiDate.fiNumberThenInr) }] : []),
+    ...(target ? [{
+      label: "With no more money",
+      testID: "goal-fi-coast",
+      value: target.coastReached ? `Reaches it by ${shortDate(target.targetDate)}` : `Falls short by ${shortDate(target.targetDate)}`,
+    }] : []),
+    ...average.rows,
+    { label: "Payout", testID: "goal-fi-assumptions", value: `${money(goal.fire.yearlyPayoutInr)} a year, today's ₹` },
+    {
+      label: "Withdrawal · inflation · return",
+      value: `${percent(goal.fire.withdrawalRatePct)} · ${percent(goal.fire.inflationPct)} · ${percent(goal.assumedAnnualReturnPct)}`,
+    },
+  ];
+  const notes: Note[] = [
+    ...average.notes,
+    ...(target || fiDate
+      ? [{ text: `Future FI numbers are in that year's rupees, with your inflation figure; today's is ${money(projection.fiNumberTodayInr)}.` }]
+      : []),
+    ...(target?.requiredMonthlyInr ? [{ text: "The amount needed each month is in that month's rupees." }] : []),
+    ...(view.countsLockedMoney ? [{ testID: "goal-fi-locked", text: "Counts PPF, EPF or fixed deposits, which may not be withdrawable yet." }] : []),
+    ...(view.overlaps ? [overlapNote] : []),
   ];
   return (
     <PremiumCard style={styles.card} testID="goal-summary">
       <GoalProgress ids={summaryIds} large masked={masked} view={view} />
       <Verdict masked={masked} view={view} />
       <CountWarnings excludedNonInrCount={projection.excludedNonInrCount} missingItemCount={projection.missingItemCount} />
-      {projection.status === "inProgress" ? <Workings lines={lines} /> : null}
+      {projection.status === "inProgress" ? <Workings notes={notes} rows={rows} /> : null}
     </PremiumCard>
   );
 }
 
 const useStyles = createThemedStyles(() => StyleSheet.create({
   card: { gap: spacing.md },
+  factLabel: { flex: 1 },
+  factRow: { alignItems: "baseline", columnGap: spacing.md, flexDirection: "row", flexWrap: "wrap", justifyContent: "space-between" },
+  factValue: { textAlign: "right" },
+  paceCell: { flex: 1, gap: 2, minWidth: 140 },
+  paceRow: { columnGap: spacing.md, flexDirection: "row", flexWrap: "wrap", rowGap: spacing.sm },
+  verdict: { gap: spacing.sm },
   workings: { gap: spacing.xs },
 }));

@@ -11,8 +11,8 @@ const amountGoal: AmountSavingsGoal = {
   targetAmountInr: 3_000_000, targetDate: "2036-01-01", updatedAt: "",
 };
 const progress: SavingsGoalProgress = {
-  currentValueInr: 800_000, excludedNonInrCount: 0, missingItemCount: 0, monthsLeft: 109, projectedValueInr: 1_739_512,
-  reachedPct: 26.67, requiredMonthlyInr: 14_150, status: "inProgress",
+  currentValueInr: 800_000, excludedNonInrCount: 0, missingItemCount: 0, monthsLeft: 109, projectedValueInr: 1_750_037.45,
+  reachedPct: 26.67, requiredMonthlyInr: 7_586.13, status: "inProgress",
 };
 const known = (amountInr: number): FireMonthlyAddition => ({ amountInr, months: 12, status: "known" });
 
@@ -44,28 +44,31 @@ describe("amount goal verdict (#955)", () => {
   it("says on track, with the month and how early, when the average covers what's needed", () => {
     const verdict = amountGoalVerdict(amount(known(25_000)), false);
     expect(verdict.tone).toBe("onTrack");
-    expect(verdict.headline).toMatch(/^On track: around \w+ 20\d\d, (\d+ years? )?(\d+ months? )?before your target$/u);
-    expect(verdict.detail).toBe("You add about ₹25,000 a month; about ₹14,200 a month is needed by 01 Jan 2036.");
+    expect(verdict.headline).toMatch(/^On track: around \w+ 20\d\d, (\d+ years?)? ?(\d+ months?)? early$/u);
+    expect(verdict.pace).toEqual({
+      added: { label: "You add", value: "₹25,000 a month" },
+      gap: "₹17,400 a month to spare",
+      needed: { label: "Needed by Jan 2036", value: "₹7,600 a month" },
+    });
   });
 
   it("says behind, and by how much a month, when the average falls short", () => {
-    const verdict = amountGoalVerdict(amount(known(10_040)), false);
-    expect(verdict).toEqual({
-      detail: "You add about ₹10,000 a month; about ₹14,200 a month is needed by 01 Jan 2036.",
-      headline: "Behind: about ₹4,200 a month more needed",
-      tone: "behind",
-    });
+    const verdict = amountGoalVerdict(amount(known(5_000)), false);
+    expect(verdict.tone).toBe("behind");
+    expect(verdict.headline).toMatch(/^Behind: around \w+ 20\d\d, (\d+ years?)? ?(\d+ months?)? late$/u);
+    expect(verdict.pace?.gap).toBe("₹2,600 a month short");
   });
 
   it("counts money taken out as falling short", () => {
     const verdict = amountGoalVerdict(amount(known(-5_000)), false);
     expect(verdict.tone).toBe("behind");
-    expect(verdict.detail).toMatch(/^You take out about ₹5,000 a month;/u);
+    expect(verdict.pace?.added).toEqual({ label: "You take out", value: "₹5,000 a month" });
+    expect(verdict.pace?.gap).toBe("₹12,600 a month short");
   });
 
   it("leads with what's needed when there's no average", () => {
     expect(amountGoalVerdict(amount({ months: 1, status: "tooFewMonths" }), false))
-      .toEqual({ detail: null, headline: "About ₹14,200 a month needed by 01 Jan 2036", tone: "neutral" });
+      .toEqual({ headline: "About ₹7,600 a month needed by 01 Jan 2036", pace: null, tone: "neutral" });
   });
 
   it("says growth alone is enough, and covers reached, past due, pending and masked", () => {
@@ -78,15 +81,19 @@ describe("amount goal verdict (#955)", () => {
     expect(amountGoalVerdict(amount(known(0), { currentValueInr: null, requiredMonthlyInr: null, status: "pending" }), false).headline)
       .toBe("Some counted holdings have no price yet.");
     const masked = amountGoalVerdict(amount(known(10_000)), true);
-    expect(`${masked.headline} ${masked.detail}`).not.toMatch(/₹\d/u);
+    expect(JSON.stringify(masked)).not.toMatch(/₹\d/u);
   });
 });
 
 describe("FIRE goal verdict (#955)", () => {
   it("says on track when the pace reaches FI before the target date, and by how long", () => {
     expect(fireGoalVerdict(fire(), false)).toEqual({
-      detail: "You add about ₹90,000 a month; about ₹52,300 a month is needed by 31 Mar 2038.",
-      headline: expect.stringMatching(/^On track: around \w+ 2034, 3 years 8 months before your target$/u),
+      headline: expect.stringMatching(/^On track: around \w+ 2034, 3 years 8 months early$/u),
+      pace: {
+        added: { label: "You add", value: "₹90,000 a month" },
+        gap: "₹37,700 a month to spare",
+        needed: { label: "Needed by Mar 2038", value: "₹52,300 a month" },
+      },
       tone: "onTrack",
     });
   });
@@ -94,18 +101,18 @@ describe("FIRE goal verdict (#955)", () => {
   it("says behind when the pace gets there after the target date", () => {
     const verdict = fireGoalVerdict(fire({ fiDate: { fiNumberThenInr: 22_000_000, month: "2040-01", months: 157, reached: true } }), false);
     expect(verdict.tone).toBe("behind");
-    expect(verdict.headline).toMatch(/^Behind: around \w+ 2040, 1 year 10 months after your target$/u);
+    expect(verdict.headline).toMatch(/^Behind: around \w+ 2040, 1 year 10 months late$/u);
   });
 
   it("gives the pace without a verdict when there's no target date", () => {
     const verdict = fireGoalVerdict(fire({ target: null }), false);
-    expect(verdict).toMatchObject({ detail: "You add about ₹90,000 a month, your 12-month average.", tone: "neutral" });
+    expect(verdict).toMatchObject({ pace: { added: { value: "₹90,000 a month" }, gap: null, needed: null }, tone: "neutral" });
     expect(verdict.headline).toMatch(/^At your current pace: around \w+ 2034$/u);
   });
 
   it("leads with what's needed from growth alone when there's no average", () => {
     expect(fireGoalVerdict(fire({ monthlyAddition: { status: "selectedScope" } }), false))
-      .toEqual({ detail: null, headline: "About ₹52,300 a month needed by 31 Mar 2038", tone: "neutral" });
+      .toEqual({ headline: "About ₹52,300 a month needed by 31 Mar 2038", pace: null, tone: "neutral" });
     expect(fireGoalVerdict(fire({ monthlyAddition: { status: "selectedScope" }, target: null }), false).headline)
       .toMatch(/^Around \w+ 2034 from growth alone$/u);
   });
@@ -116,6 +123,8 @@ describe("FIRE goal verdict (#955)", () => {
     expect(fireGoalVerdict(fire({ fiDate: { reached: false } }), false))
       .toMatchObject({ headline: "Not within 100 years at your current pace", tone: "behind" });
     const masked = fireGoalVerdict(fire(), true);
-    expect(`${masked.headline} ${masked.detail}`).not.toMatch(/₹\d/u);
+    expect(JSON.stringify(masked)).not.toMatch(/₹\d/u);
+    // A lakh or more reads compact.
+    expect(fireGoalVerdict(fire({ monthlyAddition: known(183_270) }), false).pace?.added.value).toBe("₹1.83L a month");
   });
 });

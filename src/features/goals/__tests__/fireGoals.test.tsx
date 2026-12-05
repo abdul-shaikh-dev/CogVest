@@ -58,14 +58,16 @@ describe("FIRE goal screen (#916)", () => {
     expect(screen.queryByTestId("goal-fi-then")).toBeNull();
 
     await fireEvent.press(screen.getByTestId("goal-workings-toggle"));
-    expect(screen.getByTestId("goal-fi-then")).toHaveTextContent(/^FI number around \d{4}: ₹.+ in \d{4} rupees \(₹3(\.00)?L today\)\.$/u);
+    // One for the target date, one for when the pace gets there.
+    expect(screen.getAllByText(/^FI number in \w+ 20\d\d$/u)).toHaveLength(2);
+    expect(screen.getByTestId("goal-fi-then")).toHaveTextContent(/^₹[\d.]+L$/u);
     expect(screen.getByTestId("goal-fi-addition")).toHaveTextContent(/at least 3 months of saved month-end records/u);
-    expect(screen.getByTestId("goal-fi-target-then")).toHaveTextContent(/in 2030 rupees/u);
+    expect(screen.getByText("FI number in Oct 2030")).toBeTruthy();
+    expect(screen.getByText(/^Future FI numbers are in that year's rupees, with your inflation figure; today's is ₹3(\.00)?L\.$/u)).toBeTruthy();
     // ₹2,00,000 x 1.12^4 = ₹3.15L falls short of ₹3,00,000 x 1.06^4 = ₹3.79L.
-    expect(screen.getByTestId("goal-fi-coast"))
-      .toHaveTextContent("Your current value doesn't reach it by 05 Oct 2030 without more money.");
-    expect(screen.getByTestId("goal-fi-assumptions"))
-      .toHaveTextContent("Payout ₹12,000 a year in today's ₹ · 4% withdrawal · 6% inflation · 12% return");
+    expect(screen.getByTestId("goal-fi-coast")).toHaveTextContent("Falls short by Oct 2030");
+    expect(screen.getByTestId("goal-fi-assumptions")).toHaveTextContent("₹12K a year, today's ₹");
+    expect(screen.getByText("4% · 6% · 12%")).toBeTruthy();
     expect(screen.getByTestId("goal-fi-locked")).toBeTruthy();
   });
 
@@ -79,7 +81,7 @@ describe("FIRE goal screen (#916)", () => {
     expect(screen.getByTestId("goal-summary-value").props.accessibilityLabel).toBe("Amount hidden");
     expect(screen.getByTestId("goal-summary-reached")).toHaveTextContent("66.67% of your FI number reached");
     await fireEvent.press(screen.getByTestId("goal-workings-toggle"));
-    expect(screen.getByTestId("goal-fi-assumptions")).toHaveTextContent(/^Payout ₹•••• a year/u);
+    expect(screen.getByTestId("goal-fi-assumptions")).toHaveTextContent(/^₹•+ a year, today's ₹$/u);
     expect(screen.queryByText(/₹\d/u)).toBeNull();
   });
 

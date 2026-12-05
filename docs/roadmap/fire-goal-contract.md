@@ -115,11 +115,14 @@ lines:
    the target date (with the month and how early), "Behind" when it doesn't,
    or the pace alone without a target date. Without a monthly average it leads
    with the monthly amount needed, or the FI date from growth alone.
-3. One line comparing the monthly average with the amount needed.
-4. "How this is worked out", closed by default: the FI numbers in future
-   years' rupees, Coast FI, where the monthly average comes from, the
-   assumptions (payout, withdrawal rate, inflation, return), and the
-   locked-money and shared-holdings notes.
+3. Two figures side by side, "You add" and "Needed by <month>", each a
+   monthly amount to the nearest ₹100 (compact from a lakh up), with the gap
+   worked out: "₹3.12L a month short" or "₹10,800 a month to spare".
+4. "How this is worked out", closed by default, as label and value rows: the
+   FI numbers in future years' rupees, Coast FI ("With no more money"), the
+   monthly average's window, the payout and the three rates. Only real
+   caveats stay as sentences: which year's rupees, locked money, shared
+   holdings.
 
 Amount goals follow the same pattern. The Progress card shows the progress
 and the verdict only.

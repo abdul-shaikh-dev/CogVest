@@ -170,8 +170,9 @@ describe("Goal screen (#767)", () => {
     // The workings stay closed until asked for.
     expect(screen.queryByTestId("goal-summary-projection")).toBeNull();
     await fireEvent.press(screen.getByTestId("goal-workings-toggle"));
-    expect(screen.getByTestId("goal-summary-projection"))
-      .toHaveTextContent(/^Growth alone: today's value grows to about ₹[\d.]+L by 05 Oct 2031 at 10% a year\.$/u);
+    expect(screen.getByText("Growth alone by Oct 2031")).toBeTruthy();
+    expect(screen.getByTestId("goal-summary-projection")).toHaveTextContent(/^₹[\d.]+L$/u);
+    expect(screen.getByText("10% a year")).toBeTruthy();
     expect(screen.getByTestId("goal-summary-average")).toHaveTextContent(/at least 3 months of saved month-end records/u);
     await fireEvent.press(screen.getByTestId("goal-delete"));
     expect(store.getState().savingsGoals).toHaveLength(1);
