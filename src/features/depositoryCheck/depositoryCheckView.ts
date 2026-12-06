@@ -11,6 +11,7 @@ export const unsupportedText: Record<Extract<CdslParseResult, { status: "unsuppo
   datesDisagree: "This statement's holdings tables have different dates, so it can't be compared. Nothing was changed.",
   noHoldings: "No holdings were found in this statement. Nothing was changed.",
   notCdsl: "This isn't a CDSL statement, or its layout isn't supported yet. Nothing was changed.",
+  unreadable: "Some holdings in this statement couldn't be read reliably, so it can't be compared. Nothing was changed.",
 };
 
 export function summaryText(check: StatementCheck) {

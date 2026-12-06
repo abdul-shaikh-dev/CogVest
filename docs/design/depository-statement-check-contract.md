@@ -33,42 +33,45 @@ Facts from NSDL's investor FAQ and its "Know your CAS" page, checked
 The exact line layout is not published. NSDL and CDSL statements differ from
 each other, and both change over time.
 
-### CDSL layout (read from a real statement, 5 December 2026)
+### CDSL layout (as the phone reads it, checked 6 December 2026, #968)
 
-Only the layout is recorded here. Every fixture is synthetic. English and Hindi
-text are interleaved on every page. Wherever the Hindi text breaks into the
-English, the parser keys on the English headings and on line shape.
+Only the layout is recorded here, taken from a masked extract of a real
+emailed statement: every letter and digit was replaced before it was read.
+Every fixture is synthetic.
 
-- **Statement period.** A line "Statement for the period from DD-Mon-YYYY to
-  DD-Mon-YYYY".
-- **Demat holdings.** These follow the heading "HOLDING STATEMENT AS ON
-  DD-MM-YYYY", once per demat account. The columns are ISIN, Security, Current
-  Bal, Frozen Bal, Pledge Bal, Pledge Setup Bal, Free Bal, Market Price / Face
-  Value, and Value (₹).
-  - Each holding starts with its ISIN, `IN` plus 10 characters.
-  - The security name follows, often wrapped over several lines, and is
-    sometimes on the ISIN's line.
-  - Then comes one numeric line: current balance, four balances (`--` when
-    nil), the price to 4 decimals, and the value with Indian digit grouping.
-  - Each account's table ends with "Portfolio Value ₹ … as on DD-MM-YYYY".
-- **Mutual fund units held outside demat.** These follow the heading "MUTUAL
-  FUND UNITS HELD AS ON DD-MM-YYYY". Each row has:
-  - the scheme code, a hyphen and the scheme name (wrapped);
-  - the ISIN;
-  - the folio;
-  - DIRECT or REGULAR;
-  - the closing units, NAV, amount invested and value;
-  - TER, commission, and unrealised profit or loss.
-- **Exchange-traded funds and other fund units in demat.** These appear in the
-  demat holdings table.
-- **Other sections.** The summary pages, account details, transaction history
-  and notes are skipped. Contact details, PAN and account numbers in them are
-  never read into CogVest.
+The phone's PDF reader sorts text by position. English and Hindi glyphs on the
+same line interleave, so most headings arrive garbled. The parser keys only on
+the English lines that survive and on line shape:
 
-The text came from a desktop PDF library. The app's on-device extraction may
-order lines differently, so the parser is checked on the device against a
-real statement before release. You select it and type the password in the app
-yourself.
+- **Recognising the statement.** It needs "CDSL Demat Account" (or the
+  depository's full name) and "CAS ID:" (or "CONSOLIDATED ACCOUNT STATEMENT").
+- **Demat holdings.** The table starts at the column heading "ISIN Security
+  Current …" and runs to "Portfolio Value ₹ … as on DD-MM-YYYY", once per demat
+  account. The columns are ISIN, Security, Current Bal, Frozen Bal, Pledge Bal,
+  Pledge Setup Bal, Free Bal, Market Price / Face Value, and Value (₹).
+  - A row's ISIN starts a line, and its seven numbers end a line: on the ISIN's
+    line or the next. Nil balances are `--`.
+  - The security cell wraps around the row: some of its lines sit above the
+    ISIN and as many below the numbers. The name is the cell's text before
+    "#", or before "EQUITY SHARES" when there is no "#".
+  - Each page repeats the column headings down to a line ending "Value".
+- **Mutual fund units held outside demat.** These follow "MUTUAL FUND UNITS
+  HELD AS ON DD-MM-YYYY" and end at "Grand Total".
+  - The scheme code, a hyphen and the name start each scheme, wrapped over
+    several lines.
+  - The ISIN's line carries the folio, sometimes "ARN-", and sometimes the
+    row's later numbers.
+  - The next line holds the folio's end, DIRECT or REGULAR, and the first
+    numbers: closing units, NAV, amount invested and value, then TER,
+    commission and unrealised profit or loss. When the numbers wrap, one
+    number can be cut between the two lines; units × NAV = value decides the
+    join.
+- **Totals.** Each demat table must add up to its Portfolio Value, and the
+  funds to the Grand Total value. Otherwise the statement is refused as
+  unreadable and nothing is compared.
+- **Other sections.** The summary pages, account details, transaction history,
+  scheme notes and notes are skipped. Contact details, PAN and account numbers
+  in them are never read into CogVest.
 
 ## What the check does
 
@@ -122,6 +125,9 @@ The only lasting changes are the fixes you choose and any ISIN you link.
 - A wrong password says so. Cancelling the password writes nothing.
 - A layout CogVest doesn't recognise is refused: "This statement's layout isn't
   supported yet." It never guesses.
+- A statement whose rows don't add up to its own totals, or a fund row whose
+  units × NAV don't give its value, is refused as unreadable (#968). A
+  misread row would give a wrong check.
 - A statement that holds no demat holdings says so.
 - A statement older than CogVest's earliest record is compared, but warns that
   CogVest's history starts later.
