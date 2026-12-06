@@ -216,8 +216,9 @@ today's.
   (`familySummaryFixture.test-only-key.txt`; its recipient is
   `familySummaryFixture.test-recipient.txt`). Jest checks it with
   `age-encryption`. The Kinfile side checked it with the official `age` CLI
-  v1.4.0 on 6 December 2026 (byte-for-byte match); CI doesn't download the
-  CLI.
+  v1.4.0 on 6 December 2026 (byte-for-byte match). CI repeats that check on
+  every run: it downloads the CLI v1.4.0 release, verifies its SHA-256, and
+  compares the decrypted file with the JSON byte for byte.
 
 | Version | Since | Fixture |
 | --- | --- | --- |
