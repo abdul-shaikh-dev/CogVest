@@ -99,7 +99,6 @@ appId: ${APP_ID}
     visible:
       id: family-summary-message
     timeout: 60000
-- assertVisible:
-    id: family-summary-message
-    text: 'Saved cogvest-family-summary-\d{4}-\d{2}-\d{2}\.json\.age\. Open it in Kinfile to import it\.'
+# selector: the confirmation and file name are under test
+- assertVisible: 'Saved cogvest-family-summary-\d{4}-\d{2}-\d{2}\.json\.age\. Open it in Kinfile to import it\.'
 - takeScreenshot: .expo/family-summary-saved
