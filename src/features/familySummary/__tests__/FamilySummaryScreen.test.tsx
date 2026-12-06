@@ -1,4 +1,4 @@
-import { fireEvent, render, waitFor } from "@testing-library/react-native";
+import { act, fireEvent, render, waitFor } from "@testing-library/react-native";
 
 import { FamilySummaryScreen } from "@/src/features/familySummary/FamilySummaryScreen";
 import { createFamilySummaryService, FamilySummarySaveError } from "@/src/services/familySummary";
@@ -94,6 +94,19 @@ describe("FamilySummaryScreen (#966)", () => {
     await fireEvent.press(screen.getByTestId("family-summary-save"));
     await waitFor(() => expect(screen.getByTestId("family-summary-message"))
       .toHaveTextContent("Saved cogvest-family-summary-2026-12-06.json.age. Open it in Kinfile to import it."));
+  });
+
+  it("starts one save for a double tap", async () => {
+    const { service, store } = setup({ savedKey: key });
+    let finish: (name: string) => void = () => undefined;
+    const save = jest.spyOn(service, "save").mockImplementation(() => new Promise((resolve) => { finish = resolve; }));
+    const screen = await render(<FamilySummaryScreen now={now} onBack={jest.fn()} service={service} store={store} />);
+    const button = screen.getByTestId("family-summary-save");
+    await fireEvent.press(button);
+    await fireEvent.press(button);
+    await act(async () => finish("cogvest-family-summary-2026-12-06.json.age"));
+    expect(screen.getByTestId("family-summary-message")).toBeTruthy();
+    expect(save).toHaveBeenCalledTimes(1);
   });
 
   it("shows a plain error when the save fails", async () => {

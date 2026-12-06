@@ -1,5 +1,5 @@
 import Constants from "expo-constants";
-import { useMemo, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 import { StyleSheet, View } from "react-native";
 import type { StoreApi } from "zustand/vanilla";
 
@@ -52,6 +52,8 @@ export function FamilySummaryScreen({ now = new Date(), onBack, service = getFam
   const [problem, setProblem] = useState<string>();
   const [message, setMessage] = useState<string>();
   const [busy, setBusy] = useState(false);
+  // A second tap before the button disables must not start a second file.
+  const saving = useRef(false);
   const [confirmRemove, setConfirmRemove] = useState(false);
 
   useFocusedBackHandler(() => {
@@ -126,7 +128,8 @@ export function FamilySummaryScreen({ now = new Date(), onBack, service = getFam
   };
 
   const save = async () => {
-    if (!key) return;
+    if (!key || saving.current) return;
+    saving.current = true;
     setBusy(true);
     setProblem(undefined);
     setMessage(undefined);
@@ -136,6 +139,7 @@ export function FamilySummaryScreen({ now = new Date(), onBack, service = getFam
     } catch (error) {
       setProblem(failureText(error, "The summary couldn't be saved. Try again."));
     } finally {
+      saving.current = false;
       setBusy(false);
     }
   };

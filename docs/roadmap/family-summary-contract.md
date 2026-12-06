@@ -25,15 +25,20 @@ include your transactions."
 1. **Kinfile import key.** The first time, CogVest asks for the key Kinfile
    shows for imports. You either pick the text file Kinfile saves
    (`kinfile-import-key.txt`, one `age1pq1…` line) or paste it. CogVest checks
-   the `age1pq1` prefix and shape, stores only this public recipient, and shows
-   its fingerprint. The fingerprint is the first 8 and last 8 characters joined
+   the `age1pq1` prefix and shape and shows its fingerprint; the key is saved
+   only after you choose **Use this key**. It stores only this public
+   recipient, on this phone: like App lock, it is never in a backup file and a
+   restore never replaces it. The fingerprint is the first 8 and last 8 characters joined
    by "…" (for example `age1pq1t…pgcp52ug`). Kinfile shows the same, so you can
    compare. You can replace or remove the key later.
 2. **Preview.** The screen shows what will be included: row counts by group,
    the INR total as of today, and the groups left out (crypto and futures
    accounts).
-3. **Save.** The system folder picker opens, and the file is written as
-   `cogvest-family-summary-YYYY-MM-DD.json.age`.
+3. **Save.** The summary is encrypted first; then the system folder picker
+   opens, and the file is written as
+   `cogvest-family-summary-YYYY-MM-DD.json.age` (Android adds " (1)" when the
+   name is taken, and the confirmation shows the name it got). CogVest reads
+   the file back and compares the bytes before confirming.
 4. **Confirmation.** The screen confirms the file name. Cancelling at any step
    writes nothing.
 
@@ -208,7 +213,12 @@ today's.
   (`src/testing/familySummaryFixture.v1.json`) and an encrypted copy
   (`src/testing/familySummaryFixture.v1.test.age`). A test regenerates the
   plaintext from the synthetic seed and compares. The encrypted copy decrypts
-  with the `age` CLI v1.4.0 and the test-only key committed next to it.
+  with the test-only key committed next to it
+  (`familySummaryFixture.test-only-key.txt`; its recipient is
+  `familySummaryFixture.test-recipient.txt`). Jest checks it with
+  `age-encryption`. The Kinfile side checked it with the official `age` CLI
+  v1.4.0 on 6 December 2026 (byte-for-byte match); CI doesn't download the
+  CLI.
 
 | Version | Since | Fixture |
 | --- | --- | --- |
