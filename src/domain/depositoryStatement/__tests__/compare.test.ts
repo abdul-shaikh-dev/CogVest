@@ -46,7 +46,7 @@ describe("depository statement check (#952)", () => {
       ],
     );
 
-    expect(result.counts).toEqual({ different: 1, matches: 2, onlyCogVest: 1, onlyStatement: 1 });
+    expect(result.counts).toEqual({ different: 1, likelySame: 0, matches: 2, onlyCogVest: 1, onlyStatement: 1 });
     expect(result.rows).toEqual([
       { assetIds: ["b"], cogvestQuantity: 100, isin: "INE000B01012", kind: "different", name: "DIFFERENT LTD", section: "demat", statementQuantity: 120 },
       { isin: "INE000C01013", kind: "onlyStatement", name: "MISSING LTD", section: "demat", statementQuantity: 20 },
@@ -55,6 +55,39 @@ describe("depository statement check (#952)", () => {
       // Two folios of one fund add up.
       { assetIds: ["d"], isin: "INF000D01014", kind: "matches", name: "Two Folio Fund", quantity: 300.5, section: "fund" },
     ]);
+  });
+
+  it("pairs a statement line with a holding that has no ISIN and the same units (#970)", () => {
+    const result = check([stock("e"), stock("f", undefined, { name: "Synthetic Missing" })], [
+      trade("e", "buy", "2025-03-10", 5),
+      trade("f", "buy", "2025-03-10", 20),
+    ]);
+
+    expect(result.counts).toMatchObject({ likelySame: 1, onlyCogVest: 1 });
+    expect(result.rows.find((row) => row.kind === "likelySame")).toEqual({
+      assetId: "f", cogvestName: "Synthetic Missing", isin: "INE000C01013", kind: "likelySame", name: "MISSING LTD",
+      quantity: 20, section: "demat",
+    });
+    // Nothing is saved by the check itself.
+    expect(result.rows.some((row) => row.kind === "onlyStatement" && row.isin === "INE000C01013")).toBe(false);
+  });
+
+  it("never pairs when it's ambiguous or the holding already has an ISIN", () => {
+    // Two holdings with the statement line's units.
+    const two = check([stock("f"), stock("g")], [trade("f", "buy", "2025-03-10", 20), trade("g", "buy", "2025-03-10", 20)]);
+    expect(two.counts).toMatchObject({ likelySame: 0, onlyCogVest: 2 });
+    // Units that differ.
+    const differ = check([stock("f")], [trade("f", "buy", "2025-03-10", 19)]);
+    expect(differ.counts).toMatchObject({ likelySame: 0, onlyCogVest: 1 });
+    // A holding with another ISIN saved is a different security.
+    const saved = check([stock("f", "INE000Z09999")], [trade("f", "buy", "2025-03-10", 20)]);
+    expect(saved.counts).toMatchObject({ likelySame: 0, onlyCogVest: 1 });
+    // Two statement lines with the same units as the one holding.
+    const twoLines = checkStatement({
+      assets: [stock("f")], openingPositions: [], trades: [trade("f", "buy", "2025-03-10", 20)],
+      statement: { ...statement, demat: [...statement.demat, { isin: "INE000Y01019", name: "OTHER LTD", price: 10, quantity: 20, value: 200 }] },
+    });
+    expect(twoLines.counts).toMatchObject({ likelySame: 0 });
   });
 
   it("counts records up to the statement date only, with splits applied", () => {

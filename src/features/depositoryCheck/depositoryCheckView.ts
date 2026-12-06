@@ -19,6 +19,7 @@ export function summaryText(check: StatementCheck) {
   const parts = [
     `${counts.matches} match`,
     counts.different ? `${counts.different} different` : null,
+    counts.likelySame ? `${counts.likelySame} likely the same` : null,
     counts.onlyStatement ? `${counts.onlyStatement} only on the statement` : null,
     counts.onlyCogVest ? `${counts.onlyCogVest} only in CogVest` : null,
   ].filter(Boolean);
@@ -26,7 +27,7 @@ export function summaryText(check: StatementCheck) {
 }
 
 export function allMatch(check: StatementCheck) {
-  return check.counts.different + check.counts.onlyStatement + check.counts.onlyCogVest === 0;
+  return check.counts.different + check.counts.likelySame + check.counts.onlyStatement + check.counts.onlyCogVest === 0;
 }
 
 export function rowMeta(row: StatementCheckRow) {
@@ -39,6 +40,8 @@ export function rowMeta(row: StatementCheckRow) {
       return `Statement ${unitsText(row.statementQuantity)} · ${row.isin}`;
     case "onlyCogVest":
       return `CogVest ${unitsText(row.cogvestQuantity)} · ${row.isin ?? "no ISIN saved"}`;
+    case "likelySame":
+      return `${unitsText(row.quantity)} on both · ${row.isin}`;
   }
 }
 
@@ -46,6 +49,8 @@ export const differentHelp =
   "Usually a bonus, split, merger, transfer, or an import not done yet. Open the holding to check its records.";
 export const onlyCogVestHelp =
   "Not on the statement: often a sale or transfer that wasn't recorded, or a holding with no ISIN saved.";
+export const likelySameHelp =
+  "The units agree, but the CogVest holding has no ISIN saved. Save the statement's ISIN on it to match them.";
 export const onlyStatementHelp =
   "Add it with what you paid, or link it to a holding you already have that has no ISIN saved.";
 
