@@ -98,16 +98,21 @@ export function useDepositoryCheck({ pickFile, readStatement, store }: Depositor
     }
   }
 
-  function link(assetId: string) {
+  /** Saves a statement ISIN on a holding that has none. */
+  function saveIsin(assetId: string, isin: string) {
     const asset = portfolio.assets.find((candidate) => candidate.id === assetId);
-    if (!asset || !linkIsin) return;
+    if (!asset || normalizedIsin(asset.isin)) return;
     try {
-      store.getState().updateAsset({ ...asset, isin: linkIsin });
-      setLinkIsin(null);
+      store.getState().updateAsset({ ...asset, isin });
     } catch {
       setProblem("That holding couldn't be linked. Nothing was changed.");
-      setLinkIsin(null);
     }
+  }
+
+  function link(assetId: string) {
+    if (!linkIsin) return;
+    saveIsin(assetId, linkIsin);
+    setLinkIsin(null);
   }
 
   function startOver() {
@@ -119,6 +124,6 @@ export function useDepositoryCheck({ pickFile, readStatement, store }: Depositor
 
   return {
     check, checkFailed, choose, earliestRecord, file, link, linkCandidates, linkIsin, password, problem, read, reading,
-    setLinkIsin, setPassword, startOver,
+    saveIsin, setLinkIsin, setPassword, startOver,
   };
 }

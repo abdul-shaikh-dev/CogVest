@@ -24,7 +24,21 @@ export type StatementCheckRow =
     assetIds: string[];
   }
   | { kind: "onlyStatement"; isin: string; name: string; section: StatementSection; statementQuantity: number }
-  | { kind: "onlyCogVest"; assetId: string; name: string; isin: string | null; cogvestQuantity: number };
+  | { kind: "onlyCogVest"; assetId: string; name: string; isin: string | null; cogvestQuantity: number }
+  /**
+   * A statement line and a CogVest holding with no ISIN saved, with the same
+   * units, and the only such pair either way (#970): most likely one holding
+   * added by search. Saving the ISIN makes it a match.
+   */
+  | {
+    kind: "likelySame";
+    isin: string;
+    name: string;
+    section: StatementSection;
+    quantity: number;
+    assetId: string;
+    cogvestName: string;
+  };
 
 export type StatementCheck = {
   asOf: string;
@@ -116,9 +130,40 @@ export function checkStatement({
     rows.push({ assetId: asset.id, cogvestQuantity: quantity.toNumber(), isin, kind: "onlyCogVest", name: asset.name });
   }
 
-  const order: Record<StatementCheckRow["kind"], number> = { different: 0, onlyStatement: 1, onlyCogVest: 2, matches: 3 };
+  pairLikelySame(rows);
+  const order: Record<StatementCheckRow["kind"], number> = { different: 0, likelySame: 1, onlyStatement: 2, onlyCogVest: 3, matches: 4 };
   rows.sort((a, b) => order[a.kind] - order[b.kind] || a.name.localeCompare(b.name));
-  const counts = { different: 0, matches: 0, onlyCogVest: 0, onlyStatement: 0 };
+  const counts = { different: 0, likelySame: 0, matches: 0, onlyCogVest: 0, onlyStatement: 0 };
   for (const row of rows) counts[row.kind] += 1;
   return { asOf: statement.asOf, counts, rows };
+}
+
+type Row<Kind extends StatementCheckRow["kind"]> = Extract<StatementCheckRow, { kind: Kind }>;
+
+/**
+ * Pairs a statement-only line with a CogVest holding that has no ISIN saved
+ * when their units agree and neither has another candidate. Anything
+ * ambiguous stays as it is, with its Add and Link options.
+ */
+function pairLikelySame(rows: StatementCheckRow[]) {
+  const sameUnits = (a: number, b: number) => isWithinQuantum(decimal(a), decimal(b), quantityQuantum);
+  const onlyStatement = rows.filter((row): row is Row<"onlyStatement"> => row.kind === "onlyStatement");
+  const unsaved = rows.filter((row): row is Row<"onlyCogVest"> => row.kind === "onlyCogVest" && row.isin === null);
+  for (const line of onlyStatement) {
+    const holdings = unsaved.filter((row) => sameUnits(row.cogvestQuantity, line.statementQuantity));
+    if (holdings.length !== 1) continue;
+    const [holding] = holdings;
+    const lines = onlyStatement.filter((row) => sameUnits(row.statementQuantity, holding.cogvestQuantity));
+    if (lines.length !== 1) continue;
+    rows.splice(rows.indexOf(line), 1, {
+      assetId: holding.assetId,
+      cogvestName: holding.name,
+      isin: line.isin,
+      kind: "likelySame",
+      name: line.name,
+      quantity: line.statementQuantity,
+      section: line.section,
+    });
+    rows.splice(rows.indexOf(holding), 1);
+  }
 }

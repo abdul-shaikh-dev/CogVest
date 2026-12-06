@@ -56,7 +56,7 @@ describe("depository statement check screen (#952)", () => {
     await readWith(screen, "SYNTHETIC");
 
     await waitFor(() => expect(screen.getByTestId("depository-check-summary"))
-      .toHaveTextContent(/^As on 30 Sept? 2026: 4 match · 1 different · 2 only on the statement · 1 only in CogVest$/u));
+      .toHaveTextContent(/^As on 30 Sept? 2026: 4 match · 1 different · 1 likely the same · 1 only on the statement$/u));
     expect(readStatement).toHaveBeenCalledWith({ password: "SYNTHETIC", source: { name: "statement.pdf", size: 1, uri: "file:///statement.pdf" } });
     expect(screen.getByTestId("depository-row-INE000P02020")).toHaveTextContent(/Statement 1,250 units · CogVest 1,200 units/u);
     expect(JSON.stringify(store.getState().assets)).toBe(before);
@@ -94,10 +94,33 @@ describe("depository statement check screen (#952)", () => {
     await waitFor(() => expect(screen.getByTestId("depository-check-problem")).toHaveTextContent(/isn't a CDSL statement/u));
   });
 
-  it("links a statement line to a holding with no ISIN, and the check updates", async () => {
+  it("pairs a holding with no ISIN and the same units, and saves the ISIN only when asked (#970)", async () => {
     const { screen, store } = await open();
     await readWith(screen, "SYNTHETIC");
+    await waitFor(() => screen.getByTestId("depository-check-likely-same"));
+
+    // The statement's 10 units of SAMPLE MOTORS and CogVest's 10 units with no ISIN.
+    expect(screen.getByTestId("depository-row-INE000M03030")).toHaveTextContent(/SAMPLE MOTORS LIMITED/u);
+    expect(screen.getByTestId("depository-row-INE000M03030")).toHaveTextContent(/In CogVest as Synthetic motors/u);
+    expect(screen.getByTestId("depository-row-INE000M03030")).toHaveTextContent(/10 units on both/u);
+    expect(store.getState().assets.find((asset) => asset.id === "motors")?.isin).toBeUndefined();
+
+    await fireEvent.press(screen.getByTestId("depository-save-isin-INE000M03030"));
+    expect(store.getState().assets.find((asset) => asset.id === "motors")?.isin).toBe("INE000M03030");
+    await waitFor(() => expect(screen.getByTestId("depository-check-summary"))
+      .toHaveTextContent(/^As on 30 Sept? 2026: 5 match · 1 different · 1 only on the statement$/u));
+  });
+
+  it("links a statement line to a holding with no ISIN, and the check updates", async () => {
+    const store = setup();
+    // Units that don't agree: no pairing is suggested.
+    store.setState({
+      trades: store.getState().trades.map((trade) => trade.assetId === "motors" ? { ...trade, quantity: 8, totalValue: 800 } : trade),
+    });
+    const { screen } = await open(store);
+    await readWith(screen, "SYNTHETIC");
     await waitFor(() => screen.getByTestId("depository-link-INE000M03030"));
+    expect(screen.queryByTestId("depository-check-likely-same")).toBeNull();
 
     await fireEvent.press(screen.getByTestId("depository-link-INE000M03030"));
     // Only holdings without an ISIN are offered.
@@ -106,7 +129,7 @@ describe("depository statement check screen (#952)", () => {
 
     expect(store.getState().assets.find((asset) => asset.id === "motors")?.isin).toBe("INE000M03030");
     await waitFor(() => expect(screen.getByTestId("depository-check-summary"))
-      .toHaveTextContent(/^As on 30 Sept? 2026: 5 match · 1 different · 1 only on the statement$/u));
+      .toHaveTextContent(/^As on 30 Sept? 2026: 4 match · 2 different · 1 only on the statement$/u));
   });
 
   it("opens Add Holding with the statement's name, units and ISIN", async () => {

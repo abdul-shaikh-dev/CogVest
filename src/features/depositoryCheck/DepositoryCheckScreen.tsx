@@ -23,6 +23,7 @@ import { createThemedStyles, spacing } from "@/src/theme";
 import {
   allMatch,
   differentHelp,
+  likelySameHelp,
   onlyCogVestHelp,
   olderThanRecordsText,
   onlyStatementHelp,
@@ -132,6 +133,24 @@ export function DepositoryCheckScreen({
                 {rowsOf("different").map((row) => (
                   <GroupedListRow icon="git-compare-outline" key={rowKey(row)} meta={rowMeta(row)}
                     onPress={() => onOpenHolding(row.assetIds[0])} testID={`depository-row-${row.isin}`} title={row.name} />
+                ))}
+              </PremiumCard>
+            ) : null}
+
+            {check.counts.likelySame ? (
+              <PremiumCard section testID="depository-check-likely-same">
+                <SectionHeader title="Likely the same" />
+                <AppText color="secondary" variant="caption">{likelySameHelp}</AppText>
+                {rowsOf("likelySame").map((row) => (
+                  <View key={rowKey(row)} style={styles.fixRow} testID={`depository-row-${row.isin}`}>
+                    <AppText weight="bold">{row.name}</AppText>
+                    <AppText color="secondary" variant="caption">In CogVest as {row.cogvestName}</AppText>
+                    <AppText color="secondary" variant="caption">{rowMeta(row)}</AppText>
+                    <View style={styles.fixActions}>
+                      <AppButton onPress={() => state.saveIsin(row.assetId, row.isin)}
+                        testID={`depository-save-isin-${row.isin}`} title="Save ISIN" variant="secondary" />
+                    </View>
+                  </View>
                 ))}
               </PremiumCard>
             ) : null}
