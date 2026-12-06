@@ -46,6 +46,22 @@ jobs:
       - name: Test
         run: npm test -- --runInBand
 
+      # The family summary fixture must open with the official age tool, as
+      # the Kinfile app reads it (#966). The download is pinned by checksum.
+      - name: The age command-line tool opens the family summary fixture
+        env:
+          AGE_SHA256: 63d2f666efd5456eff86c956449ecb322f2b6eb6c5a5af4714ebb318650867cd
+        run: |
+          workdir=$(mktemp -d)
+          curl -fsSLo "$workdir/age.tar.gz" https://github.com/FiloSottile/age/releases/download/v1.4.0/age-v1.4.0-linux-amd64.tar.gz
+          echo "$AGE_SHA256  $workdir/age.tar.gz" | sha256sum -c -
+          tar -xzf "$workdir/age.tar.gz" -C "$workdir"
+          dir=src/testing
+          "$workdir/age/age" -d -i "$dir/familySummaryFixture.test-only-key.txt" \
+            -o "$workdir/decrypted.json" "$dir/familySummaryFixture.v1.test.age"
+          cmp "$workdir/decrypted.json" "$dir/familySummaryFixture.v1.json"
+          echo "age CLI: the encrypted fixture matches familySummaryFixture.v1.json byte for byte"
+
       - name: Expo doctor
         run: npm run doctor
 
