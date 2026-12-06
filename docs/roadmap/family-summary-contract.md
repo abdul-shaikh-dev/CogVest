@@ -1,8 +1,7 @@
 # Summary for Family Contract (#966)
 
-Status: **draft, agreed with the Kinfile app.** The owner approved the #966
-issue and chose to start it on 6 December 2026; this exact text is reviewed by
-the owner in the pull request.
+Status: **approved** by the owner on 6 December 2026 (PR #974), and agreed
+with the Kinfile app.
 
 ## Purpose
 
