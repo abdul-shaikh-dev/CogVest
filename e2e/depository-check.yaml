@@ -1,7 +1,7 @@
 appId: ${APP_ID}
 ---
 # Depository statement check (#952): the synthetic CDSL statement against an
-# isolated synthetic portfolio, then one link fix.
+# isolated synthetic portfolio, then saves the ISIN on the likely-same holding.
 - launchApp:
     clearState: true
 - extendedWaitUntil:
@@ -28,17 +28,16 @@ appId: ${APP_ID}
 - extendedWaitUntil:
     visible:
       id: depository-check-summary
-      text: '.*: 4 match · 1 different · 2 only on the statement · 1 only in CogVest'
+      text: '.*: 4 match · 1 different · 1 likely the same · 1 only on the statement'
     timeout: 15000
 - assertVisible:
     id: depository-row-INE000P02020
+# The holding with no ISIN and the same units pairs as likely the same (#970).
 - scrollUntilVisible:
     element:
-      id: depository-link-INE000M03030
+      id: depository-save-isin-INE000M03030
 - tapOn:
-    id: depository-link-INE000M03030
-- tapOn:
-    id: depository-link-to-dcqa-motors
+    id: depository-save-isin-INE000M03030
 # selector: the updated counts are under test
 - scrollUntilVisible:
     element:
@@ -48,4 +47,4 @@ appId: ${APP_ID}
     id: depository-check-summary
     text: '.*: 5 match · 1 different · 1 only on the statement'
 - assertNotVisible:
-    id: depository-link-INE000M03030
+    id: depository-save-isin-INE000M03030
