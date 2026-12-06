@@ -29,13 +29,14 @@ function fixture() {
     });
   return store;
 }
-describe("Holding duration screen", () => {
+describe("Holding duration screen (#972)", () => {
   it("recomputes corrected dates and deleted records without stale results", async () => {
     const store = fixture();
     const screen = await render(
       <HoldingDurationScreen store={store} now={now} onClose={jest.fn()} />,
     );
-    expect(screen.getByText("More than 12 months recorded")).toBeTruthy();
+    expect(screen.getByText("All long-term")).toBeTruthy();
+    expect(screen.getByTestId("duration-summary")).toHaveTextContent(/1 of 1 holding fully long-term/u);
     await act(() =>
       store.setState({
         openingPositions: [
@@ -43,11 +44,25 @@ describe("Holding duration screen", () => {
         ],
       }),
     );
-    expect(screen.getByText("Within the 12-month reference")).toBeTruthy();
-    expect(screen.getByText("38 days recorded")).toBeTruthy();
+    expect(screen.getByText("All short-term")).toBeTruthy();
+    expect(screen.getByText(/^All long-term on 02 Aug 2027$/u)).toBeTruthy();
     await act(() => store.setState({ openingPositions: [] }));
-    expect(screen.getByText("No stock or ETF holdings")).toBeTruthy();
+    expect(screen.getByText("No holdings with a holding period")).toBeTruthy();
     expect(screen.queryByText("Example stock")).toBeNull();
+  });
+  it("splits several purchases and a sale into long-term and short-term units", async () => {
+    const store = fixture();
+    const state = store.getState();
+    state.addTrade({ id: "b1", assetId: "a", type: "buy", date: "2026-03-12", quantity: 30, pricePerUnit: 100, totalValue: 3000 });
+    state.addTrade({ id: "b2", assetId: "a", type: "buy", date: "2026-08-01", quantity: 8, pricePerUnit: 100, totalValue: 800 });
+    state.addTrade({ id: "s1", assetId: "a", type: "sell", date: "2026-08-20", quantity: 5, pricePerUnit: 120, totalValue: 600 });
+    const screen = await render(
+      <HoldingDurationScreen store={store} now={now} onClose={jest.fn()} />,
+    );
+    // The 1 opening unit and 4 of March's are sold first: 26 + 8 short-term remain.
+    expect(screen.getByText("All short-term")).toBeTruthy();
+    expect(screen.getByText(/^26 units turn long-term on 13 Mar 2027$/u)).toBeTruthy();
+    expect(screen.getByText(/34 held · Listed equity \(suggested\) · long-term after 12 months/u)).toBeTruthy();
   });
   it("masks names and dates, suppresses Minimal analysis and has a safe exit", async () => {
     const store = fixture();
@@ -57,14 +72,13 @@ describe("Holding duration screen", () => {
     );
     await fireEvent.press(screen.getByTestId("duration-mask"));
     expect(screen.queryByText("Example stock")).toBeNull();
-    expect(screen.queryByText("01 Jan 2025")).toBeNull();
-    expect(screen.queryByText("08 Sep 2026")).toBeNull();
+    expect(screen.queryByText("All long-term")).toBeNull();
     await act(() => store.getState().updatePreferences({ displayMode: "minimal" }));
     expect(screen.getByText("Optional analysis is paused")).toBeTruthy();
     await fireEvent.press(screen.getByTestId("duration-back"));
     expect(onClose).toHaveBeenCalledTimes(1);
   });
-  it("does not trust the legacy tax flag or unknown ETF classification", async () => {
+  it("covers ETFs with their suggested category instead of refusing them", async () => {
     const store = fixture();
     store.setState({
       assets: [
@@ -72,16 +86,15 @@ describe("Holding duration screen", () => {
           ...store.getState().assets[0],
           assetClass: "etf",
           instrumentType: "etf",
-          isTaxEligible: true,
         },
       ],
     });
     const screen = await render(
       <HoldingDurationScreen store={store} now={now} onClose={jest.fn()} />,
     );
-    expect(screen.getByText("Comparison unavailable")).toBeTruthy();
-    expect(screen.queryByText("More than 12 months recorded")).toBeNull();
-    expect(screen.queryByText(/days recorded/)).toBeNull();
+    expect(screen.getByText("All long-term")).toBeTruthy();
+    expect(screen.getByText(/Equity-oriented fund \(suggested\)/u)).toBeTruthy();
+    expect(screen.queryByText(/Comparison unavailable/u)).toBeNull();
   });
   it("handles unavailable external guidance without crashing", async () => {
     const open = jest

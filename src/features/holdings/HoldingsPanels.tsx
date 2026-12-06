@@ -364,7 +364,7 @@ export function PortfolioInsightsPanel({
         {onOpenDuration ? (
           <GroupedListRow
             icon="time-outline"
-            meta="How long each holding has been held"
+            meta="Long-term and short-term units in each holding"
             showChevron
             testID="holdings-duration-button"
             title="Holding duration"
