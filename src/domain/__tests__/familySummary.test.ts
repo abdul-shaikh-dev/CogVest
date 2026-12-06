@@ -3,7 +3,7 @@ import path from "node:path";
 
 import {
   createFamilySummary, familySummaryAssetGroup, familySummaryFileName, familySummaryGroups, familySummaryJson,
-  familySummaryPreview, type FamilySummaryRow,
+  familySummaryPreview, localTimestamp, type FamilySummaryRow,
 } from "@/src/domain/familySummary";
 import { calculateHoldings } from "@/src/domain/calculations/holdings";
 import type { InstrumentType } from "@/src/types";
@@ -12,7 +12,9 @@ import { familySummarySeed } from "@/src/testing/familySummaryFixture";
 // Synthetic data only (#966). The committed v1 fixture is regenerated from the seed.
 const fixturePath = path.join(__dirname, "../../testing/familySummaryFixture.v1.json");
 
-const summary = () => createFamilySummary(familySummarySeed());
+// createdAt is local time with its offset, so it alone depends on the time zone (CI also runs in UTC).
+const fixtureCreatedAt = "2026-12-06T10:00:00.000+05:30";
+const summary = () => ({ ...createFamilySummary(familySummarySeed()), createdAt: fixtureCreatedAt });
 const byKey = (key: string) => {
   const found = summary().rows.find((row) => row.key === key);
   if (!found) throw new Error(`no row ${key}`);
@@ -30,13 +32,21 @@ describe("family summary (#966)", () => {
   it("writes the v1 header and only the INR rows into the total", () => {
     const result = summary();
     expect(result).toMatchObject({
-      appVersion: "1.0.48", asOf: "2026-12-06", baseCurrency: "INR", createdAt: "2026-12-06T10:00:00.000+05:30",
+      appVersion: "1.0.48", asOf: "2026-12-06", baseCurrency: "INR",
       format: "cogvest-family-summary", formatVersion: 1,
     });
     expect(result.totals.excludedGroups).toEqual(["crypto", "futuresAccounts"]);
     const inr = result.rows.filter((row) => row.inrValue !== null).reduce((sum, row) => sum + (row.inrValue ?? 0), 0);
     expect(result.totals.inrValue).toBeCloseTo(inr, 2);
     expect(result.totals.rowsWithoutInrValue).toBe(result.rows.filter((row) => row.inrValue === null).length);
+  });
+
+  it("writes createdAt as local time with its offset, for the same instant", () => {
+    const now = familySummarySeed().now;
+    const createdAt = createFamilySummary(familySummarySeed()).createdAt;
+    expect(createdAt).toBe(localTimestamp(now));
+    expect(createdAt).toMatch(/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}[+-]\d{2}:\d{2}$/u);
+    expect(new Date(createdAt).getTime()).toBe(now.getTime());
   });
 
   it("covers every group, and every row has every field", () => {
