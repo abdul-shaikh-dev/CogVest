@@ -4,6 +4,29 @@ Record every full-tier run (weekly and before a release gate) and any smoke run
 used as PR evidence. Newest first. See [`maestro-e2e.md`](maestro-e2e.md) for
 the run cadence.
 
+## 2026-12-06: Targeted flows and smoke tier for 1.0.48, all passing after 1 flow fix
+
+The owner chose targeted flows over the full tier for this preview: the full
+tier ran the day before (2026-12-05), and only #960, #964, #966, #968, #970
+and #972 landed since. The next weekly full tier is due around 2026-12-12.
+
+- Build: E2E APK (release config, QA harness on) for x86_64, built from
+  `release/1.0.48-preview` 35cdcb4b (main 5a2fb259 plus the version bump) in
+  the build worktree.
+- Emulator `CogVest_UX_Proof`, API 36, 1280x2856 at 480 dpi, font scale 1.0.
+- Targeted flows for the changed areas: `depository-check`,
+  `holding-duration`, `family-summary`, `import-file-picker`,
+  `import-file-pdf-choice`, `import-file-share`. Five passed;
+  `depository-check` failed.
+- Smoke tier: 16 passed, 13m 23s.
+
+`depository-check` was a stale flow, not an app defect. The CDSL fixture gained
+an ETF in #968, and #970 pairs the no-ISIN holding with the same units as
+"likely the same" instead of listing it on both sides. The flow now expects
+"4 match · 1 different · 1 likely the same · 1 only on the statement", taps
+Save ISIN, and expects "5 match · 1 different · 1 only on the statement". Rerun
+with the fix, same APK and emulator: passed, 0m 29s.
+
 ## 2026-12-05: Full tier for 1.0.47, 89 flows, all passing after 4 flow fixes
 
 First full tier since 28 November; the design pass, #902 and #904 to #955
