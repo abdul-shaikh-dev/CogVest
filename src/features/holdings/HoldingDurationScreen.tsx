@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { Linking, StyleSheet, View } from "react-native";
 import type { StoreApi } from "zustand/vanilla";
 import {
@@ -10,16 +10,14 @@ import {
   ScreenContainer,
   ScreenHeader,
 } from "@/src/components/common";
-import { calculateHoldings } from "@/src/domain/calculations";
-import {
-  getHoldingDuration,
-  INDIA_HOLDING_DURATION_RULE,
-} from "@/src/domain/calculations/holdingDuration";
+import { buildHoldingTerms } from "@/src/domain/capitalGains";
 import { formatLocalCalendarDate } from "@/src/domain/dates";
 import { formatDate } from "@/src/domain/formatters";
 import { getPortfolioStore, type PortfolioStoreState } from "@/src/store";
 import { spacing, createThemedStyles } from "@/src/theme";
 import { usePortfolioFields } from "@/src/hooks";
+
+import { durationRows, HOLDING_DURATION_SOURCE, summaryText } from "./holdingDurationView";
 
 export function HoldingDurationScreen({
   onClose,
@@ -31,13 +29,19 @@ export function HoldingDurationScreen({
   now?: Date;
 }) {
   const styles = useStyles();
-  const state = usePortfolioFields(store, ["assets", "openingPositions", "preferences", "quoteCache", "trades", "updatePreferences"]);
+  const state = usePortfolioFields(store, ["assets", "openingPositions", "preferences", "trades", "updatePreferences"]);
   const [sourceError, setSourceError] = useState(false);
   const masked = state.preferences.maskWealthValues;
   const minimal = state.preferences.displayMode === "minimal";
-  const holdings = calculateHoldings({ ...state, now }).filter((holding) =>
-    ["stock", "etf"].includes(holding.asset.assetClass),
+  const asOf = formatLocalCalendarDate(now);
+  // The same FIFO lots as Capital gains (#972): units and dates only.
+  const report = useMemo(
+    () => buildHoldingTerms({ assets: state.assets, asOf, openingPositions: state.openingPositions, trades: state.trades }),
+    [asOf, state.assets, state.openingPositions, state.trades],
   );
+  const names = useMemo(() => new Map(state.assets.map((asset) => [asset.id, asset.name])), [state.assets]);
+  const rows = durationRows(report.holdings, names);
+  const empty = rows.length === 0 && report.issues.length === 0;
   return (
     <ScreenContainer scroll testID="holding-duration-screen">
       <View style={styles.content}>
@@ -64,7 +68,7 @@ export function HoldingDurationScreen({
           }
         />
         <AppText color="secondary">
-          Recorded holding time, not a tax eligibility check.
+          Long-term or short-term if sold today, from your purchase records, oldest units first. Not a tax eligibility check.
         </AppText>
         {minimal ? (
           <EmptyState
@@ -78,74 +82,62 @@ export function HoldingDurationScreen({
           <AppText color="secondary">
             Holdings and acquisition dates are hidden while values are masked.
           </AppText>
-        ) : holdings.length === 0 ? (
+        ) : empty ? (
           <EmptyState
-            title="No stock or ETF holdings"
-            message="This optional reference does not apply to cash, crypto, debt or PPF."
+            title="No holdings with a holding period"
+            message="Shares, ETFs, mutual funds and crypto appear here. Cash, deposits, EPF and PPF have no holding period."
             actionLabel="Back to Holdings"
             onAction={onClose}
           />
         ) : (
-          holdings.map(({ asset }) => {
-            const duration = getHoldingDuration({
-              ...state,
-              asset,
-              asOf: formatLocalCalendarDate(now),
-            });
-            return (
+          <>
+            <AppText testID="duration-summary" weight="bold">{summaryText(rows, asOf)}</AppText>
+            {rows.map((row) => (
               <PremiumCard
                 section
-                key={asset.id}
+                key={row.assetId}
                 style={[styles.group, styles.holding]}
-                testID={`duration-${asset.id}`}
+                testID={`duration-${row.assetId}`}
               >
-                <AppText weight="bold">{asset.name}</AppText>
-                {duration.status === "unavailable" ? (
-                  <>
-                    <AppText weight="medium">Comparison unavailable</AppText>
-                    <AppText color="secondary">{duration.reason}</AppText>
-                  </>
-                ) : (
-                  <>
-                    <AppText variant="title" weight="bold">{duration.elapsedDays} days recorded</AppText>
-                    <AppText weight="bold">
-                      {duration.beyondReference
-                        ? `More than ${INDIA_HOLDING_DURATION_RULE.months} months recorded`
-                        : `Within the ${INDIA_HOLDING_DURATION_RULE.months}-month reference`}
-                    </AppText>
-                    <AppText color="secondary">
-                      Acquired {formatDate(duration.acquiredOn)}
-                    </AppText>
-                    <AppText color="secondary">
-                      {INDIA_HOLDING_DURATION_RULE.months}-month anniversary:{" "}
-                      {formatDate(duration.anniversary)}
-                    </AppText>
-                    <AppText color="secondary">
-                      As of {formatDate(duration.observedOn)} · one recorded
-                      acquisition.
-                    </AppText>
-                  </>
-                )}
+                <AppText weight="bold">{row.name}</AppText>
+                <AppText variant="title" weight="bold">{row.headline}</AppText>
+                {row.details.map((line) => (
+                  <AppText key={line}>{line}</AppText>
+                ))}
+                <AppText color="secondary" variant="caption">{row.caption}</AppText>
               </PremiumCard>
-            );
-          })
+            ))}
+            {report.issues.map((issue) => (
+              <PremiumCard
+                section
+                key={issue.assetId}
+                style={[styles.group, styles.holding]}
+                testID={`duration-${issue.assetId}`}
+              >
+                <AppText weight="bold">{names.get(issue.assetId) ?? "Holding"}</AppText>
+                <AppText weight="medium">Couldn&apos;t work out its holding period</AppText>
+                <AppText color="secondary">{issue.message}</AppText>
+              </PremiumCard>
+            ))}
+          </>
         )}
         <PremiumCard section style={styles.group}>
           <AppText weight="bold">About this reference</AppText>
           <AppText color="secondary">
-            {INDIA_HOLDING_DURATION_RULE.jurisdiction} · rules reviewed{" "}
-            {formatDate(INDIA_HOLDING_DURATION_RULE.rulesAsOf)}. The
-            listed-security reference is more than{" "}
-            {INDIA_HOLDING_DURATION_RULE.months} calendar months, not a fixed
-            number of days. Exceptions and your complete transaction history can
-            change tax treatment.
+            {HOLDING_DURATION_SOURCE.jurisdiction} · rules reviewed{" "}
+            {formatDate(HOLDING_DURATION_SOURCE.rulesAsOf)}. Units are matched
+            oldest first, as in Capital gains, with the same tax categories and
+            holding periods: more than 12 calendar months for shares and
+            equity funds, not a fixed number of days. A category marked
+            suggested can be confirmed in Capital gains. Exceptions can change
+            tax treatment.
           </AppText>
           <AppButton
             title="Read official guidance"
             variant="secondary"
             onPress={() => {
               setSourceError(false);
-              void Linking.openURL(INDIA_HOLDING_DURATION_RULE.sourceUrl).catch(
+              void Linking.openURL(HOLDING_DURATION_SOURCE.sourceUrl).catch(
                 () => setSourceError(true),
               );
             }}

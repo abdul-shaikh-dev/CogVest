@@ -29,16 +29,16 @@ appId: ${APP_ID}
     id: "holdings-duration-button"
 - assertVisible:
     id: "holding-duration-screen"
+- assertVisible:
+    id: "duration-summary"
 - assertVisible: "HDFC Bank"
-- assertVisible: "More than 12 months recorded"
-- assertVisible: "[0-9]+ days recorded"
-- assertVisible: "Acquired .*2024"
-- assertVisible: "Nifty 50 ETF"
-- assertVisible: "Comparison unavailable"
+- assertVisible: "All long-term"
+- assertVisible: ".*held · Listed equity.*long-term after 12 months"
+- assertNotVisible: "Comparison unavailable"
 - tapOn:
     id: "duration-mask"
 - assertNotVisible: "HDFC Bank"
-- assertNotVisible: "More than 12 months recorded"
+- assertNotVisible: "All long-term"
 - tapOn:
     id: "duration-mask"
 - tapOn:
