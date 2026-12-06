@@ -85,10 +85,18 @@ function englishLines(text: string) {
     .filter((line) => line.length > 0);
 }
 
-/** The security's name: the text before "#" or before the share class. */
-function securityName(parts: readonly string[]) {
+/**
+ * The security's name: the text before "#" or before the share class. Fund
+ * units in demat read "fund house # fund house MF-scheme", so they take the
+ * scheme after the "#".
+ */
+function securityName(isin: string, parts: readonly string[]) {
   const joined = parts.join(" ").replace(/\s+/gu, " ").trim();
   const hash = joined.indexOf("#");
+  if (isin.startsWith("INF") && hash >= 0) {
+    const scheme = joined.slice(hash + 1).replace(/^.*?\bMF\s*-\s*/u, "").trim();
+    if (scheme) return scheme;
+  }
   const shareClass = /\s*-?\s*EQUITY SHARES\b/u.exec(joined);
   const end = hash >= 0 ? hash : shareClass?.index ?? joined.length;
   return joined.slice(0, end).replace(/[\s-]+$/u, "").trim() || joined;
@@ -113,6 +121,14 @@ function readDemat(lines: readonly string[], dates: Set<string>) {
   let gap: string[] = [];
   let lastLinesAbove = 0;
   let current: { isin: string; parts: string[]; linesAbove: number } | null = null;
+  let last: { holding: StatementHolding; parts: string[] } | null = null;
+  /** The last row's cell lines below its numbers end its name. */
+  const closeLast = () => {
+    if (!last) return;
+    const below = gap.slice(0, Math.min(lastLinesAbove, gap.length));
+    if (below.length > 0) last.holding.name = securityName(last.holding.isin, [...last.parts, ...below]);
+    last = null;
+  };
 
   for (const line of lines) {
     if (dematColumns.test(line) || holdingHeading.test(line)) {
@@ -129,6 +145,7 @@ function readDemat(lines: readonly string[], dates: Set<string>) {
     const total = portfolioValue.exec(line);
     if (total) {
       if (current) throw new Unreadable();
+      closeLast();
       checkTotal(section, total[1]);
       dates.add(isoDate(total, 2));
       holdings.push(...section);
@@ -137,6 +154,7 @@ function readDemat(lines: readonly string[], dates: Set<string>) {
     }
     if (pageBreak.test(line)) {
       if (current) throw new Unreadable();
+      closeLast();
       mode = "columns";
       gap = [];
       lastLinesAbove = 0;
@@ -150,6 +168,7 @@ function readDemat(lines: readonly string[], dates: Set<string>) {
     let rest = line;
     if (isin) {
       if (current) throw new Unreadable();
+      closeLast();
       const above = gap.slice(Math.min(lastLinesAbove, gap.length));
       current = { isin: isin[1], linesAbove: above.length, parts: above };
       rest = isin[2];
@@ -167,13 +186,15 @@ function readDemat(lines: readonly string[], dates: Set<string>) {
     }
     const before = rest.slice(0, numbers.index).trim();
     if (before) current.parts.push(before);
-    section.push({
+    const holding = {
       isin: current.isin,
-      name: securityName(current.parts),
+      name: securityName(current.isin, current.parts),
       price: number(numbers[6]),
       quantity: number(numbers[1]),
       value: number(numbers[7]),
-    });
+    };
+    section.push(holding);
+    last = { holding, parts: current.parts };
     lastLinesAbove = current.linesAbove;
     current = null;
   }

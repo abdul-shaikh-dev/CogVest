@@ -12,7 +12,7 @@ describe("CDSL statement parser (#952, #968)", () => {
       // The current balance counts, pledged units included.
       { isin: "INE000P02020", name: "SAMPLE POWER COMPANY LIMITED", price: 40, quantity: 1250, value: 50000 },
       { isin: "INE000M03030", name: "SAMPLE MOTORS LIMITED", price: 700, quantity: 10, value: 7000 },
-      { isin: "INF000N01AB1", name: "SAMPLE AMC LTD", price: 325, quantity: 300, value: 97500 },
+      { isin: "INF000N01AB1", name: "SAMPLE NIFTY INDEX ETF", price: 325, quantity: 300, value: 97500 },
     ]);
     expect(result.statement.funds).toEqual([
       { isin: "INF000F01CD2", name: "Sample Flexi Cap Fund - Direct Growth", price: 50.1234, quantity: 1000.5, value: 50148.46 },
