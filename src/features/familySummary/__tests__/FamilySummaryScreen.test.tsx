@@ -1,3 +1,6 @@
+import fs from "node:fs";
+import path from "node:path";
+
 import { act, fireEvent, render, waitFor } from "@testing-library/react-native";
 
 import { FamilySummaryScreen } from "@/src/features/familySummary/FamilySummaryScreen";
@@ -12,8 +15,8 @@ jest.mock("expo-router/react-navigation", () => ({
 
 // Synthetic data only (#966). The key is shaped like a Kinfile import key; nothing is really encrypted.
 const now = new Date(2026, 11, 6, 10);
-const key = `age1pq1${"q".repeat(52)}abcdefgh`;
-const fingerprint = "age1pq1q…abcdefgh";
+const key = fs.readFileSync(path.join(__dirname, "../../../testing/familySummaryFixture.test-recipient.txt"), "utf8").trim();
+const fingerprint = "age1pq1t…pgcp52ug";
 
 function setup({
   pickFolder = jest.fn(async () => undefined),

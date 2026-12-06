@@ -56,6 +56,12 @@ describe("family summary encryption (#966)", () => {
     expect(() => parseKinfileImportKey(text)).toThrow(new RegExp(message, "u"));
   });
 
+  it("refuses a key with a bad checksum or cut short before it is saved", () => {
+    const typo = `${recipient.slice(0, -1)}${recipient.endsWith("q") ? "p" : "q"}`;
+    expect(() => parseKinfileImportKey(typo)).toThrow("typo or is cut short");
+    expect(() => parseKinfileImportKey(recipient.slice(0, 40))).toThrow("typo or is cut short");
+  });
+
   it("refuses to encrypt to a key with a bad checksum or cut short", async () => {
     const typo = `${recipient.slice(0, -1)}${recipient.endsWith("q") ? "p" : "q"}`;
     await expect(encryptForKinfile("{}", typo)).rejects.toThrow(KinfileKeyError);

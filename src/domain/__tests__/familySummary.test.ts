@@ -110,9 +110,18 @@ describe("family summary (#966)", () => {
   it("groups cash by institution, with one row for entries without one, and drops zero balances", () => {
     const cash = summary().rows.filter((row) => row.group === "cash");
     expect(cash.map((row) => [row.key, row.institution, row.nativeValue])).toEqual([
-      ["cogvest:cash:sample bank", "Sample Bank", 70000],
+      ["cogvest:cash:label:sample bank", "Sample Bank", 70000],
       ["cogvest:cash:none", null, 12345.67],
     ]);
+  });
+
+  it("never gives a cash label the no-institution key, even a label of \"none\"", () => {
+    const seed = familySummarySeed();
+    const rows = createFamilySummary({ ...seed, cashEntries: [
+      { amount: 10, date: "2026-11-01", id: "x1", institution: "None", label: "Synthetic", purpose: "capitalContribution", type: "addition" },
+      { amount: 20, date: "2026-11-01", id: "x2", label: "Synthetic", purpose: "capitalContribution", type: "addition" },
+    ] }).rows.filter((row) => row.group === "cash");
+    expect(rows.map((row) => row.key)).toEqual(["cogvest:cash:label:none", "cogvest:cash:none"]);
   });
 
   it("keeps open, matured and not-yet-started deposits, and drops closed ones", () => {

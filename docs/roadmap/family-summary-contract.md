@@ -150,7 +150,7 @@ A key is opaque: compare it whole, don't parse it. Its form is:
 | Group | Key |
 | --- | --- |
 | holdings | `cogvest:asset:<asset record id>` |
-| cash | `cogvest:cash:<institution label, trimmed and lower-cased>`, or `cogvest:cash:none` |
+| cash | `cogvest:cash:label:<institution label, trimmed and lower-cased>`, or `cogvest:cash:none` for entries without a label (a label, even "none", can never produce it) |
 | fixed deposits | `cogvest:fixedDeposit:<deposit id>` |
 | PPF | `cogvest:ppf:<account id>` |
 | EPF | `cogvest:epf:<account id>` |

@@ -181,7 +181,7 @@
       "group": "cash",
       "identifiers": {},
       "institution": "Sample Bank",
-      "key": "cogvest:cash:sample bank",
+      "key": "cogvest:cash:label:sample bank",
       "name": "Cash",
       "nativeCurrency": "INR",
       "nativeValue": 70000,

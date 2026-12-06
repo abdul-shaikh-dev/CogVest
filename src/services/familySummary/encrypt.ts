@@ -6,6 +6,7 @@ import "./hermesCrypto";
 import { Encrypter } from "age-encryption";
 
 const recipientPattern = /^age1pq1[0-9a-z]+$/u;
+const typoMessage = "That key has a typo or is cut short. Copy it again from Kinfile.";
 
 export class KinfileKeyError extends Error {}
 
@@ -20,7 +21,13 @@ export function parseKinfileImportKey(text: string) {
   if (!key.startsWith("age1pq1")) {
     throw new KinfileKeyError("That isn't a Kinfile import key. It starts with age1pq1.");
   }
-  if (!recipientPattern.test(key)) throw new KinfileKeyError("That key has a typo or is cut short. Copy it again from Kinfile.");
+  if (!recipientPattern.test(key)) throw new KinfileKeyError(typoMessage);
+  // The library checks the checksum and length; adding a recipient encrypts nothing.
+  try {
+    new Encrypter().addRecipient(key);
+  } catch {
+    throw new KinfileKeyError(typoMessage);
+  }
   return key;
 }
 
@@ -40,7 +47,7 @@ export async function encryptForKinfile(text: string, key: string): Promise<Uint
   try {
     encrypter.addRecipient(key);
   } catch {
-    throw new KinfileKeyError("That key has a typo or is cut short. Copy it again from Kinfile.");
+    throw new KinfileKeyError(typoMessage);
   }
   return encrypter.encrypt(text);
 }

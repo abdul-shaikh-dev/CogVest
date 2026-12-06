@@ -199,7 +199,8 @@ function cashRows(cashEntries: readonly CashEntry[], now: Date, asOf: string) {
   const byInstitution = new Map<string, { label: string | null; entries: CashEntry[] }>();
   for (const entry of cashEntries) {
     const label = entry.institution?.trim() || null;
-    const id = label === null ? "none" : label.toLowerCase();
+    // Labels sit under "label:", so no label can produce the no-institution key.
+    const id = label === null ? "none" : `label:${label.toLowerCase()}`;
     const group = byInstitution.get(id) ?? { entries: [], label };
     group.entries.push(entry);
     byInstitution.set(id, group);

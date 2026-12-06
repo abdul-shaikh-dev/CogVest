@@ -1,11 +1,14 @@
+import fs from "node:fs";
+import path from "node:path";
+
 import { createFamilySummary } from "@/src/domain/familySummary";
 import { createFamilySummaryService, FamilySummarySaveError, KinfileKeyError } from "@/src/services/familySummary";
 import { createMemoryJsonStorage } from "@/src/services/storage";
 import { kinfileImportKeyStorageKey } from "@/src/services/storage/backupKeys";
 import { familySummarySeed } from "@/src/testing/familySummaryFixture";
 
-// Synthetic data only (#966). The key below is shaped like a Kinfile import key; nothing is really encrypted here.
-const key = `age1pq1${"q".repeat(60)}`;
+// Synthetic data only (#966). The test-only Kinfile key; nothing is really encrypted here.
+const key = fs.readFileSync(path.join(__dirname, "../../../testing/familySummaryFixture.test-recipient.txt"), "utf8").trim();
 const encrypted = new Uint8Array([1, 2, 3, 4]);
 const summary = createFamilySummary(familySummarySeed());
 
