@@ -115,7 +115,7 @@ describe("depository statement check screen (#952)", () => {
     await waitFor(() => screen.getByTestId("depository-add-INF000N01AB1"));
 
     await fireEvent.press(screen.getByTestId("depository-add-INF000N01AB1"));
-    expect(onAddHolding).toHaveBeenCalledWith({ isin: "INF000N01AB1", quantity: "300", query: "SAMPLE AMC LTD" });
+    expect(onAddHolding).toHaveBeenCalledWith({ isin: "INF000N01AB1", quantity: "300", query: "SAMPLE NIFTY INDEX ETF" });
     await fireEvent.press(screen.getByTestId("depository-row-INE000P02020"));
     expect(onOpenHolding).toHaveBeenCalledWith("power");
   });
