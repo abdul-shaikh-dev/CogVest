@@ -23,7 +23,8 @@ describe("family summary (#966)", () => {
   it("matches the committed v1 fixture", () => {
     const json = familySummaryJson(summary());
     if (process.env.UPDATE_FAMILY_SUMMARY_FIXTURE === "1") fs.writeFileSync(fixturePath, json);
-    expect(json).toBe(fs.readFileSync(fixturePath, "utf8"));
+    // Git may check the file out with CRLF on Windows.
+    expect(json).toBe(fs.readFileSync(fixturePath, "utf8").replaceAll("\r\n", "\n"));
   });
 
   it("writes the v1 header and only the INR rows into the total", () => {

@@ -83,6 +83,7 @@ const defaultFlows = [
   "e2e/backup-protected.yaml",
   "e2e/backup-reminder.yaml",
   "e2e/auto-backup.yaml",
+  "e2e/family-summary.yaml",
   "e2e/privacy-settings.yaml",
   "e2e/app-lock-unavailable.yaml",
   "e2e/settings-preference-hierarchy.yaml",
@@ -116,6 +117,7 @@ const smokeFlows = [
   "e2e/value-masking.yaml",
   "e2e/persistence.yaml",
   "e2e/backup-roundtrip.yaml",
+  "e2e/family-summary.yaml",
 ];
 const smokeBudgetMs = 15 * 60 * 1000;
 
@@ -236,6 +238,7 @@ const backupRoundtripFlow = "e2e/backup-roundtrip.yaml";
 const backupProtectedFlow = "e2e/backup-protected.yaml";
 const backupReminderFlow = "e2e/backup-reminder.yaml";
 const autoBackupFlow = "e2e/auto-backup.yaml";
+const familySummaryFlow = "e2e/family-summary.yaml";
 // The flow exports into this shared folder and restores from it; see #671.
 const backupQaFolder = "/sdcard/Documents/CogVest-QA";
 const zerodhaTradebookFixtures = [
@@ -293,7 +296,7 @@ if (allowlistAdbPath) {
   }
 }
 
-const backupFolderFlows = new Set([backupRoundtripFlow, backupProtectedFlow, backupReminderFlow, autoBackupFlow]);
+const backupFolderFlows = new Set([backupRoundtripFlow, backupProtectedFlow, backupReminderFlow, autoBackupFlow, familySummaryFlow]);
 
 /** The files a flow picks through the system picker, if any. */
 function flowFixtures(normalized) {

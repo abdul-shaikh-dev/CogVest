@@ -1,0 +1,2 @@
+# TEST ONLY. Synthetic key for the CogVest family-summary fixture. Never use for real data.
+AGE-SECRET-KEY-PQ-1LCK47GG9622SASPHT9UFXSTHE89MJ8DTJSFL0ZEY4VYYMP7P9L4SJA8FMG

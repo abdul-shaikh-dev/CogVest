@@ -1,0 +1,31 @@
+diff --git a/node_modules/age-encryption/dist/io.js b/node_modules/age-encryption/dist/io.js
+index a74534e..b9fbb2b 100644
+--- a/node_modules/age-encryption/dist/io.js
++++ b/node_modules/age-encryption/dist/io.js
+@@ -73,13 +73,24 @@ export async function readAll(stream) {
+     if (!(stream instanceof ReadableStream)) {
+         throw new Error("readAll expects a ReadableStream<Uint8Array>");
+     }
+-    return new Uint8Array(await new Response(stream).arrayBuffer());
++    // Kinfile patch: read with getReader(), not new Response(stream), which
++    // React Native's Response turns into the text "[object ReadableStream]".
++    const reader = stream.getReader();
++    const chunks = [];
++    for (;;) {
++        const { done, value } = await reader.read();
++        if (done)
++            break;
++        chunks.push(value);
++    }
++    return flatten(chunks);
+ }
+ export async function readAllString(stream) {
+     if (!(stream instanceof ReadableStream)) {
+         throw new Error("readAllString expects a ReadableStream<Uint8Array>");
+     }
+-    return await new Response(stream).text();
++    // Kinfile patch: see readAll.
++    return new TextDecoder().decode(await readAll(stream));
+ }
+ export async function read(stream, n) {
+     const reader = stream.getReader();

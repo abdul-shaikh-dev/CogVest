@@ -35,3 +35,10 @@ export const appLockStorageKey = "cogvest:v1:app-lock";
  * never in a backup file and never replaced by a restore.
  */
 export const autoBackupStorageKey = "cogvest:v1:auto-backup";
+
+/**
+ * The Kinfile import key for the family summary (#966): one public age
+ * recipient, never a secret. Device-only like App lock: never in a backup file
+ * and never replaced by a restore.
+ */
+export const kinfileImportKeyStorageKey = "cogvest:v1:kinfile-import-key";
