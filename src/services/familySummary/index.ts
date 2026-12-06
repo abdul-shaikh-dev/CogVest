@@ -14,6 +14,8 @@ export { kinfileKeyFingerprint, KinfileKeyError, parseKinfileImportKey } from ".
 const keyFileMaxBytes = 8 * 1024;
 
 type WritableFile = {
+  /** The name the folder gave it, which can differ when the name is taken ("… (1)"). */
+  name?: string;
   write: (bytes: Uint8Array) => Promise<void> | void;
   bytes: () => Promise<Uint8Array>;
   delete: () => void;
@@ -86,7 +88,7 @@ export function createFamilySummaryService(deps: FamilySummaryServiceDeps) {
         await file.write(encrypted);
         if (!sameBytes(await file.bytes(), encrypted)) throw new Error("The saved file didn't match.");
         written = true;
-        return name;
+        return file.name || name;
       } catch (error) {
         if (file && !written) {
           try {
@@ -118,6 +120,7 @@ export function getFamilySummaryService() {
         createFile: (name: string, mime: string) => {
           const file = directory.createFile(name, mime);
           return {
+            name: file.name,
             bytes: () => file.bytes(),
             delete: () => file.delete(),
             write: (bytes: Uint8Array) => file.write(bytes),

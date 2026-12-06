@@ -305,6 +305,8 @@ function flowFixtures(normalized) {
     [transactionsCsvFlow]: [transactionsCsvFixture],
     [zerodhaTradebookFlow]: zerodhaTradebookFixtures,
     ["e2e/ppf-csv-merge.yaml"]: ["e2e/fixtures/ppf-merge.csv"],
+    // The test-only Kinfile import key (#966).
+    [familySummaryFlow]: ["e2e/fixtures/kinfile-import-key.test.txt"],
     ["e2e/import-file-picker.yaml"]: [transactionsCsvFixture],
     ["e2e/import-file-share.yaml"]: ["e2e/fixtures/ppf-merge.csv"],
     ["e2e/import-file-pdf-choice.yaml"]: ["e2e/fixtures/cas-native-synthetic.pdf"],
@@ -332,7 +334,7 @@ function prepareFlow(flow) {
     const adbPath = findExecutable("adb");
     if (!adbPath) return "adb not found";
     const folder = run(adbPath, ["shell", `rm -rf ${backupQaFolder} && mkdir -p ${backupQaFolder}`]);
-    return folder.status === 0 ? null : `unable to prepare ${backupQaFolder}`;
+    if (folder.status !== 0) return `unable to prepare ${backupQaFolder}`;
   }
   const fixtures = flowFixtures(normalized);
   if (!fixtures) return null;

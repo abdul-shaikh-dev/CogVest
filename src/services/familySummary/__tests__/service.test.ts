@@ -76,6 +76,23 @@ describe("family summary service (#966)", () => {
     expect(files).toEqual([{ bytes: encrypted, deleted: false, name: "cogvest-family-summary-2026-12-06.json.age" }]);
   });
 
+  it("reports the name the folder gave the file", async () => {
+    const { service } = setup({
+      pickFolder: async () => ({
+        createFile: () => {
+          let saved: Uint8Array = new Uint8Array();
+          return {
+            bytes: async () => saved,
+            delete: jest.fn(),
+            name: "cogvest-family-summary-2026-12-06 (1).json.age",
+            write: async (bytes: Uint8Array) => { saved = bytes; },
+          };
+        },
+      }),
+    });
+    expect(await service.save(summary, key)).toBe("cogvest-family-summary-2026-12-06 (1).json.age");
+  });
+
   it("writes nothing when the folder picker is cancelled", async () => {
     const { files, service } = setup({ pickFolder: async () => undefined });
     expect(await service.save(summary, key)).toBeUndefined();

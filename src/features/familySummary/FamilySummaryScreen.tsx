@@ -225,7 +225,7 @@ export function FamilySummaryScreen({ now = new Date(), onBack, service = getFam
               {preview.lines.map((line) => (
                 <View key={line.testID} style={styles.line} testID={line.testID}>
                   <AppText style={styles.label}>{line.label}</AppText>
-                  <AppText weight="medium">{line.count}</AppText>
+                  <AppText testID={`${line.testID}-value`} weight="medium">{line.count}</AppText>
                 </View>
               ))}
               <View style={styles.line}>

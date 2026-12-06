@@ -1,8 +1,9 @@
 appId: ${APP_ID}
 ---
 # Summary for family (#966). Synthetic data and the test-only Kinfile key.
-# The runner empties Documents/CogVest-QA first. The flow adds the key by
-# paste, cancels the folder picker (nothing is written), then saves into
+# The runner empties Documents/CogVest-QA first and puts the test-only key
+# file in Downloads. The flow refuses a bad pasted key, picks the key file,
+# cancels the folder picker (nothing is written), then saves into
 # Documents/CogVest-QA. The app reads the file back and compares the bytes
 # before it shows the confirmation.
 - launchApp:
@@ -30,25 +31,38 @@ appId: ${APP_ID}
     id: family-summary-save
     enabled: false
 
-# Paste the test-only Kinfile import key and compare its fingerprint.
-- setClipboard: "age1pq1t2s2m54thl6h9wdz3g2padmzgxmylv6v0cz4tjxwuklz29k932mjk99cwq8rcm0nzu03rde32udq8q39fem6dshc26aa6zm4h34ytjfud46lvy43gslz7z7fnfa2qn9xrh7zqrtf9vlwxlrc9fmh7tfpwlq9h09223td333yz09nv234kp6men059xkf9fcu723ywmlfvq8wzmwqwd0tdedf4fteezuh2d43gp5wgz2hyj22vge3rda99j0qvu8fajkml5z6qavqxvu58ahd9dk2kfkhdejaujqhudp4qqjln8n4x2jkl6zsawenl62xflthyxw6hfyekzrf8s4c5dm3guyz8gmhkyynukfmxu36ymetq766s2en7fqe9e5xjsq6seueenh2dz7uvzcpjjvfvvjqweg43seugn58vzfmmfz5n4e83fk2r02k0ssfts6keexzmss6ptw93v57g3gztxjk069ev4grldgh0zsa0psvz0xhdaa8mwp5g43m8yegjmk3236ttdnfpmcjs06tdmpagwedvwe5mgnew34prdjjpfffclv9kekdv4923hsh7v89wvch0pa4ge5xdeqymg7yyewc2mtt90h8837dfadkntvrenpt3xmqvh8q32d82fqfas4jfsehhl5r4dfv6umtxuz5gk3hnc08wj8ztwusxyrhy2nx5z7q78pc27hfkta262x0wvqsxuze4l3myk6hjsu9cqrnvcmrm4jtydjjppzlxqkcejav32ajufvm9uwx4nmy58l0t3dc63j57ndu5swvykaup930fzyuqqe86ur8plq90xtgq74qj7rct94e5s3hnzm9dyng530m7w52egacljarwfs32tqgpd8yzaulyevf0y4fa6gvk3s55uxcs6gqvxnq9us2dl4fd027xqturjg7jekt3n48hzwthdm4ken627xzfkuy3st2k3xgfrqwnxsvgnyf052vss9f4km2e9aftr5ge0yef3r3we23m9yg8eajzcqv3rrnqc5emey3llgrthgwg0ued98969smclfvnu5qwng8c2z2h9e37enuq0m63j5gf3gh9pmpm0q2c5qe6962tfanzjmgdyk8mxsjepcwyazsnflptfp8pw4nqenm3gmr7xa3l0dsw9aeed03ycf49qfag6mkha72x7ucrykr5aq43xx0ejd5xp3q05hegup78r9prdua2ptucdk6jd47xfutzc5tpynmkvsycgn6h0m6k47q8q4vuzn64pmy59rf34c39pfegjs9rkehhpng7fc8wcake84ly3evzyjkp2qptheys7fhpqpxar9wpeyzf32c2pzj0vkzyr0dyydd49fx4ddkxuk8370yc8vkcvkgypd8zkscrej2ykd68d2wnnxz0wpql3qth23g4t58tyz47q8musvkvlwy82ue29368w0377g2auyppjmggqhm5rffj2w7gyvspc6jp0grwh5ycfj9hx7ccyfhdj6dd8m47mkkcwuqkvfe2j2g44d8ngzr7x88jrx4k78vxdn36u4nkgf6epu59k4zc3vrpx22czp5atc5426mhq89ch6pwjyvexz7amqk8c86x95rql48j5pp09wdem5eru2z2afrjydfx46mpq7dpzghlqtspt6u38fp43gy44sv6e26s2qn9g74j6wvk36xlqkxa5cjr8aq5m2mc5a0jae3h73urymcrqwctan7qd7kpzsffp220w65mf6j9d0uzs53s5xly4cjkqgz0nzgnttxx3sw6cz205kypmrc8dxjn0na4sdv0y4xke780m23fzqtdnw4g9zdvxwttq93lanxgfhccy5hugy5alks5z4kdu9ay5ecu2hlh47e84wghsck88lprzpju8zmwqtld8uxcvxjxwr55dzx0qvqjpzn8svfu8kfpgcp52ug"
+# A pasted key that isn't a Kinfile import key is refused.
 - tapOn:
     id: family-summary-paste-key
-- pasteText
+- inputText: "age1notakey"
 - hideKeyboard
 - tapOn:
     id: family-summary-check-key
-- assertVisible:
-    id: family-summary-candidate-fingerprint
-    text: "age1pq1t…pgcp52ug"
+# selector: the refusal is under test
+- assertVisible: ".*starts with age1pq1.*"
+
+# Pick the test-only key file the runner put in Downloads, and compare its fingerprint.
+- tapOn:
+    id: family-summary-pick-key
+- runFlow: standalone/helpers/open-downloads.yaml
+- extendedWaitUntil:
+    visible: "kinfile-import-key.test.txt"
+    timeout: 10000
+# selector: the fixture's name in the Android document picker
+- tapOn: "kinfile-import-key.test.txt"
+- extendedWaitUntil:
+    visible:
+      id: family-summary-candidate-fingerprint
+      text: "age1pq1t…pgcp52ug"
+    timeout: 10000
 - tapOn:
     id: family-summary-use-key
 - assertVisible:
     id: family-summary-key-fingerprint
     text: "age1pq1t…pgcp52ug"
 - assertVisible:
-    id: family-summary-count-cash
-    text: ".*Cash.*1.*"
+    id: family-summary-count-cash-value
+    text: "1"
 - takeScreenshot: .expo/family-summary-preview
 
 # Cancelling the folder picker writes nothing and shows nothing.
