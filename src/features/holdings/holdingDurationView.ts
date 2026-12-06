@@ -50,7 +50,7 @@ export function details(terms: HoldingTerms) {
   if (terms.alwaysShortUnits) {
     lines.push("Debt fund units bought on or after 1 Apr 2023 are always short-term.");
   }
-  if (terms.noTermUnits) lines.push("Crypto has no long-term rate.");
+  if (terms.noTermUnits && terms.noTermUnits !== terms.totalUnits) lines.push("Crypto has no long-term rate.");
   if (terms.undatedUnits) {
     lines.push(`${unitText(terms.undatedUnits)} have no purchase date, so their term isn't known. Add the date to the record.`);
   }
