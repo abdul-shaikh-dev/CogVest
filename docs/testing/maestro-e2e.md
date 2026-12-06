@@ -193,6 +193,9 @@ top-level flow is missing from the full tier, or a smoke flow is not in it.
 - `e2e/cash.yaml`: add cash and verify Cash.
 - `e2e/value-masking.yaml`: open Settings by deep link and toggle masking.
 - `e2e/persistence.yaml`: create local data, close/reopen, and verify it remains.
+- `e2e/family-summary.yaml`: paste the test-only Kinfile key, check its
+  fingerprint, cancel the folder picker (nothing written), then save the
+  encrypted summary into `Documents/CogVest-QA` (#966).
 - `e2e/savings-goals.yaml`: create, edit and delete a savings goal, asserting
   the stored goal in `e2e-evidence` after each save (#767).
 - `e2e/allocation-targets.yaml`: set a target mix in Settings (an incomplete
@@ -263,7 +266,9 @@ Open it with `runFlow: helpers/open-e2e-evidence.yaml`. Every smoke flow that
 saves data checks the stored result there. The exceptions: `smoke-launch` and
 `navigation` save nothing, `xirr-holding` only reads a QA fixture, and
 `epf-accounts` writes to its own synthetic database, which its QA check page
-reads back. The harness needs the matching local token, and is available only
+reads back, and `family-summary` saves only the device-only Kinfile key, which
+its screen reads back as the fingerprint, and a file the app reads back and
+compares before confirming. The harness needs the matching local token, and is available only
 in development builds and the E2E build (`com.abdulshaikh.cogvest.e2e` with the
 build-time harness flag). The Play and private release builds cannot enable it;
 see [`e2e-build-variant.md`](e2e-build-variant.md). On the E2E build the route

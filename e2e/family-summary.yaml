@@ -1,0 +1,104 @@
+appId: ${APP_ID}
+---
+# Summary for family (#966). Synthetic data and the test-only Kinfile key.
+# The runner empties Documents/CogVest-QA first and puts the test-only key
+# file in Downloads. The flow refuses a bad pasted key, picks the key file,
+# cancels the folder picker (nothing is written), then saves into
+# Documents/CogVest-QA. The app reads the file back and compares the bytes
+# before it shows the confirmation.
+- launchApp:
+    clearState: true
+- extendedWaitUntil:
+    visible:
+      id: dashboard-screen
+    timeout: 120000
+- runFlow:
+    file: helpers/add-cash-deposit.yaml
+    env:
+      AMOUNT: "1000"
+      LABEL: "Synthetic opening cash"
+
+- openLink: "${SCHEME}:///settings"
+- scrollUntilVisible:
+    element:
+      id: family-summary-action
+    direction: DOWN
+- tapOn:
+    id: family-summary-action
+- assertVisible:
+    id: family-summary-screen
+- assertVisible:
+    id: family-summary-save
+    enabled: false
+
+# A pasted key that isn't a Kinfile import key is refused.
+- tapOn:
+    id: family-summary-paste-key
+- inputText: "age1notakey"
+- hideKeyboard
+- tapOn:
+    id: family-summary-check-key
+# selector: the refusal is under test
+- assertVisible: ".*starts with age1pq1.*"
+
+# Pick the test-only key file the runner put in Downloads, and compare its fingerprint.
+- tapOn:
+    id: family-summary-pick-key
+- runFlow: standalone/helpers/open-downloads.yaml
+- extendedWaitUntil:
+    visible: "kinfile-import-key.test.txt"
+    timeout: 10000
+# selector: the fixture's name in the Android document picker
+- tapOn: "kinfile-import-key.test.txt"
+- extendedWaitUntil:
+    visible:
+      id: family-summary-candidate-fingerprint
+      text: "age1pq1t…pgcp52ug"
+    timeout: 10000
+- tapOn:
+    id: family-summary-use-key
+- assertVisible:
+    id: family-summary-key-fingerprint
+    text: "age1pq1t…pgcp52ug"
+- assertVisible:
+    id: family-summary-count-cash-value
+    text: "1"
+- takeScreenshot: .expo/family-summary-preview
+
+# Cancelling the folder picker writes nothing and shows nothing.
+- scrollUntilVisible:
+    element:
+      id: family-summary-save
+    direction: DOWN
+- tapOn:
+    id: family-summary-save
+- back
+- assertVisible:
+    id: family-summary-screen
+- assertNotVisible:
+    id: family-summary-message
+- assertNotVisible:
+    id: family-summary-problem
+
+# Save into Documents/CogVest-QA.
+- tapOn:
+    id: family-summary-save
+- runFlow:
+    when:
+      notVisible: Files in CogVest-QA
+    commands:
+      - scrollUntilVisible:
+          element: Documents
+          direction: DOWN
+      - tapOn: Documents
+      # selector: the QA folder's name in the Android folder picker
+      - tapOn: CogVest-QA
+- tapOn: USE THIS FOLDER
+- tapOn: ALLOW
+- extendedWaitUntil:
+    visible:
+      id: family-summary-message
+    timeout: 60000
+# selector: the confirmation and file name are under test
+- assertVisible: 'Saved cogvest-family-summary-\d{4}-\d{2}-\d{2}\.json\.age\. Open it in Kinfile to import it\.'
+- takeScreenshot: .expo/family-summary-saved

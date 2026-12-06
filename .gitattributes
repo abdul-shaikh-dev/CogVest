@@ -1,2 +1,7 @@
 # Shell scripts must keep LF endings to run under bash on any checkout.
 *.sh text eol=lf
+
+# patch-package needs the patch byte for byte (#966).
+patches/*.patch text eol=lf
+# The family summary fixtures are compared byte for byte with what Kinfile reads (#966).
+src/testing/familySummaryFixture.* -text

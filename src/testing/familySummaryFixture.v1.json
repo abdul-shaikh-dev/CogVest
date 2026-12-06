@@ -1,0 +1,332 @@
+{
+  "appVersion": "1.0.48",
+  "asOf": "2026-12-06",
+  "baseCurrency": "INR",
+  "createdAt": "2026-12-06T10:00:00.000+05:30",
+  "format": "cogvest-family-summary",
+  "formatVersion": 1,
+  "rows": [
+    {
+      "group": "listedSharesAndEtfs",
+      "identifiers": {
+        "exchange": "NSE",
+        "isin": "INE000A01011",
+        "symbol": "SMPLBANK"
+      },
+      "institution": null,
+      "key": "cogvest:asset:a-bank",
+      "name": "Sample Bank Ltd",
+      "nativeCurrency": "INR",
+      "nativeValue": 69020,
+      "notes": null,
+      "units": 40,
+      "valueAsOf": "2026-12-05",
+      "valueSource": "NSE close",
+      "fx": null,
+      "inrValue": 69020
+    },
+    {
+      "group": "listedSharesAndEtfs",
+      "identifiers": {
+        "exchange": "BSE",
+        "isin": "INE000A01011",
+        "symbol": "500001"
+      },
+      "institution": null,
+      "key": "cogvest:asset:a-bank-bse",
+      "name": "Sample Bank Ltd",
+      "nativeCurrency": "INR",
+      "nativeValue": 8624.75,
+      "notes": null,
+      "units": 5,
+      "valueAsOf": "2026-12-05",
+      "valueSource": "BSE close",
+      "fx": null,
+      "inrValue": 8624.75
+    },
+    {
+      "group": "listedSharesAndEtfs",
+      "identifiers": {
+        "exchange": "NSE",
+        "isin": "INE000E01015",
+        "symbol": "SMPLNEW"
+      },
+      "institution": null,
+      "key": "cogvest:asset:a-new",
+      "name": "Sample New Listing Ltd",
+      "nativeCurrency": "INR",
+      "nativeValue": null,
+      "notes": "No price yet.",
+      "units": 10,
+      "valueAsOf": null,
+      "valueSource": null,
+      "fx": null,
+      "inrValue": null
+    },
+    {
+      "group": "listedSharesAndEtfs",
+      "identifiers": {
+        "exchange": "NSE",
+        "isin": "INE000B01012",
+        "symbol": "SMPLNIFTY"
+      },
+      "institution": null,
+      "key": "cogvest:asset:a-etf",
+      "name": "Sample Nifty Index ETF",
+      "nativeCurrency": "INR",
+      "nativeValue": 80523,
+      "notes": null,
+      "units": 300,
+      "valueAsOf": "2026-12-05",
+      "valueSource": "Yahoo Finance",
+      "fx": null,
+      "inrValue": 80523
+    },
+    {
+      "group": "listedSharesAndEtfs",
+      "identifiers": {
+        "exchange": null,
+        "isin": "INE000H01018",
+        "symbol": "SMPLUNL"
+      },
+      "institution": null,
+      "key": "cogvest:asset:a-unlinked",
+      "name": "Sample Unlinked Ltd",
+      "nativeCurrency": "INR",
+      "nativeValue": null,
+      "notes": "CogVest can't price this holding yet.",
+      "units": 7,
+      "valueAsOf": null,
+      "valueSource": null,
+      "fx": null,
+      "inrValue": null
+    },
+    {
+      "group": "mutualFunds",
+      "identifiers": {
+        "exchange": null,
+        "isin": "INF000C01013",
+        "symbol": "100001"
+      },
+      "institution": null,
+      "key": "cogvest:asset:a-fund",
+      "name": "Sample Flexi Cap Fund - Direct Growth",
+      "nativeCurrency": "INR",
+      "nativeValue": 117817.32,
+      "notes": null,
+      "units": 1234.567,
+      "valueAsOf": "2026-12-05",
+      "valueSource": "AMFI NAV",
+      "fx": null,
+      "inrValue": 117817.32
+    },
+    {
+      "group": "mutualFunds",
+      "identifiers": {
+        "exchange": null,
+        "isin": "INF000D01014",
+        "symbol": "100002"
+      },
+      "institution": null,
+      "key": "cogvest:asset:a-liquid",
+      "name": "Sample Liquid Fund - Direct Growth",
+      "nativeCurrency": "INR",
+      "nativeValue": 63249.07,
+      "notes": null,
+      "units": 12.345,
+      "valueAsOf": "2026-12-05",
+      "valueSource": "AMFI NAV",
+      "fx": null,
+      "inrValue": 63249.07
+    },
+    {
+      "group": "usdHoldings",
+      "identifiers": {
+        "exchange": null,
+        "isin": null,
+        "symbol": "SUSX"
+      },
+      "institution": null,
+      "key": "cogvest:asset:a-usd",
+      "name": "Sample US Index Fund",
+      "nativeCurrency": "USD",
+      "nativeValue": null,
+      "notes": "No USD to INR rate in CogVest yet.",
+      "units": 2.5,
+      "valueAsOf": null,
+      "valueSource": null,
+      "fx": null,
+      "inrValue": null
+    },
+    {
+      "group": "otherHoldings",
+      "identifiers": {
+        "exchange": null,
+        "isin": "INE000F01016",
+        "symbol": "SMPLBOND"
+      },
+      "institution": null,
+      "key": "cogvest:asset:a-bond",
+      "name": "Sample 7.5% Bond 2030",
+      "nativeCurrency": "INR",
+      "nativeValue": 3036.75,
+      "notes": null,
+      "units": 3,
+      "valueAsOf": "2026-06-30",
+      "valueSource": "Price you entered",
+      "fx": null,
+      "inrValue": 3036.75
+    },
+    {
+      "group": "cash",
+      "identifiers": {},
+      "institution": "Sample Bank",
+      "key": "cogvest:cash:label:sample bank",
+      "name": "Cash",
+      "nativeCurrency": "INR",
+      "nativeValue": 70000,
+      "units": null,
+      "valueAsOf": "2026-12-06",
+      "valueSource": "Cash balance",
+      "fx": null,
+      "inrValue": 70000,
+      "notes": null
+    },
+    {
+      "group": "cash",
+      "identifiers": {},
+      "institution": null,
+      "key": "cogvest:cash:none",
+      "name": "Cash (no institution recorded)",
+      "nativeCurrency": "INR",
+      "nativeValue": 12345.67,
+      "units": null,
+      "valueAsOf": "2026-12-06",
+      "valueSource": "Cash balance",
+      "fx": null,
+      "inrValue": 12345.67,
+      "notes": null
+    },
+    {
+      "group": "fixedDeposits",
+      "identifiers": {},
+      "institution": "Sample Co-operative Bank",
+      "key": "cogvest:fixedDeposit:fd-accruing",
+      "name": "Sample FD one",
+      "nativeCurrency": "INR",
+      "nativeValue": 111099.49,
+      "notes": null,
+      "units": null,
+      "valueAsOf": "2026-12-06",
+      "valueSource": "Accrued value",
+      "fx": null,
+      "inrValue": 111099.49
+    },
+    {
+      "group": "fixedDeposits",
+      "identifiers": {},
+      "institution": "Sample Co-operative Bank",
+      "key": "cogvest:fixedDeposit:fd-later",
+      "name": "Sample FD three",
+      "nativeCurrency": "INR",
+      "nativeValue": null,
+      "notes": "Starts on 2026-12-20.",
+      "units": null,
+      "valueAsOf": null,
+      "valueSource": null,
+      "fx": null,
+      "inrValue": null
+    },
+    {
+      "group": "fixedDeposits",
+      "identifiers": {},
+      "institution": "Sample Co-operative Bank",
+      "key": "cogvest:fixedDeposit:fd-matured",
+      "name": "Sample FD two",
+      "nativeCurrency": "INR",
+      "nativeValue": 107500,
+      "notes": "Matured; the closure isn't recorded yet.",
+      "units": null,
+      "valueAsOf": "2026-12-06",
+      "valueSource": "Maturity amount",
+      "fx": null,
+      "inrValue": 107500
+    },
+    {
+      "group": "ppf",
+      "identifiers": {
+        "accountNumberSuffix": "4321"
+      },
+      "institution": "Sample Post Office",
+      "key": "cogvest:ppf:ppf-main",
+      "name": "Sample PPF",
+      "nativeCurrency": "INR",
+      "nativeValue": 250000,
+      "units": null,
+      "valueAsOf": "2026-04-01",
+      "valueSource": "Confirmed balance",
+      "fx": null,
+      "inrValue": 250000,
+      "notes": null
+    },
+    {
+      "group": "ppf",
+      "identifiers": {
+        "accountNumberSuffix": null
+      },
+      "institution": "Sample Bank",
+      "key": "cogvest:ppf:ppf-short",
+      "name": "Sample PPF minor",
+      "nativeCurrency": "INR",
+      "nativeValue": 50000,
+      "units": null,
+      "valueAsOf": "2026-04-01",
+      "valueSource": "Confirmed balance",
+      "fx": null,
+      "inrValue": 50000,
+      "notes": null
+    },
+    {
+      "group": "epf",
+      "identifiers": {
+        "employerLabel": "Sample Employer Pvt Ltd"
+      },
+      "institution": "EPFO",
+      "key": "cogvest:epf:epf-now",
+      "name": "Sample EPF",
+      "nativeCurrency": "INR",
+      "nativeValue": 345678.9,
+      "notes": null,
+      "units": null,
+      "valueAsOf": "2026-09-30",
+      "valueSource": "Recorded balance",
+      "fx": null,
+      "inrValue": 345678.9
+    },
+    {
+      "group": "epf",
+      "identifiers": {
+        "employerLabel": null
+      },
+      "institution": "Employer trust",
+      "key": "cogvest:epf:epf-trust",
+      "name": "Sample EPF trust",
+      "nativeCurrency": "INR",
+      "nativeValue": 98765.43,
+      "notes": null,
+      "units": null,
+      "valueAsOf": "2026-09-30",
+      "valueSource": "Recorded balance",
+      "fx": null,
+      "inrValue": 98765.43
+    }
+  ],
+  "totals": {
+    "excludedGroups": [
+      "crypto",
+      "futuresAccounts"
+    ],
+    "inrValue": 1387660.38,
+    "rowsWithoutInrValue": 4
+  }
+}

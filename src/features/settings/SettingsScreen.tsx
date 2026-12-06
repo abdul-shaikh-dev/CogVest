@@ -254,6 +254,14 @@ export function SettingsScreen({
             title="Restore backup"
           />
           {autoBackupStore ? <AutoBackupSettingsRow store={autoBackupStore} /> : null}
+          <GroupedListRow
+            icon="people-outline"
+            meta="A short list of where your money is and roughly how much, for a family records app. It doesn't include your transactions."
+            onPress={() => router.push("/family-summary")}
+            showChevron
+            testID="family-summary-action"
+            title="Summary for family"
+          />
           {backupStatusStore ? <BackupReminderSettings backupStatusStore={backupStatusStore} /> : null}
         </PremiumCard>
 

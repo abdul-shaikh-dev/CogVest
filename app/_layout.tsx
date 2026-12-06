@@ -370,6 +370,7 @@ function RootContents() {
               <Stack.Screen name="futures" options={{ headerShown: false }} />
               <Stack.Screen name="backup" options={{ headerShown: false }} />
               <Stack.Screen name="auto-backup" options={{ headerShown: false }} />
+              <Stack.Screen name="family-summary" options={{ headerShown: false }} />
               <Stack.Screen name="error-log" options={{ headerShown: false }} />
               <Stack.Screen name="error-qa" options={{ headerShown: false }} />
               <Stack.Screen name="quote-provider-qa" options={{ headerShown: false }} />
